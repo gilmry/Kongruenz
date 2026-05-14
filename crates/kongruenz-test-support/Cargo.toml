@@ -1,0 +1,18 @@
+[package]
+name = "kongruenz-test-support"
+description = "Fakes, builders et helpers pour les tests des modules Kongruenz."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+
+[dependencies]
+kongruenz-kernel = { workspace = true }
+chrono = { workspace = true }
+
+[lints]
+workspace = true

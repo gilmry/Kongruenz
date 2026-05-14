@@ -1,0 +1,42 @@
+# Gitleaks — détection de secrets dans le code et l'historique.
+# Inspiré de la config de l'ancêtre KoproGo.
+title = "Kongruenz — gitleaks config"
+
+[allowlist]
+description = "Allowlist pour les seeds de tests et placeholders bénins."
+
+# Mots de passe seed des personas Belges (jamais utilisés en prod).
+regexes = [
+    '''alice123''',
+    '''bob123''',
+    '''charlie123''',
+    '''diane123''',
+    '''syndic_test''',
+    '''test[_-]?password''',
+]
+
+# Chemins entiers exclus.
+paths = [
+    '''(?i)tests/.*''',
+    '''(?i)docs/.*''',
+    '''(?i).*\.example\.(toml|yaml|yml|ini|env)$''',
+    '''(?i)scripts/seed.*''',
+]
+
+[[rules]]
+id = "aws-access-token"
+description = "AWS Access Token"
+regex = '''AKIA[0-9A-Z]{16}'''
+tags = ["aws", "key", "AKIA"]
+
+[[rules]]
+id = "private-key"
+description = "Private key (RSA/DSA/EC/OpenSSH/PGP)"
+regex = '''-----BEGIN ((RSA|DSA|EC|OPENSSH|PGP) )?PRIVATE KEY( BLOCK)?-----'''
+tags = ["key"]
+
+[[rules]]
+id = "jwt"
+description = "JWT token"
+regex = '''eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}'''
+tags = ["token", "jwt"]

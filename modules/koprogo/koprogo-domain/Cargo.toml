@@ -1,0 +1,23 @@
+[package]
+name = "koprogo-domain"
+description = "Domaine de Koprogo : gestion de copropriétés (droit belge, Code civil Livre 3)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+
+# RÈGLE HEXAGONALE STRICTE :
+# Ce crate ne peut dépendre QUE du kernel + thiserror + serde.
+# Toute autre dépendance est une violation à refuser en code review.
+[dependencies]
+kongruenz-kernel = { workspace = true }
+rust_decimal = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,47 @@
+---
+# Audits programmés : rkhunter (rootkits), Lynis (audit système), AIDE
+# (intégrité fichiers). Les résultats sont écrits dans /var/log et expédiés
+# vers le collecteur de logs (Loki/Filebeat) par le rôle monitoring.
+
+- name: Schedule rkhunter daily scan
+  ansible.builtin.cron:
+    name: rkhunter daily
+    cron_file: kongruenz-rkhunter
+    user: root
+    job: "/usr/bin/rkhunter --check --skip-keypress --report-warnings-only >> /var/log/rkhunter-cron.log 2>&1"
+    minute: "{{ rkhunter_cron.split()[0] }}"
+    hour: "{{ rkhunter_cron.split()[1] }}"
+    day: "{{ rkhunter_cron.split()[2] }}"
+    month: "{{ rkhunter_cron.split()[3] }}"
+    weekday: "{{ rkhunter_cron.split()[4] }}"
+
+- name: Schedule Lynis weekly scan
+  ansible.builtin.cron:
+    name: lynis weekly
+    cron_file: kongruenz-lynis
+    user: root
+    job: "/usr/sbin/lynis audit system --quick --quiet --no-colors >> /var/log/lynis-cron.log 2>&1"
+    minute: "{{ lynis_cron.split()[0] }}"
+    hour: "{{ lynis_cron.split()[1] }}"
+    day: "{{ lynis_cron.split()[2] }}"
+    month: "{{ lynis_cron.split()[3] }}"
+    weekday: "{{ lynis_cron.split()[4] }}"
+
+- name: Initialize AIDE database (first run only)
+  ansible.builtin.shell: |
+    aideinit -y -f
+    cp /var/lib/aide/aide.db.new /var/lib/aide/aide.db
+  args:
+    creates: /var/lib/aide/aide.db
+
+- name: Schedule AIDE daily integrity check
+  ansible.builtin.cron:
+    name: aide daily
+    cron_file: kongruenz-aide
+    user: root
+    job: "/usr/bin/aide --check >> /var/log/aide-cron.log 2>&1"
+    minute: "{{ aide_cron.split()[0] }}"
+    hour: "{{ aide_cron.split()[1] }}"
+    day: "{{ aide_cron.split()[2] }}"
+    month: "{{ aide_cron.split()[3] }}"
+    weekday: "{{ aide_cron.split()[4] }}"

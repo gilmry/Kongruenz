@@ -1,0 +1,32 @@
+id: bct-2018-06-solvency
+version: "2018-06"
+jurisdiction: TN
+regulator: BCT
+reference: "Circulaire BCT 2018-06 — Ratio de solvabilité (Tier 1)"
+effective_from: 2018-06-01T00:00:00Z
+rule_kind: prudential_ratio
+parameters:
+  ratio_kind: solvency
+  tier1_min: 0.07            # 7 % — seuil légal minimum
+  alert_threshold: 0.08       # 8 % — alerte précoce
+  block_threshold: 0.10       # 10 % — opération bloquée si en dessous
+  measurement: monthly
+decisions:
+  below_block:
+    action: block
+    severity: critical
+    notify: [risk_committee, bct_reporting]
+    message_key: solvency.below_block
+  below_alert:
+    action: warn
+    severity: high
+    notify: [risk_committee]
+    message_key: solvency.below_alert
+  ok:
+    action: allow
+messages:
+  fr:
+    solvency.below_block: "Ratio de solvabilité Tier 1 sous le seuil bloquant (10 %). Opérations gelées en attendant injection de capital ou désengagement RWA."
+    solvency.below_alert: "Ratio de solvabilité Tier 1 sous le seuil d'alerte (8 %). Plan d'action requis sous 30 jours."
+  ar:
+    solvency.below_block: "نسبة الملاءة من المستوى الأول تحت العتبة المحظورة (10٪). تجميد العمليات بانتظار ضخ رأس المال أو تخفيض الأصول المرجحة بالمخاطر."

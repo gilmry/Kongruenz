@@ -1,0 +1,31 @@
+id: workflow-payment-large-tn
+version: v1
+jurisdiction: TN
+regulator: INTERNAL
+reference: "Politique interne Kongruenz — Maker-Checker paiements ≥ 100 k TND"
+effective_from: 2026-01-01T00:00:00Z
+rule_kind: workflow_approval
+parameters:
+  trigger:
+    on_event: PaymentRequestedByMaker
+    when:
+      amount_min_tnd: 100000
+  required_approvals: 2          # four-eyes
+  allowed_maker_roles:
+    - agent_commercial
+    - treasury_officer
+  allowed_checker_roles:
+    - supervisor
+    - treasury_manager
+  anti_self_approval: true
+  anti_double_vote: true
+  timeout_hours: 24
+decisions:
+  always:
+    action: require_approval
+    severity: high
+    notify: [supervisor_queue]
+    message_key: workflow.four_eyes_required
+messages:
+  fr:
+    workflow.four_eyes_required: "Paiement ≥ 100 000 TND : double validation (4-eyes) requise par un superviseur ou un treasury manager."

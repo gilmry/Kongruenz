@@ -1,0 +1,9 @@
+---
+- name: Deploy sysctl hardening
+  ansible.builtin.template:
+    src: sysctl-hardening.conf.j2
+    dest: "{{ sysctl_config_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: reload sysctl

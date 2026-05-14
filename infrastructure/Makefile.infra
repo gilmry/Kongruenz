@@ -1,0 +1,187 @@
+# =============================================================================
+# Makefile.infra — IaC parameter-driven (pattern Méthode Maury)
+# =============================================================================
+# Variables :
+#   ENV  ?= dev | integration | staging | production
+#   ARCH ?= vps | k3s | k8s
+#   SITE ?= monosite | multisite      (auto-détecté à multisite si ARCH=k8s)
+#
+# Exemples :
+#   make provision ENV=dev ARCH=vps
+#   make tf-plan   ENV=staging ARCH=k3s
+#   make helm-install ENV=production ARCH=k8s SITE=multisite
+#
+# Inclus depuis le Makefile racine via `-include infrastructure/Makefile.infra`.
+# =============================================================================
+
+ENV  ?= dev
+ARCH ?= vps
+SITE ?= monosite
+
+ifeq ($(ARCH),k8s)
+SITE := multisite
+endif
+
+INFRA_DIR  := infrastructure
+TARGET_DIR := $(INFRA_DIR)/$(SITE)/$(ARCH)/$(ENV)
+SHARED_DIR := $(INFRA_DIR)/_shared
+
+.PHONY: infra-help \
+        tf-init tf-plan tf-apply tf-destroy tf-fmt \
+        ansible-ping ansible-setup ansible-update \
+        helm-template helm-install helm-uninstall \
+        kustomize-build kubeconform \
+        argocd-sync argocd-status \
+        gitops-bootstrap gitops-teardown \
+        monitoring-up monitoring-down \
+        sops-encrypt sops-decrypt sops-rotate \
+        velero-backup velero-restore \
+        pra-failover pra-restore
+
+# -----------------------------------------------------------------------------
+# Help
+# -----------------------------------------------------------------------------
+infra-help:
+	@echo "Cibles IaC (ENV=$(ENV) ARCH=$(ARCH) SITE=$(SITE))"
+	@echo "  Terraform  : tf-init, tf-plan, tf-apply, tf-destroy, tf-fmt"
+	@echo "  Ansible    : ansible-ping, ansible-setup, ansible-update"
+	@echo "  Helm       : helm-template, helm-install, helm-uninstall"
+	@echo "  Kustomize  : kustomize-build, kubeconform"
+	@echo "  ArgoCD     : argocd-sync, argocd-status"
+	@echo "  GitOps     : gitops-bootstrap, gitops-teardown"
+	@echo "  Monitoring : monitoring-up, monitoring-down"
+	@echo "  Secrets    : sops-encrypt, sops-decrypt, sops-rotate"
+	@echo "  Backups    : velero-backup, velero-restore"
+	@echo "  PRA        : pra-failover, pra-restore"
+	@echo ""
+	@echo "Cible composite :"
+	@echo "  provision  : tf-init + tf-apply + ansible-setup (équivalent J0)"
+
+provision: tf-init tf-apply ansible-setup
+	@echo "Provision terminée pour $(SITE)/$(ARCH)/$(ENV)"
+
+# -----------------------------------------------------------------------------
+# Terraform
+# -----------------------------------------------------------------------------
+TF_DIR := $(TARGET_DIR)/terraform
+
+tf-init:
+	cd $(TF_DIR) && terraform init -reconfigure
+
+tf-plan:
+	cd $(TF_DIR) && terraform plan -out=tfplan
+
+tf-apply:
+	cd $(TF_DIR) && terraform apply tfplan || terraform apply -auto-approve
+
+tf-destroy:
+	cd $(TF_DIR) && terraform destroy
+
+tf-fmt:
+	terraform fmt -recursive $(INFRA_DIR)
+
+# -----------------------------------------------------------------------------
+# Ansible
+# -----------------------------------------------------------------------------
+ANSIBLE_DIR := $(TARGET_DIR)/ansible
+ANSIBLE_INV := $(ANSIBLE_DIR)/inventory.ini
+
+ansible-ping:
+	cd $(ANSIBLE_DIR) && ansible all -i $(ANSIBLE_INV) -m ping
+
+ansible-setup:
+	cd $(ANSIBLE_DIR) && ansible-playbook -i $(ANSIBLE_INV) playbook.yml
+
+ansible-update:
+	cd $(ANSIBLE_DIR) && ansible-playbook -i $(ANSIBLE_INV) playbook.yml --tags update
+
+# -----------------------------------------------------------------------------
+# Helm
+# -----------------------------------------------------------------------------
+HELM_DIR := $(SHARED_DIR)/helm
+
+helm-template:
+	helm template kongruenz $(HELM_DIR)/kongruenz \
+	  -f $(HELM_DIR)/kongruenz/values-$(ENV).yaml
+
+helm-install:
+	helm upgrade --install kongruenz $(HELM_DIR)/kongruenz \
+	  -f $(HELM_DIR)/kongruenz/values-$(ENV).yaml \
+	  --namespace kongruenz-$(ENV) --create-namespace
+
+helm-uninstall:
+	helm uninstall kongruenz --namespace kongruenz-$(ENV)
+
+# -----------------------------------------------------------------------------
+# Kustomize
+# -----------------------------------------------------------------------------
+KUSTOMIZE_DIR := $(TARGET_DIR)/kustomize
+
+kustomize-build:
+	kustomize build $(KUSTOMIZE_DIR)
+
+kubeconform:
+	kustomize build $(KUSTOMIZE_DIR) | kubeconform -strict -summary
+
+# -----------------------------------------------------------------------------
+# ArgoCD
+# -----------------------------------------------------------------------------
+argocd-sync:
+	argocd app sync kongruenz-$(ENV)
+
+argocd-status:
+	argocd app get kongruenz-$(ENV)
+
+# -----------------------------------------------------------------------------
+# GitOps bootstrap (Tier 1 — validation humaine)
+# -----------------------------------------------------------------------------
+gitops-bootstrap:
+	bash $(SHARED_DIR)/scripts/gitops-bootstrap.sh --env $(ENV) --arch $(ARCH)
+
+gitops-teardown:
+	bash $(SHARED_DIR)/scripts/gitops-teardown.sh --env $(ENV) --arch $(ARCH)
+
+# -----------------------------------------------------------------------------
+# Monitoring (VPS / docker-compose path)
+# -----------------------------------------------------------------------------
+MON_DIR := $(SHARED_DIR)/docker-compose
+
+monitoring-up:
+	cd $(MON_DIR) && docker compose -f docker-compose.monitoring.yml up -d
+
+monitoring-down:
+	cd $(MON_DIR) && docker compose -f docker-compose.monitoring.yml down
+
+# -----------------------------------------------------------------------------
+# Secrets — SOPS + age
+# -----------------------------------------------------------------------------
+sops-encrypt:
+	@test -n "$(FILE)" || (echo "Usage: make sops-encrypt FILE=path/to/secret.env"; exit 1)
+	sops --encrypt --in-place $(FILE)
+
+sops-decrypt:
+	@test -n "$(FILE)" || (echo "Usage: make sops-decrypt FILE=path/to/secret.env.enc"; exit 1)
+	sops --decrypt --in-place $(FILE)
+
+sops-rotate:
+	find $(SHARED_DIR)/secrets -name "*.enc" -exec sops updatekeys {} \;
+
+# -----------------------------------------------------------------------------
+# Velero (backups K8s)
+# -----------------------------------------------------------------------------
+velero-backup:
+	velero backup create kongruenz-$(ENV)-manual-$$(date +%Y%m%d%H%M) \
+	  --include-namespaces kongruenz-$(ENV)
+
+velero-restore:
+	@test -n "$(FROM)" || (echo "Usage: make velero-restore FROM=<backup-name>"; exit 1)
+	velero restore create --from-backup $(FROM)
+
+# -----------------------------------------------------------------------------
+# PRA — Plan de Reprise d'Activité
+# -----------------------------------------------------------------------------
+pra-failover:
+	bash $(SHARED_DIR)/scripts/pra/failover-database.sh --env $(ENV)
+
+pra-restore:
+	bash $(SHARED_DIR)/scripts/pra/full-restore.sh --env $(ENV)

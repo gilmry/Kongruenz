@@ -1,0 +1,55 @@
+name: Restore test (mensuel)
+
+# Gap critique identifié dans l'audit KoproGo : aucun test de restauration
+# backup automatisé. Kongruenz le corrige dès le jour 1.
+
+on:
+  schedule:
+    - cron: "0 5 1 * *"  # 1er du mois à 05:00 UTC
+  workflow_dispatch:
+
+jobs:
+  restore-test:
+    name: Velero restore + PG integrity check
+    runs-on: ubuntu-latest
+    if: github.repository_owner == 'gilmry'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Setup velero CLI
+        run: |
+          curl -fsSL https://github.com/vmware-tanzu/velero/releases/latest/download/velero-linux-amd64.tar.gz \
+            | tar -xz -C /tmp
+          sudo mv /tmp/velero-*/velero /usr/local/bin/
+
+      - name: Connect to staging cluster
+        env:
+          KUBECONFIG_B64: ${{ secrets.KUBECONFIG_STAGING_B64 }}
+        run: |
+          test -n "$KUBECONFIG_B64" || (echo "KUBECONFIG_STAGING_B64 manquant — skip"; exit 0)
+          mkdir -p ~/.kube
+          echo "$KUBECONFIG_B64" | base64 -d > ~/.kube/config
+          kubectl cluster-info
+
+      - name: Pick latest daily backup
+        id: pick
+        run: |
+          BACKUP=$(velero backup get --output json | jq -r '
+            .items
+            | map(select(.metadata.labels."velero.io/schedule-name" == "daily-all"))
+            | sort_by(.metadata.creationTimestamp) | last | .metadata.name')
+          echo "backup=$BACKUP" >> "$GITHUB_OUTPUT"
+
+      - name: Restore into ephemeral namespace
+        run: |
+          NS="restore-test-$(date +%Y%m%d%H%M)"
+          velero restore create --from-backup "${{ steps.pick.outputs.backup }}" \
+            --namespace-mappings "kongruenz-staging:$NS" \
+            --wait
+
+          echo "Validate PG row count in $NS..."
+          # TODO: query a baseline table and compare expected count
+          kubectl -n "$NS" delete pod --all

@@ -1,0 +1,14 @@
+# cargo-audit — config projet Kongruenz.
+# Toute entrée dans `ignore` doit être justifiée en commentaire et datée.
+# Une revue mensuelle vérifie qu'aucun ignore n'est resté oublié.
+
+[advisories]
+ignore = [
+    # Exemple de format pour ignorer un advisory (à supprimer sinon) :
+    # "RUSTSEC-YYYY-NNNN",  # justifié 2026-XX-XX : <raison>, ticket #NNN
+]
+informational_warnings = ["unmaintained", "unsound", "notice"]
+
+[output]
+deny = ["warnings"]
+format = "terminal"

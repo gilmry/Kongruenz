@@ -1,0 +1,42 @@
+# /etc/fail2ban/jail.local — Kongruenz hardening
+[DEFAULT]
+bantime = {{ fail2ban_bantime }}
+findtime = {{ fail2ban_findtime }}
+maxretry = {{ fail2ban_maxretry }}
+backend = systemd
+ignoreip = 127.0.0.1/8 ::1
+
+[sshd]
+enabled = true
+port = {{ ssh_port }}
+
+[traefik-auth]
+enabled = true
+filter = traefik-auth
+logpath = /var/log/traefik/access.log
+maxretry = 5
+findtime = 600
+
+[traefik-badbots]
+enabled = true
+filter = traefik-badbots
+logpath = /var/log/traefik/access.log
+maxretry = 1
+findtime = 86400
+bantime = 604800
+
+[kongruenz-api-abuse]
+enabled = true
+filter = kongruenz-api-abuse
+logpath = /var/log/kongruenz/api.log
+maxretry = 50
+findtime = 60
+bantime = 3600
+
+[postgres-bruteforce]
+enabled = true
+filter = postgres-bruteforce
+logpath = /var/log/postgresql/postgresql-*.log
+maxretry = 5
+findtime = 600
+bantime = 3600

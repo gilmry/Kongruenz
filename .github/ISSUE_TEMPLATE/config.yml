@@ -1,0 +1,14 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Manifeste Maury
+    url: https://github.com/gilmry/manifest
+    about: Sources philosophiques, méthode complète, glossaire (CC BY-SA 4.0)
+  - name: Discussions
+    url: https://github.com/gilmry/kongruenz/discussions
+    about: Questions ouvertes, R&D, propositions exploratoires
+  - name: Security advisories
+    url: https://github.com/gilmry/kongruenz/security/advisories
+    about: Signaler une vulnérabilité de manière privée
+  - name: ADR — Architecture Decision Records
+    url: https://github.com/gilmry/kongruenz/tree/main/docs/adr
+    about: Décisions architecturales datées et auditables

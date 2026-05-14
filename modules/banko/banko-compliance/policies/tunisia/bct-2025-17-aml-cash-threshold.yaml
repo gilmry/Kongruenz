@@ -1,0 +1,28 @@
+id: bct-2025-17-aml-cash-threshold
+version: "2025-17"
+jurisdiction: TN
+regulator: BCT
+reference: "Circulaire BCT 2025-17 — Seuils de déclaration AML/CFT (espèces)"
+effective_from: 2025-10-01T00:00:00Z
+rule_kind: aml_threshold
+parameters:
+  threshold: 5000           # 5 000 TND
+  currency: TND
+  operation_kind: cash_deposit_or_withdrawal
+  related_to:
+    - GAFI_R1
+    - GAFI_R10
+    - LOI_2015-26
+decisions:
+  above_threshold:
+    action: require_approval
+    severity: high
+    notify: [aml_officer, goaml_reporting]
+    message_key: aml.cash_above_threshold
+  below_threshold:
+    action: allow
+messages:
+  fr:
+    aml.cash_above_threshold: "Opération en espèces ≥ 5 000 TND : déclaration BCT/CTAF requise (Circ. 2025-17). Vérification KYC niveau 2 minimum."
+  ar:
+    aml.cash_above_threshold: "عملية نقدية ≥ 5000 دينار تونسي: مطلوب إبلاغ البنك المركزي التونسي / لجنة التحاليل المالية (دورية 2025-17)."

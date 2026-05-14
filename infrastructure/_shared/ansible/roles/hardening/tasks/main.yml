@@ -1,0 +1,69 @@
+---
+# Rôle `hardening` — point d'entrée. Délègue aux fichiers thématiques pour
+# faciliter le diff et le test molecule isolé.
+
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+  tags: [hardening, apt]
+
+- name: Install baseline security packages
+  ansible.builtin.apt:
+    name:
+      - ufw
+      - fail2ban
+      - unattended-upgrades
+      - rkhunter
+      - lynis
+      - aide
+      - auditd
+      - audispd-plugins
+      - libpam-tmpdir
+      - apt-listchanges
+      - debsums
+      - cron
+    state: present
+  tags: [hardening, apt]
+
+- name: Apply SSH hardening
+  ansible.builtin.import_tasks: ssh.yml
+  tags: [hardening, ssh]
+
+- name: Apply sysctl hardening
+  ansible.builtin.import_tasks: sysctl.yml
+  tags: [hardening, sysctl]
+
+- name: Configure fail2ban
+  ansible.builtin.import_tasks: fail2ban.yml
+  when: fail2ban_enabled | bool
+  tags: [hardening, fail2ban]
+
+- name: Install and configure CrowdSec
+  ansible.builtin.import_tasks: crowdsec.yml
+  when: crowdsec_enabled | bool
+  tags: [hardening, crowdsec]
+
+- name: Install and configure Suricata
+  ansible.builtin.import_tasks: suricata.yml
+  when: suricata_enabled | bool
+  tags: [hardening, suricata]
+
+- name: Configure auditd
+  ansible.builtin.import_tasks: auditd.yml
+  when: auditd_enabled | bool
+  tags: [hardening, auditd]
+
+- name: Schedule integrity and audit scans
+  ansible.builtin.import_tasks: scans.yml
+  tags: [hardening, scans]
+
+- name: Configure unattended-upgrades
+  ansible.builtin.import_tasks: unattended-upgrades.yml
+  when: unattended_upgrades_enabled | bool
+  tags: [hardening, updates]
+
+- name: Configure LUKS (optional)
+  ansible.builtin.import_tasks: luks.yml
+  when: luks_enabled | bool
+  tags: [hardening, luks]

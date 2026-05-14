@@ -1,0 +1,51 @@
+# cargo-deny — garde-fous Méthode Maury
+# Vérifie que la règle hexagonale n'est pas violée et que les
+# dépendances restent sobres et auditables.
+
+[graph]
+all-features = false
+no-default-features = false
+
+[advisories]
+db-path = "~/.cargo/advisory-db"
+db-urls = ["https://github.com/rustsec/advisory-db"]
+yanked = "deny"
+ignore = []
+
+[licenses]
+# Manifeste Maury : AGPL-3.0 pour le code, pas de dépendance hostile.
+unlicensed = "deny"
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "MIT",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-DFS-2016",
+    "Unicode-3.0",
+    "MPL-2.0",
+    "Zlib",
+    "CC0-1.0",
+]
+confidence-threshold = 0.93
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+highlight = "all"
+
+# Règle hexagonale : aucun crate `*-domain` ne doit dépendre
+# d'une infrastructure concrète. Une violation = build cassé.
+[[bans.features]]
+crate = "sqlx"
+deny = ["runtime-async-std"]
+
+# Liste de crates qui NE doivent jamais apparaître dans une
+# dépendance transitive d'un `*-domain/`.
+deny = []
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

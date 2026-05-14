@@ -1,0 +1,26 @@
+[package]
+name = "banko-compliance"
+description = "Couche compliance/RegTech de Banko : rule engine + policies YAML versionnées par juridiction (Tunisie/Belgique), évaluées avant les invocations domain."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+
+# Couche compliance : peut dépendre du kernel + serde + thiserror + serde_yaml.
+# JAMAIS de banko-domain ici (sinon couplage circulaire avec banko-application).
+[dependencies]
+kongruenz-kernel = { workspace = true }
+async-trait = { workspace = true }
+chrono = { workspace = true }
+rust_decimal = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+serde_yaml = { workspace = true }
+thiserror = { workspace = true }
+
+[lints]
+workspace = true

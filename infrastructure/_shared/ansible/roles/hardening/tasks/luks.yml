@@ -1,0 +1,34 @@
+---
+# LUKS — optionnel (luks_enabled: true). Les clés sont gérées hors-bande
+# (TPM, HSM, ou keyserver Vault) — JAMAIS dans le repo.
+
+- name: Ensure cryptsetup is installed
+  ansible.builtin.apt:
+    name: cryptsetup
+    state: present
+
+- name: Deploy LUKS setup script
+  ansible.builtin.template:
+    src: luks-setup.sh.j2
+    dest: /usr/local/sbin/luks-setup.sh
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Deploy crypttab entry
+  ansible.builtin.template:
+    src: crypttab.j2
+    dest: /etc/crypttab
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Deploy fstab entry for LUKS-encrypted mount
+  ansible.builtin.template:
+    src: fstab-luks.j2
+    dest: /etc/fstab.kongruenz-luks
+    owner: root
+    group: root
+    mode: "0644"
+# NB : l'opération de chiffrement effective est manuelle (validation humaine
+# Tier 1). Ce rôle ne fait que préparer le terrain.

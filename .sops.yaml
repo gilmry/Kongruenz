@@ -1,0 +1,24 @@
+# SOPS — chiffrement des secrets versionnés.
+#
+# IMPORTANT : ce fichier doit contenir une **vraie** clé publique age, jamais
+# un placeholder. La CI `security.yml` bloque tout match `age1placeholder`.
+#
+# Génération d'une clé age :
+#   age-keygen -o ~/.config/sops/age/keys.txt
+#   # → la clé publique apparaît dans le fichier ; la copier ci-dessous
+#
+# Stockage de la clé privée :
+#   - localement : ~/.config/sops/age/keys.txt (chmod 600, hors-Git)
+#   - en équipe : Vault path `secret/kongruenz/sops/age` + accès RBAC
+#   - en CI : secret GHA `SOPS_AGE_KEY` injecté à `sops decrypt`
+
+creation_rules:
+  - path_regex: "infrastructure/.*\\.enc(\\.|$)"
+    # TODO_REPLACE: age1<VRAIE_CLE_PUBLIEE>
+    age: TODO_REPLACE_AVEC_CLE_AGE_PUBLIEE
+
+  - path_regex: "infrastructure/.*/helm-secrets\\.yaml$"
+    age: TODO_REPLACE_AVEC_CLE_AGE_PUBLIEE
+
+  - path_regex: "infrastructure/.*/vault\\.yml$"
+    age: TODO_REPLACE_AVEC_CLE_AGE_PUBLIEE

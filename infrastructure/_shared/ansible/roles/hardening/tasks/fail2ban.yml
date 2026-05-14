@@ -1,0 +1,29 @@
+---
+- name: Deploy fail2ban jail.local
+  ansible.builtin.template:
+    src: fail2ban-jail.local.j2
+    dest: /etc/fail2ban/jail.local
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart fail2ban
+
+- name: Deploy fail2ban custom filters
+  ansible.builtin.copy:
+    src: "filters/{{ item }}"
+    dest: "/etc/fail2ban/filter.d/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - traefik-auth.conf
+    - traefik-badbots.conf
+    - kongruenz-api-abuse.conf
+    - postgres-bruteforce.conf
+  notify: restart fail2ban
+
+- name: Ensure fail2ban is enabled and started
+  ansible.builtin.systemd:
+    name: fail2ban
+    state: started
+    enabled: true

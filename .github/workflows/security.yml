@@ -1,0 +1,59 @@
+name: Security audit Kongruenz
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 0 * * 0"  # weekly Sunday midnight UTC
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  cargo-audit:
+    name: cargo audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo install cargo-audit --locked
+      - run: cargo audit
+
+  dependency-review:
+    name: dependency review
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high
+
+  no-placeholder-secrets:
+    name: no placeholder secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Detect placeholder values that should never reach main
+        run: |
+          set -e
+          if grep -rn -E "age1placeholder|changeme|<INSERT_|TODO_REPLACE" \
+             --include="*.yaml" --include="*.yml" --include="*.toml" \
+             --include="*.env*" --include="*.j2" \
+             infrastructure/ .sops.yaml audit.toml 2>/dev/null; then
+            echo "::error::Placeholder secret/value found above. Fix before merge."
+            exit 1
+          fi
+
+  gitleaks:
+    name: gitleaks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

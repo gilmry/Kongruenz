@@ -1,0 +1,44 @@
+# /etc/ssh/sshd_config — hardened (managed by Ansible role `hardening`)
+# Source : Méthode Maury, équivalent ISO 27001 A.8.5.
+
+Port {{ ssh_port }}
+Protocol 2
+
+# Auth
+PermitRootLogin {{ ssh_permit_root_login }}
+PasswordAuthentication {{ ssh_password_authentication }}
+KbdInteractiveAuthentication no
+ChallengeResponseAuthentication no
+PubkeyAuthentication yes
+PermitEmptyPasswords no
+MaxAuthTries {{ ssh_max_auth_tries }}
+MaxSessions 4
+
+# Liste blanche utilisateurs
+AllowUsers {{ ssh_allowed_users | join(' ') }}
+
+# Algos forts
+HostKeyAlgorithms ssh-ed25519,rsa-sha2-512,rsa-sha2-256
+KexAlgorithms curve25519-sha256,curve25519-sha256@libssh.org
+Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com
+MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
+
+# X11 / agent forwarding off
+X11Forwarding no
+AllowAgentForwarding no
+AllowTcpForwarding no
+GatewayPorts no
+PermitTunnel no
+
+# Tempo et logs
+LoginGraceTime 30
+ClientAliveInterval 300
+ClientAliveCountMax 2
+SyslogFacility AUTH
+LogLevel VERBOSE
+
+# Banner
+Banner /etc/issue.net
+PrintMotd no
+UsePAM yes
+Subsystem sftp /usr/lib/openssh/sftp-server

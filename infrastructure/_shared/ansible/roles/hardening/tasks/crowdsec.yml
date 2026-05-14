@@ -1,0 +1,22 @@
+---
+- name: Add CrowdSec apt repository
+  ansible.builtin.shell: |
+    set -e
+    curl -s https://install.crowdsec.net | bash
+  args:
+    creates: /etc/apt/sources.list.d/crowdsec_crowdsec.list
+
+- name: Install CrowdSec and firewall bouncer
+  ansible.builtin.apt:
+    name:
+      - crowdsec
+      - "{{ crowdsec_bouncer }}"
+    state: present
+    update_cache: true
+  notify: restart crowdsec
+
+- name: Ensure CrowdSec service is enabled and started
+  ansible.builtin.systemd:
+    name: crowdsec
+    state: started
+    enabled: true

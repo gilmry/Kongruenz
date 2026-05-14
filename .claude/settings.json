@@ -1,0 +1,137 @@
+{
+  "$schema": "https://raw.githubusercontent.com/anthropics/claude-code/main/schemas/settings.schema.json",
+  "permissions": {
+    "deny": [
+      "Bash(terraform apply*)",
+      "Bash(terraform destroy*)",
+      "Bash(helm install*)",
+      "Bash(helm upgrade*)",
+      "Bash(helm uninstall*)",
+      "Bash(kubectl apply*)",
+      "Bash(kubectl delete*)",
+      "Bash(kubectl patch*)",
+      "Bash(kubectl edit*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git reset --hard*)",
+      "Bash(rm -rf *)",
+      "Write(**/.env)",
+      "Write(**/.env.*)",
+      "Write(**/*.pem)",
+      "Write(**/age.key*)",
+      "Write(**/*.age.key)",
+      "Write(**/*.gpg)",
+      "Write(secrets/**)",
+      "Write(**/credentials*)"
+    ],
+    "ask": [
+      "Bash(git push*)",
+      "Bash(git commit*)",
+      "Bash(git tag*)",
+      "Bash(cargo publish*)",
+      "Bash(npm publish*)",
+      "Edit(infrastructure/**)",
+      "Edit(Cargo.toml)",
+      "Edit(**/Cargo.toml)",
+      "Edit(package.json)",
+      "Edit(**/migrations/**)",
+      "Edit(.github/workflows/**)",
+      "Edit(CLAUDE.md)",
+      "Edit(.claude/**)",
+      "Edit(Dockerfile*)",
+      "Edit(.sops.yaml)",
+      "Edit(deny.toml)",
+      "Write(docs/adr/**)"
+    ],
+    "allow": [
+      "Bash(make *)",
+      "Bash(cargo test*)",
+      "Bash(cargo nextest*)",
+      "Bash(cargo fmt*)",
+      "Bash(cargo clippy*)",
+      "Bash(cargo check*)",
+      "Bash(cargo build*)",
+      "Bash(cargo audit*)",
+      "Bash(cargo deny*)",
+      "Bash(cargo doc*)",
+      "Bash(cargo run -p kongruenz-monolith*)",
+      "Bash(npm run *)",
+      "Bash(npm test*)",
+      "Bash(npx vitest*)",
+      "Bash(npx playwright*)",
+      "Bash(terraform plan*)",
+      "Bash(terraform validate*)",
+      "Bash(terraform fmt*)",
+      "Bash(helm template*)",
+      "Bash(helm lint*)",
+      "Bash(kubectl get *)",
+      "Bash(kubectl describe *)",
+      "Bash(kubectl logs *)",
+      "Bash(ansible-lint*)",
+      "Bash(yamllint*)",
+      "Bash(shellcheck*)",
+      "Bash(shfmt*)",
+      "WebFetch(domain:doc.rust-lang.org)",
+      "WebFetch(domain:docs.rs)",
+      "WebFetch(domain:crates.io)",
+      "WebFetch(domain:rust-lang.org)",
+      "WebFetch(domain:svelte.dev)",
+      "WebFetch(domain:astro.build)",
+      "WebFetch(domain:herbertograca.com)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:gnu.org)",
+      "WebFetch(domain:isoc.org)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          { "type": "command", "command": ".claude/hooks/pretool-deny-secret-write.sh" }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": ".claude/hooks/pretool-deny-prod-action.sh" }
+        ]
+      },
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          { "type": "command", "command": ".claude/hooks/pretool-deny-hexagonal-violation.sh" }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          { "type": "command", "command": ".claude/hooks/posttool-warn-unwrap.sh" }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          { "type": "command", "command": ".claude/hooks/userprompt-inject-rules.sh" }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": ".claude/hooks/stop-leak-scan.sh" }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": ".claude/hooks/session-start.sh" }
+        ]
+      }
+    ]
+  }
+}
