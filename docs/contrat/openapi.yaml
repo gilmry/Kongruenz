@@ -1,0 +1,292 @@
+openapi: 3.1.0
+info:
+  title: Kongruenz — OS rôle d'associé (première tranche)
+  version: 0.1.0
+  description: >
+    Contrat écrit en conception (ADR-013), avant le code. Le code le rejoint.
+    Toute charge est fermée (additionalProperties: false) ; aucun champ de texte libre.
+    Rattachements ADCON/OPCON : hypothèse à valider en phase B.
+  license:
+    name: AGPL-3.0-or-later
+servers:
+  - url: http://localhost:8080
+    description: cluster k3d local
+security:
+  - jeton: []
+paths:
+  /v1/commandes:
+    post:
+      operationId: soumettreCommande
+      summary: Soumettre une commande sur le bus de commandes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Commande' }
+      responses:
+        '202':
+          description: Commande acceptée ; le fait est audité. Rejouer le même message_id renvoie la même réponse.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Accuse' }
+        '400': { $ref: '#/components/responses/Refus' }
+        '401': { $ref: '#/components/responses/Refus' }
+        '403': { $ref: '#/components/responses/Refus' }
+        '409': { $ref: '#/components/responses/Refus' }
+        '422': { $ref: '#/components/responses/Refus' }
+        '503': { $ref: '#/components/responses/Refus' }
+  /v1/faits:
+    get:
+      operationId: lireFaits
+      summary: Projection de vue, en lecture seule (contrat lu par le cockpit Foyer)
+      parameters:
+        - name: apres
+          in: query
+          required: false
+          schema: { type: integer, format: int64, minimum: 0 }
+          description: séquence à partir de laquelle lire (exclue)
+        - name: limite
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+      responses:
+        '200':
+          description: Page de faits
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageFaits' }
+        '400': { $ref: '#/components/responses/Refus' }
+        '401': { $ref: '#/components/responses/Refus' }
+  /v1/audit/{flux_type}/{flux_id}/verification:
+    get:
+      operationId: verifierChaine
+      summary: Rejouer et vérifier la chaîne d'audit d'un flux
+      parameters:
+        - { name: flux_type, in: path, required: true, schema: { $ref: '#/components/schemas/FluxType' } }
+        - { name: flux_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Résultat de la vérification (intacte ou rompue)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Verification' }
+        '401': { $ref: '#/components/responses/Refus' }
+        '404': { $ref: '#/components/responses/Refus' }
+  /v1/schemas/{type}/{version}:
+    get:
+      operationId: lireSchema
+      summary: Publier le schéma JSON fermé d'un type de message
+      security: []
+      parameters:
+        - { name: type, in: path, required: true, schema: { $ref: '#/components/schemas/TypeMessage' } }
+        - { name: version, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: Schéma JSON (draft 2020-12)
+          content:
+            application/schema+json:
+              schema: { type: object }
+        '404': { $ref: '#/components/responses/Refus' }
+  /sante:
+    get:
+      operationId: sante
+      security: []
+      responses:
+        '200': { description: processus vivant }
+  /pret:
+    get:
+      operationId: pret
+      security: []
+      responses:
+        '200': { description: base, signataire et clés publiques joignables }
+        '503': { description: une dépendance manque }
+components:
+  securitySchemes:
+    jeton:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT (Keycloak, durée courte ; seul son jti voyage sur le bus)
+  responses:
+    Refus:
+      description: Refus typé, sans écho de la charge ni du jeton
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Refus' }
+  schemas:
+    Uuid: { type: string, format: uuid }
+    TypeMessage:
+      type: string
+      enum:
+        - associe.rfc.Proposer
+        - associe.rfc.Consentir
+        - associe.rfc.Objecter
+        - associe.conflit.Signaler
+        - associe.conflit.DeciderEscalade
+        - associe.rfc.Proposee
+        - associe.rfc.ConsentementDonne
+        - associe.rfc.ObjectionLevee
+        - associe.conflit.Signale
+        - associe.conflit.EscaladeDecidee
+    FluxType:
+      type: string
+      enum: [associe.rfc, associe.conflit]
+    Vocabulaire:
+      type: string
+      enum: [adcon.commande, adcon.evenement, opcon.commande, opcon.evenement]
+    Reference:
+      description: Référence fermée à un objet ou à une doctrine ; jamais un texte.
+      type: object
+      additionalProperties: false
+      required: [espace, identifiant]
+      properties:
+        espace: { type: string, enum: [doctrine, rfc, conflit, document] }
+        identifiant: { type: string, pattern: '^[a-z0-9][a-z0-9._-]{0,63}$' }
+        empreinte:
+          description: SHA-256 hexadécimal d'un document hors bus, si la référence en désigne un
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+    ContexteSchemaOrg:
+      description: Contexte schema.org optionnel (lot 3)
+      type: string
+      const: https://schema.org
+    Commande:
+      type: object
+      additionalProperties: false
+      required: [message_id, type, version, charge]
+      properties:
+        message_id: { $ref: '#/components/schemas/Uuid' }
+        type: { $ref: '#/components/schemas/TypeMessage' }
+        version: { type: integer, minimum: 1 }
+        trace_id: { type: string, pattern: '^[0-9a-f]{32}$' }
+        cause: { $ref: '#/components/schemas/Uuid' }
+        '@context': { $ref: '#/components/schemas/ContexteSchemaOrg' }
+        charge:
+          oneOf:
+            - { $ref: '#/components/schemas/ChargeProposer' }
+            - { $ref: '#/components/schemas/ChargeConsentir' }
+            - { $ref: '#/components/schemas/ChargeObjecter' }
+            - { $ref: '#/components/schemas/ChargeSignaler' }
+            - { $ref: '#/components/schemas/ChargeDeciderEscalade' }
+    ChargeProposer:
+      type: object
+      additionalProperties: false
+      required: [proposition_id, sujet]
+      properties:
+        proposition_id: { $ref: '#/components/schemas/Uuid' }
+        sujet: { $ref: '#/components/schemas/Reference' }
+        conflit_escalade: { $ref: '#/components/schemas/Uuid' }
+    ChargeConsentir:
+      type: object
+      additionalProperties: false
+      required: [proposition_id, consentement]
+      properties:
+        proposition_id: { $ref: '#/components/schemas/Uuid' }
+        consentement: { type: string, const: consentir }
+    ChargeObjecter:
+      type: object
+      additionalProperties: false
+      required: [proposition_id, motif, reference]
+      properties:
+        proposition_id: { $ref: '#/components/schemas/Uuid' }
+        motif: { type: string, enum: [alterite, reversibilite, doctrine] }
+        reference: { $ref: '#/components/schemas/Reference' }
+    ChargeSignaler:
+      type: object
+      additionalProperties: false
+      required: [conflit_id, objet]
+      properties:
+        conflit_id: { $ref: '#/components/schemas/Uuid' }
+        objet: { $ref: '#/components/schemas/Reference' }
+    ChargeDeciderEscalade:
+      type: object
+      additionalProperties: false
+      required: [conflit_id, decision]
+      properties:
+        conflit_id: { $ref: '#/components/schemas/Uuid' }
+        decision: { type: string, const: escalader }
+    Accuse:
+      type: object
+      additionalProperties: false
+      required: [message_id, fait_id, flux_type, flux_id, version, hash_entree, doublon]
+      properties:
+        message_id: { $ref: '#/components/schemas/Uuid' }
+        fait_id: { $ref: '#/components/schemas/Uuid' }
+        flux_type: { $ref: '#/components/schemas/FluxType' }
+        flux_id: { $ref: '#/components/schemas/Uuid' }
+        version: { type: integer, minimum: 1 }
+        hash_entree: { type: string, pattern: '^[0-9a-f]{64}$' }
+        doublon: { type: boolean, description: vrai si le message avait déjà été traité }
+    Fait:
+      description: Ligne de projection ; ni nom, ni identifiant de jeton, ni charge brute.
+      type: object
+      additionalProperties: false
+      required: [sequence, type, vocabulaire, survenu_le, flux_type, flux_id, version, role, etat]
+      properties:
+        sequence: { type: integer, format: int64 }
+        type: { $ref: '#/components/schemas/TypeMessage' }
+        vocabulaire: { $ref: '#/components/schemas/Vocabulaire' }
+        survenu_le: { type: string, format: date-time }
+        flux_type: { $ref: '#/components/schemas/FluxType' }
+        flux_id: { $ref: '#/components/schemas/Uuid' }
+        version: { type: integer, minimum: 1 }
+        role: { type: string, enum: [associe] }
+        etat:
+          type: string
+          enum: [ouverte, consentie, objectee, conflit_en_attente_de_decision, conflit_escalade]
+    PageFaits:
+      type: object
+      additionalProperties: false
+      required: [faits, chaine]
+      properties:
+        faits:
+          type: array
+          maxItems: 200
+          items: { $ref: '#/components/schemas/Fait' }
+        suivant: { type: integer, format: int64 }
+        chaine:
+          type: object
+          additionalProperties: false
+          required: [derniere_verification, resultat]
+          properties:
+            derniere_verification: { type: string, format: date-time }
+            resultat: { type: string, enum: [intacte, rompue] }
+    Verification:
+      type: object
+      additionalProperties: false
+      required: [flux_type, flux_id, resultat, entrees]
+      properties:
+        flux_type: { $ref: '#/components/schemas/FluxType' }
+        flux_id: { $ref: '#/components/schemas/Uuid' }
+        resultat: { type: string, enum: [intacte, rompue] }
+        entrees: { type: integer, minimum: 0 }
+        dernier_hash: { type: string, pattern: '^[0-9a-f]{64}$' }
+        rupture:
+          type: object
+          additionalProperties: false
+          required: [version, raison]
+          properties:
+            version: { type: integer, minimum: 1 }
+            raison: { type: string, enum: [charge, precedent, entree, signature, trou_de_version, cle_inconnue] }
+    Refus:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code:
+          type: string
+          enum:
+            - jeton_absent
+            - jeton_invalide
+            - jeton_expire
+            - hors_portee
+            - niveau_insuffisant
+            - acteur_non_humain
+            - schema_invalide
+            - type_inconnu
+            - vocabulaire_incompatible
+            - objet_inconnu
+            - objet_clos
+            - conflit_non_escalade
+            - conflit_de_version
+            - signataire_indisponible
+            - flux_inconnu
