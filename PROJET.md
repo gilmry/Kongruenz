@@ -70,8 +70,8 @@ kit-origine: —
 
 ## Position courante
 
-- **Phase / étape** : Phase A · conception BMAD · étape 1 (analyste → product-brief)
-- **Prochaine action attendue** : lire les deux RFC et les ADR de Kongruenz, puis rédiger le product-brief depuis la lettre de mission (`docs/lettre-de-mission.md`)
+- **Phase / étape** : Phase A · conception BMAD · étape 1 (analyste → product-brief) · livrable rédigé, en attente de validation du PO
+- **Prochaine action attendue** : le PO relit `docs/conception/01-product-brief.md`, tranche R1 (vue : option A journal `.foyer/evenements.jsonl` sans toucher Foyer, ou option B proposition de panneau dans le cockpit) et signe ; ensuite PM → PRD + épopées
 - **Rôle à jouer** : `pilote/roles/conception-bmad.md`
 
 ## Gates (dernier statut)
@@ -195,6 +195,7 @@ kit-origine: —
 ## Journal (chronologie courte)
 
 - 2026-12-10 — Pilote lancé depuis la lettre de mission (Foyer `d62fccd` sur main) ; Q0 = nouveau ; registre créé.
+- 2026-12-10 — Analyste : product-brief v0.1 depuis la lettre et les deux RFC (révision 9) ; R1 ouvert (le cockpit ne lit pas de fait d'audit).
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
