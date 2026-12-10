@@ -12,10 +12,10 @@ sources:
   - dépôt Kongruenz @ 43db7e7 (noyau, ADR-001 à ADR-010)
   - Foyer @ d62fccd (pilote, cockpit v0 pilote/ui/cockpit)
 signature_humaine:
-  nom: —
+  nom: Gilles
   role: PO
-  date: —
-statut: NON VALIDÉ, en attente de relecture du PO
+  date: 2026-12-10
+statut: VALIDÉ par le PO le 2026-12-10 (« Validé, enchaîner »)
 ---
 
 # Product Brief : Kongruenz, première tranche verticale
@@ -192,7 +192,11 @@ Hors tranche selon la lettre : bus à broker, cockpit Rust, OS d'entité, moteur
 | R7 | Domaine juridique faux (SCOP, CAE, associé) | moyenne | haut à terme | phase B sourcée, données fictives, domaine minimal |
 | R8 | Charge de maintenance à deux associés (six briques à tenir à jour) | haute | moyen | versions épinglées, Renovate ou équivalent post-tranche |
 
-### R1 : deux options pour « une vue le montre »
+### R1 : tranché par le PO le 2026-12-10
+
+Réponse du PO, citée telle quelle : « cockpit est un produit foyer ». **Lecture retenue** (à corriger par le PO si elle trahit sa réponse) : le cockpit est un produit à part entière, tenu dans Foyer ; le faire évoluer n'appartient pas à cette tranche et passe par son propre cycle Foyer, sous acceptation humaine. La tranche Kongruenz publie donc un **contrat de vue** fermé, en lecture seule, qu'un cockpit peut lire, et adresse à l'humain une **proposition** pour le côté cockpit (option B ci-dessous). Le critère « une vue le montre » est atteint quand l'humain a appliqué cette proposition dans Foyer ; d'ici là il est prouvé côté Kongruenz par le contrat et ses tests.
+
+Options présentées :
 
 - **Option A (recommandée), sans toucher à Foyer.** Un adaptateur de la tranche, abonné au bus d'événements, écrit dans le journal du dépôt Kongruenz (`.foyer/evenements.jsonl`) une ligne de forme fermée que le cockpit sait déjà lire : un signal de conflit en attente de décision devient un **arbitrage ouvert**, que le portefeuille compte et rattache au PO ; la décision d'escalade le ferme. Le cockpit reste en lecture seule et n'est pas un passage obligé. Limite : il montre un compte d'arbitrages, pas l'entrée d'audit elle-même ; la preuve détaillée se lit par la commande de vérification de la chaîne.
 - **Option B : proposition adressée à l'humain dans Foyer.** L'agent rédige une proposition de changement du cockpit (un panneau « fil d'audit » qui lit une projection de forme fermée, montée en lecture seule) ; l'humain l'applique dans Foyer s'il le veut. Montre le fait lui-même, mais sort du périmètre de l'agent et touche un contrat du cockpit.

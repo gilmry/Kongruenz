@@ -70,8 +70,8 @@ kit-origine: —
 
 ## Position courante
 
-- **Phase / étape** : Phase A · conception BMAD · étape 1 (analyste → product-brief) · livrable rédigé, en attente de validation du PO
-- **Prochaine action attendue** : le PO relit `docs/conception/01-product-brief.md`, tranche R1 (vue : option A journal `.foyer/evenements.jsonl` sans toucher Foyer, ou option B proposition de panneau dans le cockpit) et signe ; ensuite PM → PRD + épopées
+- **Phase / étape** : Phase A · conception BMAD · étape 2 (PM → PRD) · livrable rédigé, en attente de validation du PO
+- **Prochaine action attendue** : le PO relit et signe `docs/conception/02-prd.md` ; ensuite architecte → architecture, contrat OpenAPI, ADR et plan de vulnérabilités
 - **Rôle à jouer** : `pilote/roles/conception-bmad.md`
 
 ## Gates (dernier statut)
@@ -196,6 +196,7 @@ kit-origine: —
 
 - 2026-12-10 — Pilote lancé depuis la lettre de mission (Foyer `d62fccd` sur main) ; Q0 = nouveau ; registre créé.
 - 2026-12-10 — Analyste : product-brief v0.1 depuis la lettre et les deux RFC (révision 9) ; R1 ouvert (le cockpit ne lit pas de fait d'audit).
+- 2026-12-10 — PO : brief validé ; R1 « cockpit est un produit foyer » → contrat de vue côté Kongruenz, proposition à l'humain côté cockpit (lecture à confirmer). PM : PRD v0.1.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
