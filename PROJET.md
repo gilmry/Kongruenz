@@ -193,10 +193,6 @@ kit-origine: —
   - **Options** : A accepter story par story (revue de chaque branche) · B accepter la chaîne en bloc sur la preuve `harness/ci.sh` verte.
 - **A4 · Alerte « non maintenu »** ignorée dans `deny.toml` avec raison : RUSTSEC-2026-0543 (chrono, utilisé par le noyau). Le remplacer = nouvelle dépendance (jiff ou time). (unsafe-libyaml est parti avec les modules d'exemple.)
   - **Options** : A garder chrono jusqu'à une alerte de vulnérabilité réelle · B ouvrir un lot de migration vers `jiff` (ADR-016 amendé).
-- **A5 · T.3 recherche de domaine** (ADCON/OPCON, glossaire) : la lettre veut un agent sans droit d'action ; les sous-agents sont exclus (coût).
-  - **Options** : A le PO mène la recherche ou autorise un sous-agent en lecture seule · B la story 2.2 avance avec ADCON gardé comme hypothèse marquée « à confirmer ».
-- **A6 · DoD 7** (reconstruction depuis Git sur 32 et 16 Go, restauration de base comprise) : non prouvable sur le poste de sonde (7 Go visibles).
-  - **Options** : A le PO rejoue `harness/ci.sh` et la reconstruction sur les deux machines · B le critère reste « à confirmer » à la clôture.
 - **A7 · ADR-003 et ADR-008** nomment des modules retirés le 2026-12-12 (`docs/conception/inventaire-modules-retires.md`) ; un agent n'adopte pas d'amendement.
   - **Options** : A marquer ADR-003 et ADR-008 « remplacés en partie » (par ADR-011 et l'inventaire) · B les laisser tels quels comme histoire du squelette.
 
@@ -204,7 +200,8 @@ kit-origine: —
 
 | Point | Décision (modalité) | Par | Le | ADR |
 |---|---|---|---|---|
-| | | | | |
+| A5 · sens d'ADCON et d'OPCON | ADCON = *administrative control* (contrôle administratif), OPCON = *operative control* (contrôle opératif) ; les rattachements par type du PRD en découlent et restent relus par le PO à la story 2.2 | PO | 2026-12-12 | — |
+| A6 · DoD 7 et mémoire | « débrouille-toi avec les 7 Go, on ne fera pas de test de montée en charge » : la reconstruction depuis Git et la restauration se prouvent sur le poste de 7 Go ; pas de test de charge | PO | 2026-12-12 | — |
 
 ## Journal (chronologie courte)
 
@@ -220,14 +217,17 @@ kit-origine: —
 - 2026-12-11 — PO : `/goal` « terminer le projet, options par défaut les plus proches de la vision ». Plan et barreau retenus par défaut, non signés (A1).
 - 2026-12-12 — B0 : aucun kit copié, harnais taillé sur kit-actix @ `2644700`. Story 0.1 : référence trouvée rouge (uuid exige rustc 1.89 sous le résolveur 2 ; `deny.toml` illisible ; `uuid` manquant au bus ; clippy ; test banko-compliance) ; réparée sauf banko-compliance (A3). Six gates verts, ci-complet vert. PO : ménage disque WSL (`/` 145 → 106 Go).
 - 2026-12-12 — PO : retirer les modules d'exemple, garder les OS et les bus (Graça). Cinq modules retirés, idées utiles inventoriées (`docs/conception/inventaire-modules-retires.md`) ; A3 levé, A4 réduit à chrono, A7 ouvert. CI verte sur tout le workspace, sans exclusion.
+- 2026-12-12 — PO : ADCON = contrôle administratif, OPCON = contrôle opératif (A5) ; preuve sur 7 Go, pas de test de charge (A6).
+- 2026-12-12 — PO : applicatif en hiérarchie Helm, plomberie K3s en Kustomize, dev → staging → production sur poste/VPS k3d, VPS K3s, grappe autogérée, fédération, « reprendre le motif fractal » et Sluis → ADR-018 proposé ; seule `poste-k3d × dev` est levée dans la tranche, le reste est rendu. Pilotage : 1 superviseur + 2 sous-agents.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
 | Point | Source attendue | État |
 |---|---|---|
-| Kustomize pour l'infrastructure, Helm pour l'applicatif, déjà tracé dans Sluis | ADR de Sluis | à confirmer |
+| Kustomize pour l'infrastructure, Helm pour l'applicatif, déjà tracé dans Sluis | ADR de Sluis lus à `f72635a` : non trouvé (Helm seulement pour Keycloak, ADR-041) ; tenu par la directive du PO du 2026-12-12 (ADR-018) | tranché par le PO |
+| Lecture du « motif fractal » (base, composants, instance à chaque échelle) | ADR-018 | à confirmer |
 | Verrouillage d'objets du stockage de preuves (Garage) | documentation Garage | à confirmer |
 | Procédure de restauration d'OpenBao | documentation OpenBao | à confirmer |
 | Procédure d'archivage et de restauration de CloudNativePG | documentation CNPG | à confirmer |
 | Glossaire du domaine (SARL, régime SCOP, CAE) | Légifrance, fédérations, ACI ; validation juriste ou fédération | à confirmer |
-| Tenue de la tranche sur la machine de 16 Go (poste de sonde : 7 Go visibles) | mesure sur les deux machines | à confirmer |
+| Tenue de la tranche sur la machine de 16 Go (poste de sonde : 7 Go visibles) | décision du PO du 2026-12-12 : preuve sur le poste de 7 Go, sans test de charge | tranché (A6) ; 32 et 16 Go non mesurés |
