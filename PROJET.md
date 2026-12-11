@@ -245,7 +245,7 @@ kit-origine: —
 | Point | Source attendue | État |
 |---|---|---|
 | Kustomize pour l'infrastructure, Helm pour l'applicatif, déjà tracé dans Sluis | ADR de Sluis lus à `f72635a` : non trouvé (Helm seulement pour Keycloak, ADR-041) ; tenu par la directive du PO du 2026-12-12 (ADR-018) | tranché par le PO |
-| Lecture du « motif fractal » (base, composants, instance à chaque échelle) | ADR-018 | à confirmer |
+| Lecture du « motif fractal » (base, composants, instance à chaque échelle) | ADR-018, RFC phases E et F | tranché : ADR-018 signé par le PO le 2026-12-12 |
 | Verrouillage d'objets du stockage de preuves (Garage) | documentation Garage | à confirmer |
 | Procédure de restauration d'OpenBao | documentation OpenBao | à confirmer |
 | Procédure d'archivage et de restauration de CloudNativePG | documentation CNPG | à confirmer |
