@@ -32,3 +32,28 @@ fichier = "crates/kongruenz-contrat/src/lib.rs"
 avant = "    T::deserialize(d).map(Some)\n"
 apres = "    Ok(Option::<T>::deserialize(d)?)\n"
 tests = ["kongruenz-contrat"]
+
+# Story 1.1 — enveloppe complétée (FR-001).
+[[mutant]]
+id = "M-FR-001-1"
+protege = "FR-001"
+fichier = "crates/kongruenz-kernel/src/enveloppe.rs"
+avant = "        if enveloppe.cause.is_none() && !vocabulaire.est_commande() {\n"
+apres = "        if false {\n"
+tests = ["kongruenz-kernel::enveloppe::tests"]
+
+[[mutant]]
+id = "M-FR-001-2"
+protege = "FR-001"
+fichier = "crates/kongruenz-kernel/src/enveloppe.rs"
+avant = "#[serde(deny_unknown_fields)]\npub struct ConstructeurEnveloppe {\n"
+apres = "pub struct ConstructeurEnveloppe {\n"
+tests = ["kongruenz-kernel::enveloppe::tests"]
+
+[[mutant]]
+id = "M-FR-001-3"
+protege = "FR-001"
+fichier = "crates/kongruenz-kernel/src/enveloppe.rs"
+avant = "            trace_id: self.trace_id.ok_or(E::TraceIdManquante)?,\n"
+apres = "            trace_id: self.trace_id.ok_or(E::JetonIdManquant)?,\n"
+tests = ["kongruenz-kernel::enveloppe::tests"]

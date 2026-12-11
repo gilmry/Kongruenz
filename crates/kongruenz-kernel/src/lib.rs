@@ -18,6 +18,7 @@
 //! - [`result`] — types d'erreur du kernel.
 //! - [`command_bus`] — CQRS write : `Command`, `CommandHandler`, `CommandBus`.
 //! - [`query_bus`] — CQRS read : `Query`, `QueryHandler`, `QueryBus`.
+//! - [`enveloppe`] — enveloppe complétée d'un message (FR-001) : acteur, rôle, jeton (`jti` seul), trace, cause.
 //! - [`event_bus`] — `DomainEvent`, `EventEnvelope`, `EventBus`, `EventSubscriber`.
 //! - [`event_store`] — Event Sourcing (opt-in) : `EventStore`, `StreamId`, `Version`, chaînage cryptographique `Hash32`, port `EventSigner`.
 //! - [`repository`] — trait `Repository<A, Id>` générique.
@@ -32,6 +33,7 @@
 
 pub mod command_bus;
 pub mod email;
+pub mod enveloppe;
 pub mod event_bus;
 pub mod event_store;
 pub mod i18n;
