@@ -7,6 +7,7 @@
 #   plancher une licence refusée → rouge « deny » ; un secret semé → rouge « secrets » ;
 #   verify   un domaine qui dépend d'un crate non permis → rouge « V2 » ; un binaire de tranche qui
 #            lie un autre module → rouge « V5 » ; un lien versionné hors du dépôt → rouge « V6 » ;
+#   doc-vivante un scénario non lié, un test renommé, un jeton dans un scénario → rouge ;
 #   verrou   un gate lourd attend qu'un autre rende le verrou commun, il ne joue pas en double.
 set -uo pipefail
 H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -172,6 +173,20 @@ mini
 ( cd "$T/d" && git init -q && ln -s ../../foyer-voisin hors && git add -A && git -c user.name=t -c user.email=t@t commit -qm t )
 s="$(KZ_RACINE="$T/d" bash "$T/d/harness/verify.sh" 2>&1)"; c=$?
 if [ "$c" -ne 0 ] && grep -q "V6" <<<"$s"; then ok "verify : lien hors du dépôt → rouge « V6 »"; else ko "verify : lien hors du dépôt non vu (code $c) $s"; fi
+
+# --- doc-vivante : lien absent, test renommé, secret ---
+mini
+cp "$H/run-doc-vivante.sh" "$T/d/harness/"; mkdir -p "$T/d/docs/vivante"
+dv() { printf 'Fonctionnalité: x\n  %s\n  Scénario: s\n    Alors %s\n' "$1" "$2" > "$T/d/docs/vivante/a.feature"
+       KZ_RACINE="$T/d" bash "$T/d/harness/run-doc-vivante.sh" 2>&1; }
+s="$(dv @test:a-lier ok)"; c=$?
+if [ "$c" -ne 0 ] && grep -q "lien" <<<"$s"; then ok "doc-vivante : scénario sans test → rouge"; else ko "doc-vivante : scénario sans test non vu (code $c)"; fi
+s="$(dv @test:mini-domain/src/lib.rs::renomme ok)"; c=$?
+if [ "$c" -ne 0 ] && grep -q "cible" <<<"$s"; then ok "doc-vivante : test renommé → rouge"; else ko "doc-vivante : test renommé non vu (code $c)"; fi
+s="$(dv @test:mini-domain/src/lib.rs::mineur_refuse 'hvs.ABCDEFGHIJKL passe')"; c=$?
+if [ "$c" -ne 0 ] && grep -q "secret" <<<"$s"; then ok "doc-vivante : jeton dans un scénario → rouge"; else ko "doc-vivante : jeton non vu (code $c)"; fi
+s="$(dv @test:mini-domain/src/lib.rs::mineur_refuse ok)"; c=$?
+if [ "$c" -eq 0 ]; then ok "doc-vivante : scénario lié → vert"; else ko "doc-vivante : scénario lié refusé (code $c) $s"; fi
 
 # --- verrou commun : un second gate lourd attend ---
 ( flock -o "$KZ_VERROU" sleep 3 ) &

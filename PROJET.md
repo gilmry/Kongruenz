@@ -87,6 +87,7 @@ kit-origine: —
 | mutants (2 déclarés, 2 tués) | 🟢 | 2026-12-12 `956f056` | `bash harness/run-mutants.sh` |
 | harnais (les gates savent rougir, 15 cas) | 🟢 | 2026-12-12 `956f056` | `bash harness/autotest.sh` |
 | ci-complet (Foyer) | 🟢 | 2026-12-12 | `bash <foyer>/pilote/gates/ci-complet.sh .` |
+| doc-vivante | 🔴 attendu | 2026-12-12 | 5 scénarios sans test lié ; hors ci.sh jusqu'à la clôture de T.1 |
 | contrat (anti-drift) | 🟢 | 2026-12-12 | `bash harness/run-contrat.sh` ; mutants M-ADR-013-1/2 tués |
 | E2E (correctness) | 🟢/🔴/⚪ | | |
 | deploiement (répétition locale, si hébergement infogéré) | 🟢/🔴/⚪ | | |
@@ -107,6 +108,7 @@ kit-origine: —
 | 0.2 Harnais de contrat (ADR-013) : schémas tirés d'openapi.yaml, 56 exemples, crate `kongruenz-contrat` | fait, attend acceptation | CI | — | `story/0.2-contrat` | 1 | — | — |
 | 0.3 Binaire de la tranche et squelette `modules/associe` | fait, attend acceptation | CI | — | `story/0.3-associe` | 1 | — | — |
 | 3.2 Proposition côté cockpit (R1) | fait, attend la décision du PO de la porter dans Foyer | CI | — | `story/3.2-proposition-cockpit` | 1 | — | — |
+| T.1 Documentation vivante | gate posé, scénarios à lier (`@test:a-lier`) après les épopées 1 et 2 | — | — | `story/T1-doc-vivante` | 1 | — | — |
 | 4.x Terrain fractal (ADR-018) | en cours (sous-agent, copie `kongruenz-terrain`) | — | — | `story/4-terrain` | — | — | — |
 
 <!-- Télémétrie : relevée à la clôture de chaque story. Sans elle, le CSI n'a rien à recaler et les
@@ -226,6 +228,7 @@ kit-origine: —
 - 2026-12-12 — Story 0.2 close : gate `contrat` vert (schémas sans dérive, schéma et serde d'accord sur 56 exemples, aucun texte libre), mutants 4/4 tués, ci-complet 7/7. Divergence connue non testée : un entier `1.0` accepté par le schéma, refusé par serde.
 - 2026-12-12 — Story 0.3 close : `associe-domain` et `associe-application` (squelettes purs), binaire de tranche qui annonce noyau, bus, associe ; règle V5 du gate verify (le binaire ne lie que noyau, bus, contrat, associe-*), prouvée rouge par le harnais ; mutant M-ADR-003-1 tué. L'hypothèse « fonctionnalité Cargo `tranche` ou binaire dédié » (architecture § 4) est sans objet depuis 0.1b : ni l'un ni l'autre, la borne est V5.
 - 2026-12-12 — Story 3.2 : `docs/propositions/cockpit-lecture-faits.md` (colonne « Chaîne » au portefeuille, lecture seule, valeurs de forme fermée, aucun droit d'écriture) adressée au PO, rien écrit dans Foyer ; règle V6 du gate verify (aucun lien versionné ne sort du dépôt), prouvée rouge par le harnais. Limite : un agent qui écrirait directement dans un dépôt voisin n'est pas vu par un gate de Kongruenz ; il est tenu par les consignes des sous-agents.
+- 2026-12-12 — T.1 ouverte : `docs/vivante/flux-critiques.feature` (les cinq flux du PRD § 9) et gate `doc-vivante` (lien, cible, secret), ses quatre classes prouvées par le harnais ; il reste hors `ci.sh` jusqu'à ce que les tests des épopées 1 et 2 soient liés.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 

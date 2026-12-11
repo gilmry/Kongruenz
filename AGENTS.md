@@ -25,7 +25,8 @@ Les gates lourds attendent le verrou commun du poste (`~/.cache/gates-lourds.loc
 | `unit` (cargo test, crates jugés) | `bash harness/run-tests.sh` | — |
 | `contrat` (ADR-013 : schémas de `docs/contrat/schemas/` sans dérive d'`openapi.yaml`, exemples et contre-exemples jugés pareil par schéma et types Rust, aucun texte libre) | `bash harness/run-contrat.sh` | python3, PyYAML |
 | `mutants` (mutants déclarés de `tests/mutants/catalogue.toml`, sur une copie ; `MUTANTS_BASE=<commit>` pour les seuls fichiers changés) | `bash harness/run-mutants.sh` | rsync |
-| `harnais` (les gates savent rougir : mutants, avertissement, licence, secret, domaine impur, verrou) | `bash harness/autotest.sh` | — |
+| `harnais` (les gates savent rougir : mutants, avertissement, licence, secret, domaine impur, tranche non bornée, lien hors du dépôt, doc vivante, verrou) | `bash harness/autotest.sh` | — |
+| `doc-vivante` (story T.1 : chaque scénario de `docs/vivante/*.feature` lié à un test qui existe, sans jeton ni donnée réelle ; `KZ_DOC_VIVANTE_REJOUER=1` rejoue les tests) — **hors ci.sh** tant que les scénarios portent `@test:a-lier` (épopées 1 et 2), entre dans `ci.sh` à la clôture de T.1 | `bash harness/run-doc-vivante.sh` | python3 |
 | **tous** | `bash harness/ci.sh` | — |
 
 Crates que les gates ne jugent pas encore : `harness/hors-tranche.txt`, chacun avec sa raison ; on
