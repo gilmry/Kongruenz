@@ -1,0 +1,8 @@
+{{/* Seuls des appels aux gabarits du socle : rien d'autre n'est permis ici (gate `rendu`). */}}
+{{ include "socle.serviceaccount" . }}
+---
+{{ include "socle.service" . }}
+---
+{{ include "socle.deployment" . }}
+---
+{{ include "socle.networkpolicy" . }}

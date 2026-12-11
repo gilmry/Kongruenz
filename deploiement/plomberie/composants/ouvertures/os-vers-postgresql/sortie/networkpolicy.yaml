@@ -1,0 +1,26 @@
+# Ouverture nommée d'après la matrice de l'architecture § 8, déclarée dans plomberie/flux.yaml.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: os-vers-postgresql-sortie
+  namespace: z1-os
+  annotations:
+    kongruenz.coop/flux: os-vers-postgresql
+    kongruenz.coop/matrice: OS → PostgreSQL (CNPG), 5432, ADR-011
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: os-associe
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: z1-donnees
+      podSelector:
+        matchLabels:
+          cnpg.io/cluster: os-pg
+    ports:
+    - protocol: TCP
+      port: 5432

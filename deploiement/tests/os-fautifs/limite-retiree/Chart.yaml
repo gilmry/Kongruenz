@@ -1,0 +1,10 @@
+apiVersion: v2
+name: os-limite-retiree
+description: >-
+  OS fautif : aucune limite de ressources. Seule faute du chart.
+type: application
+version: 0.1.0
+dependencies:
+- name: socle
+  version: 0.1.0
+  repository: file://../../../applicatif/socle

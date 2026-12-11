@@ -1,0 +1,27 @@
+# Ouverture nommée d'après la matrice de l'architecture § 8, déclarée dans plomberie/flux.yaml.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: keycloak-vers-os-entree
+  namespace: z1-os
+  annotations:
+    kongruenz.coop/flux: keycloak-vers-os
+    kongruenz.coop/matrice: Keycloak → OS, HTTP 8080 POST /v1/revocations, ADR-012
+      amendé
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: os-associe
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: z2-confiance
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: keycloak
+    ports:
+    - protocol: TCP
+      port: 8080

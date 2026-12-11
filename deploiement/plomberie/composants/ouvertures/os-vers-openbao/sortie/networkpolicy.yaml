@@ -1,0 +1,26 @@
+# Ouverture nommée d'après la matrice de l'architecture § 8, déclarée dans plomberie/flux.yaml.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: os-vers-openbao-sortie
+  namespace: z1-os
+  annotations:
+    kongruenz.coop/flux: os-vers-openbao
+    kongruenz.coop/matrice: OS → OpenBao, HTTP 8200, ADR-011
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: os-associe
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: z2-confiance
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: openbao
+    ports:
+    - protocol: TCP
+      port: 8200

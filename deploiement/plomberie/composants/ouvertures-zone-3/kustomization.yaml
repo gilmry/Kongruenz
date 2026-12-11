@@ -1,0 +1,4 @@
+# Ouvertures de la zone 3, grappe partagée : chaque flux touchant la zone, des deux côtés.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources: []

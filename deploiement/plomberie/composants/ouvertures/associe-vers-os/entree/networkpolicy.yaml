@@ -1,0 +1,22 @@
+# Ouverture nommée d'après la matrice de l'architecture § 8, déclarée dans plomberie/flux.yaml.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: associe-vers-os-entree
+  namespace: z1-os
+  annotations:
+    kongruenz.coop/flux: associe-vers-os
+    kongruenz.coop/matrice: associé (poste) → OS, HTTP 8080, ADR-014
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: os-associe
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - ipBlock:
+        cidr: 10.42.0.1/32
+    ports:
+    - protocol: TCP
+      port: 8080

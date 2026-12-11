@@ -15,5 +15,6 @@ run plancher bash "$ROOT/harness/run-plancher.sh"  # secrets, cargo deny, SBOM
 run lint     bash "$ROOT/harness/run-lint.sh"      # clippy -D warnings
 run unit     bash "$ROOT/harness/run-tests.sh"     # cargo test
 run mutants  bash "$ROOT/harness/run-mutants.sh"   # mutants déclarés
+run rendu    bash "$ROOT/harness/run-rendu.sh"     # terrain rendu sans grappe : garde-fous, plomberie
 run harnais  lourd bash "$ROOT/harness/autotest.sh" # les gates savent rougir
 echo ""; echo "ci: 🟢 tous les gates bloquants sont verts."

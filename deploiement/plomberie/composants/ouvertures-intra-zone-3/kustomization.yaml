@@ -1,0 +1,4 @@
+# Ouvertures de la zone 3, fédération : seuls les flux internes à la zone et ceux du poste ; les flux entre zones ne sont pas rendus (arrêt A-3).
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources: []

@@ -1,0 +1,13 @@
+# Environnement production : aucun secret ni domaine réel dans la tranche (ADR-018, conséquences).
+# [à confirmer : image par empreinte exigée en production dès que l'image existe (story 4.5)]
+os-associe:
+  image:
+    depot: registre.invalid/kongruenz/os-associe
+    etiquette: "0.0.0-tranche"
+  ressources:
+    requetes:
+      cpu: 100m
+      memoire: 128Mi
+    limites:
+      cpu: "1"
+      memoire: 512Mi

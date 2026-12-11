@@ -1,0 +1,10 @@
+# Substrat federation, zone 1 : une zone par grappe : seuls les flux internes à la zone sont rendus (arrêt A-3).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../../../base/zone-1
+components:
+- ../../../composants/ouvertures-intra-zone-1
+labels:
+- pairs:
+    kongruenz.coop/substrat: federation

@@ -1,0 +1,80 @@
+# Déclaration unique des flux internes (architecture § 8, matrice « Flux internes »), lue par :
+#   - le gate `rendu` (deploiement/tests/verifier_rendu.py), qui compare chaque NetworkPolicy
+#     rendue à sa déclaration (nom, sens, sélecteurs, ports) ;
+#   - le test réseau de la story 4.1 (harness/run-terrain.sh), qui en déduit ce qui doit passer
+#     et ce qui doit échouer.
+# Une ouverture qui n'est pas ici n'existe pas ; une ligne ici sans politique rendue est rouge.
+#
+# Zones de Sluis (ADR-014 et ADR-043 de Sluis, ADR-018 § 0) : un espace de noms par future zone.
+espaces:
+  z1-os:        { zone: 1, role: "l'OS associé" }
+  z1-donnees:   { zone: 1, role: "base CNPG de l'OS, stockage Garage" }
+  z2-confiance: { zone: 2, role: "OpenBao, Keycloak de plateforme et sa base" }
+  z3-archive:   { zone: 3, role: "archive en ajout seul ; vide dans la tranche (bucket Garage distinct, [à confirmer])" }
+
+# Les pods sont désignés par leurs étiquettes. Celles des briques tierces sont [à confirmer] à
+# l'installation (stories 4.3 et 4.4) : le test 4.1 les porte sur des sondes, pas sur les briques.
+pods:
+  os:          { espace: z1-os,        etiquettes: { app.kubernetes.io/name: os-associe } }
+  os-pg:       { espace: z1-donnees,   etiquettes: { cnpg.io/cluster: os-pg } }
+  garage:      { espace: z1-donnees,   etiquettes: { app.kubernetes.io/name: garage } }
+  openbao:     { espace: z2-confiance, etiquettes: { app.kubernetes.io/name: openbao } }
+  keycloak:    { espace: z2-confiance, etiquettes: { app.kubernetes.io/name: keycloak } }
+  keycloak-pg: { espace: z2-confiance, etiquettes: { cnpg.io/cluster: keycloak-pg } }
+
+# Origine hors grappe : le poste de l'associé (port local k3d). Le bloc d'adresses est celui que
+# voit le pod, constaté sur le substrat (story 4.1) ; il n'est jamais 0.0.0.0/0.
+origines:
+  poste: { cidr: "10.42.0.1/32" }
+
+flux:
+  - id: associe-vers-os
+    matrice: "associé (poste) → OS, HTTP 8080, ADR-014"
+    de: { origine: poste }
+    vers: os
+    ports: [{ protocole: TCP, port: 8080 }]
+  - id: cockpit-vers-os
+    matrice: "cockpit → OS, HTTP 8080 GET /v1/faits, R1"
+    de: { origine: poste }
+    vers: os
+    ports: [{ protocole: TCP, port: 8080 }]
+  - id: associe-vers-keycloak
+    matrice: "associé (poste) → Keycloak, HTTP via port local, ADR-012"
+    de: { origine: poste }
+    vers: keycloak
+    ports: [{ protocole: TCP, port: 8080 }]
+  - id: os-vers-keycloak
+    matrice: "OS → Keycloak, HTTP 8080 (JWKS), ADR-012"
+    de: os
+    vers: keycloak
+    ports: [{ protocole: TCP, port: 8080 }]
+  - id: os-vers-openbao
+    matrice: "OS → OpenBao, HTTP 8200, ADR-011"
+    de: os
+    vers: openbao
+    ports: [{ protocole: TCP, port: 8200 }]
+  - id: os-vers-postgresql
+    matrice: "OS → PostgreSQL (CNPG), 5432, ADR-011"
+    de: os
+    vers: os-pg
+    ports: [{ protocole: TCP, port: 5432 }]
+  - id: keycloak-vers-os
+    matrice: "Keycloak → OS, HTTP 8080 POST /v1/revocations, ADR-012 amendé"
+    de: keycloak
+    vers: os
+    ports: [{ protocole: TCP, port: 8080 }]
+  - id: keycloak-vers-postgresql
+    # § 8 ne dit pas quelle base ; Sluis ADR-043 § 5.4 et ADR-041 § 6 veulent une base propre au
+    # Keycloak de plateforme, jamais partagée avec les SaaS. Placée en zone 2 : arrêt A-1 de
+    # docs/pilotage/attente-terrain.md.
+    matrice: "Keycloak → PostgreSQL, 5432, ADR-014"
+    de: keycloak
+    vers: keycloak-pg
+    ports: [{ protocole: TCP, port: 5432 }]
+  - id: cnpg-vers-garage
+    matrice: "CNPG → Garage, S3 3900, ADR-014"
+    de: os-pg
+    vers: garage
+    ports: [{ protocole: TCP, port: 3900 }]
+# Hors déclaration, donc non ouverts (arrêt A-2) : « Flux → registre local » (flux-system est
+# hors zones), et les flux des opérateurs et des pods vers l'API de la grappe.

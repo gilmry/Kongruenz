@@ -1,0 +1,3 @@
+# Substrat vps-k3s (un nœud K3s). Non levé dans la tranche : rendu seulement (ADR-018 § 6).
+os-associe:
+  repliques: 1

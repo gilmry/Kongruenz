@@ -24,7 +24,8 @@ Les gates lourds attendent le verrou commun du poste (`~/.cache/gates-lourds.loc
 | `lint` (clippy `-D warnings`, toutes cibles, crates jugés) | `bash harness/run-lint.sh` | — |
 | `unit` (cargo test, crates jugés) | `bash harness/run-tests.sh` | — |
 | `mutants` (mutants déclarés de `tests/mutants/catalogue.toml`, sur une copie ; `MUTANTS_BASE=<commit>` pour les seuls fichiers changés) | `bash harness/run-mutants.sh` | rsync |
-| `harnais` (les gates savent rougir : mutants, avertissement, licence, secret, domaine impur, verrou) | `bash harness/autotest.sh` | — |
+| `rendu` (terrain sans grappe, ADR-018 : chaque substrat × environnement rendu par Helm et Kustomize ; garde-fous de l'architecture § 5 jugés sur le rendu ; plomberie égale à `deploiement/plomberie/flux.yaml` ; OS fautifs refusés pour leur seule faute ; une mutation par règle) | `bash harness/run-rendu.sh` | helm, kustomize, python3 + PyYAML (`deploiement/versions.env`) |
+| `harnais` (les gates savent rougir : mutants, avertissement, licence, secret, domaine impur, rendu, verrou) | `bash harness/autotest.sh` | — |
 | **tous** | `bash harness/ci.sh` | — |
 
 Crates que les gates ne jugent pas encore : `harness/hors-tranche.txt`, chacun avec sa raison ; on

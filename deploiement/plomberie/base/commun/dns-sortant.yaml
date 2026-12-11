@@ -1,0 +1,23 @@
+# Seule sortie commune : la résolution de noms interne (CoreDNS de k3s, kube-system), en UDP et
+# TCP 53. Les flux entre zones passent par des noms DNS stables (Sluis ADR-043 § 5.2).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: dns-sortant
+spec:
+  podSelector: {}
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53

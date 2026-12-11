@@ -1,0 +1,26 @@
+# Ouverture nommée d'après la matrice de l'architecture § 8, déclarée dans plomberie/flux.yaml.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cnpg-vers-garage-sortie
+  namespace: z1-donnees
+  annotations:
+    kongruenz.coop/flux: cnpg-vers-garage
+    kongruenz.coop/matrice: CNPG → Garage, S3 3900, ADR-014
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: os-pg
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: z1-donnees
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: garage
+    ports:
+    - protocol: TCP
+      port: 3900

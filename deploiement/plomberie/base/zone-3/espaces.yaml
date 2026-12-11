@@ -1,0 +1,11 @@
+# Zone 3 de Sluis (ADR-014 de Sluis) : ses espaces de noms. Pod Security « restricted » imposé :
+# un pod racine ou privilégié est refusé à l'admission, en plus du contrôle du rendu.
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: z3-archive
+  labels:
+    kongruenz.coop/zone: "3"
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest

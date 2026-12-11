@@ -6,6 +6,7 @@
 #   lint     un avertissement clippy semé → rouge, nommé « lint » ;
 #   plancher une licence refusée → rouge « deny » ; un secret semé → rouge « secrets » ;
 #   verify   un domaine qui dépend d'un crate non permis → rouge « V2 » ;
+#   rendu    l'OS associé en racine, un OS fautif corrigé, une ouverture élargie → rouge ;
 #   verrou   un gate lourd attend qu'un autre rende le verrou commun, il ne joue pas en double.
 set -uo pipefail
 H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -154,6 +155,20 @@ printf '[package]\nname = "mini-adaptateur"\nversion = "0.1.0"\nedition = "2024"
 sed -i 's/members = \["mini-domain"\]/members = ["mini-domain", "mini-adaptateur"]/' "$T/d/Cargo.toml"
 s="$(KZ_RACINE="$T/d" bash "$T/d/harness/verify.sh" 2>&1)"; c=$?
 if [ "$c" -ne 0 ] && grep -q "V2" <<<"$s"; then ok "verify : domaine impur → rouge « V2 »"; else ko "verify : domaine impur non vu (code $c) $s"; fi
+
+# --- rendu : le gate du terrain sait rougir (sur une copie de deploiement/) ---
+rendu() {  # rendu <libellé> <motif attendu dans la sortie> <mutation shell sur $T/r>
+  rm -rf "$T/r"; mkdir -p "$T/r/harness"; cp -r "$H/../deploiement" "$T/r/"; cp "$H/commun.sh" "$H/run-rendu.sh" "$T/r/harness/"
+  ( cd "$T/r" && eval "$3" )
+  s="$(KZ_RACINE="$T/r" bash "$T/r/harness/run-rendu.sh" 2>&1)"; c=$?
+  if [ "$c" -ne 0 ] && grep -q -- "$2" <<<"$s"; then ok "rendu : $1 → rouge"; else ko "rendu : $1 non vu (code $c)"; fi
+}
+rendu "OS associé en racine" "REFUS racine" \
+  "sed -i 's/^  utilisateur: 10001/  utilisateur: 0/' deploiement/applicatif/os-associe/values.yaml"
+rendu "OS fautif devenu conforme" "racine : accepté" \
+  "sed -i 's/^  utilisateur: 0/  utilisateur: 10001/' deploiement/tests/os-fautifs/racine/values.yaml"
+rendu "ouverture élargie à tout port" "ouverture-differente" \
+  "sed -i '/ports:/,\$d' deploiement/plomberie/composants/ouvertures/associe-vers-os/entree/networkpolicy.yaml"
 
 # --- verrou commun : un second gate lourd attend ---
 ( flock -o "$KZ_VERROU" sleep 3 ) &
