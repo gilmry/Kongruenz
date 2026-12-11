@@ -14,6 +14,7 @@ run verify   bash "$ROOT/harness/verify.sh"        # formatage, pureté des doma
 run plancher bash "$ROOT/harness/run-plancher.sh"  # secrets, cargo deny, SBOM
 run lint     bash "$ROOT/harness/run-lint.sh"      # clippy -D warnings
 run unit     bash "$ROOT/harness/run-tests.sh"     # cargo test
+run contrat  bash "$ROOT/harness/run-contrat.sh"   # ADR-013 : schémas et types d'accord
 run mutants  bash "$ROOT/harness/run-mutants.sh"   # mutants déclarés
 run harnais  lourd bash "$ROOT/harness/autotest.sh" # les gates savent rougir
 echo ""; echo "ci: 🟢 tous les gates bloquants sont verts."

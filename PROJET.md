@@ -73,7 +73,7 @@ kit-origine: —
 - **Phase / étape** : C · vague V0 · story 0.1 close (branche `story/0.1-harnais`), story 0.2 suivante
 - **Mandat** : `/goal` du PO (2026-12-11) « terminer le projet, options par défaut les plus proches de la vision ». Plan et barreau Scrum **retenus par défaut**, non signés : `signature_humaine` du plan reste vide, ADR-017 reste proposé.
 - **Branches** : une par story, empilées (0.1 → 0.1b → 0.2 → …), **rien sur `main`, rien de poussé** ; la fusion attend l'acceptation humaine (🔴 A2).
-- **Prochaine action attendue** : story 0.2 (harnais de contrat), puis 0.3, puis la sonde réseau k3d avancée (4.1)
+- **Prochaine action attendue** : story 0.3 (OS associé) puis épopée 1 (noyau, sous-agent) ; terrain 4.x en parallèle (sous-agent) ; pilotage : 1 superviseur + 2 sous-agents (PO, 2026-12-12)
 - **Rôle à jouer** : `pilote/roles/extracteur-couche.md` (cycle-dev), gate-runner à chaque story
 
 ## Gates (dernier statut)
@@ -87,7 +87,7 @@ kit-origine: —
 | mutants (2 déclarés, 2 tués) | 🟢 | 2026-12-12 `956f056` | `bash harness/run-mutants.sh` |
 | harnais (les gates savent rougir, 15 cas) | 🟢 | 2026-12-12 `956f056` | `bash harness/autotest.sh` |
 | ci-complet (Foyer) | 🟢 | 2026-12-12 | `bash <foyer>/pilote/gates/ci-complet.sh .` |
-| contrat (anti-drift) | ⚪ | | story 0.2 |
+| contrat (anti-drift) | 🟢 | 2026-12-12 | `bash harness/run-contrat.sh` ; mutants M-ADR-013-1/2 tués |
 | E2E (correctness) | 🟢/🔴/⚪ | | |
 | deploiement (répétition locale, si hébergement infogéré) | 🟢/🔴/⚪ | | |
 | régression visuelle (si D2) | 🟢/🔴/⚪ | | |
@@ -104,6 +104,8 @@ kit-origine: —
 |---|---|---|---|---|---|---|---|
 | 0.1 Harnais de gates et `AGENTS.md` | fait, attend acceptation | CI | — | `956f056` (`story/0.1-harnais`) | 1 | — | — |
 | 0.1b Retrait des modules d'exemple (demande du PO) | fait, attend acceptation | CI | — | `story/0.1b-epuration` | 1 | — | — |
+| 0.2 Harnais de contrat (ADR-013) : schémas tirés d'openapi.yaml, 56 exemples, crate `kongruenz-contrat` | fait, attend acceptation | CI | — | `story/0.2-contrat` | 1 | — | — |
+| 4.x Terrain fractal (ADR-018) | en cours (sous-agent, copie `kongruenz-terrain`) | — | — | `story/4-terrain` | — | — | — |
 
 <!-- Télémétrie : relevée à la clôture de chaque story. Sans elle, le CSI n'a rien à recaler et les
      priors [caler] de l'abaque ne se resserrent jamais (gilmry/foyer#10). -->
@@ -219,6 +221,7 @@ kit-origine: —
 - 2026-12-12 — PO : retirer les modules d'exemple, garder les OS et les bus (Graça). Cinq modules retirés, idées utiles inventoriées (`docs/conception/inventaire-modules-retires.md`) ; A3 levé, A4 réduit à chrono, A7 ouvert. CI verte sur tout le workspace, sans exclusion.
 - 2026-12-12 — PO : ADCON = contrôle administratif, OPCON = contrôle opératif (A5) ; preuve sur 7 Go, pas de test de charge (A6).
 - 2026-12-12 — PO : applicatif en hiérarchie Helm, plomberie K3s en Kustomize, dev → staging → production sur poste/VPS k3d, VPS K3s, grappe autogérée, fédération, « reprendre le motif fractal » et Sluis → ADR-018 proposé ; seule `poste-k3d × dev` est levée dans la tranche, le reste est rendu. Pilotage : 1 superviseur + 2 sous-agents.
+- 2026-12-12 — Story 0.2 close : gate `contrat` vert (schémas sans dérive, schéma et serde d'accord sur 56 exemples, aucun texte libre), mutants 4/4 tués, ci-complet 7/7. Divergence connue non testée : un entier `1.0` accepté par le schéma, refusé par serde.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 

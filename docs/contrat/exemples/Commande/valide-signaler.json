@@ -1,0 +1,12 @@
+{
+  "message_id": "0193b8a0-0000-7000-8000-000000000001",
+  "type": "associe.conflit.Signaler",
+  "version": 1,
+  "charge": {
+    "conflit_id": "0193b8a0-0000-7000-8000-000000000002",
+    "objet": {
+      "espace": "rfc",
+      "identifiant": "rfc-0001"
+    }
+  }
+}

@@ -16,3 +16,19 @@ fichier = "crates/kongruenz-kernel/src/event_store.rs"
 avant = "    hasher.update(prev_hash.0);\n"
 apres = "\n"
 tests = ["kongruenz-kernel::event_store::tests"]
+
+[[mutant]]
+id = "M-ADR-013-1"
+protege = "ADR-013"
+fichier = "crates/kongruenz-contrat/src/lib.rs"
+avant = "#[serde(deny_unknown_fields)]\npub struct Reference {\n"
+apres = "pub struct Reference {\n"
+tests = ["kongruenz-contrat"]
+
+[[mutant]]
+id = "M-ADR-013-2"
+protege = "ADR-013"
+fichier = "crates/kongruenz-contrat/src/lib.rs"
+avant = "    T::deserialize(d).map(Some)\n"
+apres = "    Ok(Option::<T>::deserialize(d)?)\n"
+tests = ["kongruenz-contrat"]

@@ -5,6 +5,7 @@ members = [
     "crates/kongruenz-kernel",
     "crates/kongruenz-event-bus-inmemory",
     "crates/kongruenz-test-support",
+    "crates/kongruenz-contrat",
 
     # OS d'associé : story 0.3 (modules/associe)
 

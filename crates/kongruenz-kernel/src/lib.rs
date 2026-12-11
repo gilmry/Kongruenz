@@ -3,8 +3,7 @@
 //! Shared Kernel de l'écosystème Kongruenz.
 //!
 //! Ce crate fournit les **abstractions minimales** partagées par tous les
-//! bounded contexts de l'écosystème (Koprogo, Banko, Gestudio, Taginy,
-//! Digital-flows). Il est volontairement **frugal** : tout ce qu'il contient
+//! OS de l'écosystème (l'associé d'abord). Il est volontairement **frugal** : tout ce qu'il contient
 //! devient un point de couplage entre modules ; chaque ajout doit être
 //! justifié par un ADR.
 //!

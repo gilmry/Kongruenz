@@ -1,0 +1,11 @@
+{
+  "flux_type": "associe.rfc",
+  "flux_id": "0193b8a0-0000-7000-8000-000000000003",
+  "resultat": "rompue",
+  "entrees": 3,
+  "dernier_hash": "abababababababababababababababababababababababababababababababab",
+  "rupture": {
+    "version": 2,
+    "raison": "autre"
+  }
+}

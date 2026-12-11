@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kongruenz.example/contrat/Accuse.1.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "message_id",
+    "fait_id",
+    "flux_type",
+    "flux_id",
+    "version",
+    "hash_entree",
+    "doublon"
+  ],
+  "properties": {
+    "message_id": {
+      "$ref": "#/$defs/Uuid"
+    },
+    "fait_id": {
+      "$ref": "#/$defs/Uuid"
+    },
+    "flux_type": {
+      "$ref": "#/$defs/FluxType"
+    },
+    "flux_id": {
+      "$ref": "#/$defs/Uuid"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "hash_entree": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "doublon": {
+      "type": "boolean",
+      "description": "vrai si le message avait déjà été traité"
+    }
+  },
+  "$defs": {
+    "FluxType": {
+      "type": "string",
+      "enum": [
+        "associe.rfc",
+        "associe.conflit"
+      ]
+    },
+    "Uuid": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

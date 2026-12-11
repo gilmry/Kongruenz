@@ -1,0 +1,468 @@
+//! Types de transport du contrat de l'OS associé (ADR-013).
+//!
+//! Source : `docs/contrat/openapi.yaml`, d'où sont tirés les schémas
+//! `docs/contrat/schemas/<Type>.1.json`. Ici, le contrat est tenu **par la
+//! forme** : chaque objet refuse les champs inconnus, chaque énumération est
+//! fermée, aucun champ n'accepte de texte libre. Le gate `contrat` vérifie que
+//! ces types et les schémas disent la même chose sur chaque exemple et
+//! contre-exemple. Les valeurs contraintes gardent leur texte d'origine, pour
+//! que la relecture rende exactement ce qui a été reçu.
+
+use std::num::NonZeroU64;
+
+use serde::{Deserialize, Deserializer, Serialize};
+
+/// Un champ facultatif présent doit porter une valeur : `null` est refusé,
+/// comme dans le schéma.
+fn present<'de, D, T>(d: D) -> Result<Option<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    T::deserialize(d).map(Some)
+}
+
+fn hexa_minuscule(s: &str, longueur: usize) -> bool {
+    s.len() == longueur
+        && s.bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+macro_rules! texte_contraint {
+    ($(#[$doc:meta])* $nom:ident, $controle:expr, $message:literal) => {
+        $(#[$doc])*
+        #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+        #[serde(try_from = "String", into = "String")]
+        pub struct $nom(String);
+
+        impl TryFrom<String> for $nom {
+            type Error = &'static str;
+            fn try_from(s: String) -> Result<Self, Self::Error> {
+                let controle: fn(&str) -> bool = $controle;
+                if controle(&s) { Ok(Self(s)) } else { Err($message) }
+            }
+        }
+
+        impl From<$nom> for String {
+            fn from(v: $nom) -> Self {
+                v.0
+            }
+        }
+
+        impl $nom {
+            /// Le texte reçu, déjà contrôlé.
+            #[must_use]
+            pub fn as_str(&self) -> &str {
+                &self.0
+            }
+        }
+    };
+}
+
+texte_contraint!(
+    /// UUID sous sa forme à tirets (format `uuid` du schéma).
+    IdUuid,
+    |s| {
+        let b = s.as_bytes();
+        s.len() == 36
+            && [8, 13, 18, 23].iter().all(|&i| b[i] == b'-')
+            && b.iter().enumerate().all(|(i, c)| [8, 13, 18, 23].contains(&i) || c.is_ascii_hexdigit())
+    },
+    "uuid mal formé"
+);
+
+texte_contraint!(
+    /// Identifiant court, jamais une phrase : `^[a-z0-9][a-z0-9._-]{0,63}$`.
+    Identifiant,
+    |s| {
+        let b = s.as_bytes();
+        !b.is_empty()
+            && b.len() <= 64
+            && (b[0].is_ascii_lowercase() || b[0].is_ascii_digit())
+            && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"._-".contains(c))
+    },
+    "identifiant hors forme"
+);
+
+texte_contraint!(
+    /// Empreinte SHA-256 en hexadécimal minuscule.
+    Empreinte,
+    |s| hexa_minuscule(s, 64),
+    "empreinte hors forme"
+);
+
+texte_contraint!(
+    /// Identifiant de trace W3C (32 hexadécimaux minuscules).
+    TraceId,
+    |s| hexa_minuscule(s, 32),
+    "trace hors forme"
+);
+
+texte_contraint!(
+    /// Date RFC 3339 avec `T` (format `date-time` du schéma).
+    Horodatage,
+    |s| s.as_bytes().get(10) == Some(&b'T') && chrono::DateTime::parse_from_rfc3339(s).is_ok(),
+    "date hors forme"
+);
+
+/// Les dix types de message de la tranche.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TypeMessage {
+    #[serde(rename = "associe.rfc.Proposer")]
+    RfcProposer,
+    #[serde(rename = "associe.rfc.Consentir")]
+    RfcConsentir,
+    #[serde(rename = "associe.rfc.Objecter")]
+    RfcObjecter,
+    #[serde(rename = "associe.rfc.Proposee")]
+    RfcProposee,
+    #[serde(rename = "associe.rfc.ConsentementDonne")]
+    RfcConsentementDonne,
+    #[serde(rename = "associe.rfc.ObjectionLevee")]
+    RfcObjectionLevee,
+    #[serde(rename = "associe.conflit.Signaler")]
+    ConflitSignaler,
+    #[serde(rename = "associe.conflit.DeciderEscalade")]
+    ConflitDeciderEscalade,
+    #[serde(rename = "associe.conflit.Signale")]
+    ConflitSignale,
+    #[serde(rename = "associe.conflit.EscaladeDecidee")]
+    ConflitEscaladeDecidee,
+}
+
+/// Type de flux audité.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum FluxType {
+    #[serde(rename = "associe.rfc")]
+    Rfc,
+    #[serde(rename = "associe.conflit")]
+    Conflit,
+}
+
+/// Les quatre vocabulaires fermés (ADCON : contrôle administratif, OPCON : contrôle opératif).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Vocabulaire {
+    #[serde(rename = "adcon.commande")]
+    AdconCommande,
+    #[serde(rename = "adcon.evenement")]
+    AdconEvenement,
+    #[serde(rename = "opcon.commande")]
+    OpconCommande,
+    #[serde(rename = "opcon.evenement")]
+    OpconEvenement,
+}
+
+/// Contexte schema.org, seule valeur admise.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Contexte {
+    #[serde(rename = "https://schema.org")]
+    SchemaOrg,
+}
+
+/// Espace d'une référence.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Espace {
+    Doctrine,
+    Rfc,
+    Conflit,
+    Document,
+}
+
+/// Référence à un objet, par identifiant et empreinte, jamais par texte.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Reference {
+    pub espace: Espace,
+    pub identifiant: Identifiant,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub empreinte: Option<Empreinte>,
+}
+
+/// Charge de `associe.rfc.Proposer`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChargeProposer {
+    pub proposition_id: IdUuid,
+    pub sujet: Reference,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub conflit_escalade: Option<IdUuid>,
+}
+
+/// Valeur unique du consentement.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Consentement {
+    Consentir,
+}
+
+/// Charge de `associe.rfc.Consentir`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChargeConsentir {
+    pub proposition_id: IdUuid,
+    pub consentement: Consentement,
+}
+
+/// Motif d'objection, fermé.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Motif {
+    Alterite,
+    Reversibilite,
+    Doctrine,
+}
+
+/// Charge de `associe.rfc.Objecter`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChargeObjecter {
+    pub proposition_id: IdUuid,
+    pub motif: Motif,
+    pub reference: Reference,
+}
+
+/// Charge de `associe.conflit.Signaler`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChargeSignaler {
+    pub conflit_id: IdUuid,
+    pub objet: Reference,
+}
+
+/// Valeur unique de la décision d'escalade.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Decision {
+    Escalader,
+}
+
+/// Charge de `associe.conflit.DeciderEscalade`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChargeDeciderEscalade {
+    pub conflit_id: IdUuid,
+    pub decision: Decision,
+}
+
+/// Une charge parmi cinq, reconnue par sa forme.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Charge {
+    Proposer(ChargeProposer),
+    Consentir(ChargeConsentir),
+    Objecter(ChargeObjecter),
+    Signaler(ChargeSignaler),
+    DeciderEscalade(ChargeDeciderEscalade),
+}
+
+/// Commande reçue sur le bus de commandes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Commande {
+    pub message_id: IdUuid,
+    #[serde(rename = "type")]
+    pub type_message: TypeMessage,
+    pub version: NonZeroU64,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub trace_id: Option<TraceId>,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub cause: Option<IdUuid>,
+    #[serde(
+        rename = "@context",
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub contexte: Option<Contexte>,
+    pub charge: Charge,
+}
+
+/// Accusé de réception d'une commande.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Accuse {
+    pub message_id: IdUuid,
+    pub fait_id: IdUuid,
+    pub flux_type: FluxType,
+    pub flux_id: IdUuid,
+    pub version: NonZeroU64,
+    pub hash_entree: Empreinte,
+    pub doublon: bool,
+}
+
+/// Rôle porté par un fait, jamais une personne.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Role {
+    Associe,
+}
+
+/// État de l'objet après le fait.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Etat {
+    Ouverte,
+    Consentie,
+    Objectee,
+    ConflitEnAttenteDeDecision,
+    ConflitEscalade,
+}
+
+/// Ligne de projection : ni nom, ni identifiant de jeton, ni charge brute.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Fait {
+    pub sequence: i64,
+    #[serde(rename = "type")]
+    pub type_message: TypeMessage,
+    pub vocabulaire: Vocabulaire,
+    pub survenu_le: Horodatage,
+    pub flux_type: FluxType,
+    pub flux_id: IdUuid,
+    pub version: NonZeroU64,
+    pub role: Role,
+    pub etat: Etat,
+}
+
+/// Résultat d'une vérification de chaîne.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ResultatChaine {
+    Intacte,
+    Rompue,
+}
+
+/// État de la chaîne joint à une page de faits.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EtatChaine {
+    pub derniere_verification: Horodatage,
+    pub resultat: ResultatChaine,
+}
+
+/// Taille maximale d'une page de faits.
+pub const FAITS_PAR_PAGE: usize = 200;
+
+/// Faits d'une page, au plus [`FAITS_PAR_PAGE`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "Vec<Fait>", into = "Vec<Fait>")]
+pub struct Faits(Vec<Fait>);
+
+impl TryFrom<Vec<Fait>> for Faits {
+    type Error = &'static str;
+    fn try_from(v: Vec<Fait>) -> Result<Self, Self::Error> {
+        if v.len() <= FAITS_PAR_PAGE {
+            Ok(Self(v))
+        } else {
+            Err("page trop longue")
+        }
+    }
+}
+
+impl From<Faits> for Vec<Fait> {
+    fn from(f: Faits) -> Self {
+        f.0
+    }
+}
+
+/// Une page de faits, pour la vue.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PageFaits {
+    pub faits: Faits,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub suivant: Option<i64>,
+    pub chaine: EtatChaine,
+}
+
+/// Raison d'une rupture de chaîne.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RaisonRupture {
+    Charge,
+    Precedent,
+    Entree,
+    Signature,
+    TrouDeVersion,
+    CleInconnue,
+}
+
+/// Première rupture trouvée.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Rupture {
+    pub version: NonZeroU64,
+    pub raison: RaisonRupture,
+}
+
+/// Verdict de vérification d'un flux audité.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Verification {
+    pub flux_type: FluxType,
+    pub flux_id: IdUuid,
+    pub resultat: ResultatChaine,
+    pub entrees: u64,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub dernier_hash: Option<Empreinte>,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub rupture: Option<Rupture>,
+}
+
+/// Codes de refus, fermés : un refus ne porte jamais de message libre.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CodeRefus {
+    JetonAbsent,
+    JetonInvalide,
+    JetonExpire,
+    JetonRevoque,
+    HorsPortee,
+    NiveauInsuffisant,
+    ActeurNonHumain,
+    SchemaInvalide,
+    TypeInconnu,
+    VocabulaireIncompatible,
+    ObjetInconnu,
+    ObjetClos,
+    ConflitNonEscalade,
+    ConflitDeVersion,
+    SignataireIndisponible,
+    FluxInconnu,
+}
+
+/// Réponse de refus.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Refus {
+    pub code: CodeRefus,
+}
