@@ -7,10 +7,10 @@ date: 2026-12-11
 redige_par: agent (rôle conception-bmad, persona 05-validateur)
 entree: 01-product-brief v0.1, 02-prd v0.1, 03-architecture v0.1 (+ 03b, openapi.yaml, ADR-011 à 016), 04-epics-stories v0.1, tous signés par le PO
 signature_humaine:
-  nom: —
+  nom: Gilles
   role: PO
-  date: —
-statut: NON VALIDÉ, verdict PASS en v0.2, en attente de signature du PO (le passage au pilotage est une décision engageante)
+  date: 2026-12-11
+statut: VALIDÉ par le PO le 2026-12-11 (« oui »), version 0.2
 ---
 
 # Rapport de validation croisée : Kongruenz, première tranche

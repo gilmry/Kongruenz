@@ -8,10 +8,10 @@ redige_par: agent (rôle conception-bmad, persona 04-scrum-master)
 entree: docs/conception/03-architecture.md v0.1 (validée par le PO le 2026-12-11), ADR-011 à 016 acceptés
 archetype: stateful api-first (Sprint 3 Frontend + E2E hors scope ; harnais de contrat obligatoire au Sprint 0)
 signature_humaine:
-  nom: —
+  nom: Gilles
   role: PO
-  date: —
-statut: NON VALIDÉ, v0.2 en attente de signature (v0.1 signée par le PO le 2026-12-11)
+  date: 2026-12-11
+statut: VALIDÉ par le PO le 2026-12-11 (« oui »), version 0.2
 revision_0_2: "2026-12-11, rebouclage du validateur : I-1 (1.5, 3.1), I-2 story 1.10, I-5 (4.5), I-6 classes de 3.2 et T.1 à T.3, I-7 (4.3)"
 ---
 

@@ -63,16 +63,16 @@ kit-origine: —
 
 ## Gantt / vagues
 
-- **Gantt** : <chemin du document signé> (signé le AAAA-MM-JJ par <nom>)
-- **Vague courante** : <n> · **barrière** : <story habilitante qui doit fermer avant la suivante>
-- **Branches ouvertes** : <liste, une par story en cours>
-- **Barreau** : Scrum | Nexus | SAFe (ADR <n>)
+- **Gantt** : docs/pilotage/plan.md (en attente de signature)
+- **Vague courante** : V0 Harnais (pas commencée) · **barrière** : 0.1 et 0.2
+- **Branches ouvertes** : aucune
+- **Barreau** : Scrum proposé (ADR-017, proposé)
 
 ## Position courante
 
-- **Phase / étape** : Phase A · conception BMAD · étape 5 (validateur) · PASS 100/100 en v0.2, signatures du PO attendues (PRD, architecture, stories, validation)
-- **Prochaine action attendue** : le PO signe les v0.2 et autorise la sortie de BMAD ; ensuite pilotage (A bis : WBS, Gantt, coût, proposition de barreau)
-- **Rôle à jouer** : `pilote/roles/conception-bmad.md`
+- **Phase / étape** : Phase A bis · pilotage · plan et barreau proposés
+- **Prochaine action attendue** : le PO signe le plan (docs/pilotage/plan.md) et accepte ou non le barreau Scrum (ADR-017) ; ensuite B0 (résolution du kit) puis V0
+- **Rôle à jouer** : `pilote/roles/pilotage.md`
 
 ## Gates (dernier statut)
 
@@ -202,6 +202,7 @@ kit-origine: —
 - 2026-12-11 — PO : architecture et plan de vulnérabilités signés, ADR-012 et 013 acceptés. Scrum Master : 27 stories, ≈ 26 j, ≈ 115 cycles.
 - 2026-12-11 — PO : stories signées. Validateur : CONCERNS, 97/100 ; I-1 bloquante (DoD 2, refus d'un événement non signé à la réception).
 - 2026-12-11 — PO : port de révocation (I-2), rebouclage autorisé. PRD, architecture, contrat, stories en v0.2 (story 1.10, 28 stories, ≈ 27 j). Validateur : PASS 100/100.
+- 2026-12-11 — PO : v0.2 signées, sortie de BMAD. Pilotage : plan en 7 vagues, 28 passes, barreau Scrum proposé (ADR-017).
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 

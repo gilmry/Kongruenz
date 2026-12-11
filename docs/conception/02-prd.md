@@ -8,10 +8,10 @@ redige_par: agent (rôle conception-bmad, persona 02-product-manager)
 entree: docs/conception/01-product-brief.md v0.1 (validé par le PO le 2026-12-10)
 archetype: stateful api-first (§ 8 Frontend UX hors scope ; § 9bis contrat API de premier rang)
 signature_humaine:
-  nom: —
+  nom: Gilles
   role: PO
-  date: —
-statut: NON VALIDÉ, v0.2 en attente de signature (v0.1 signée par le PO le 2026-12-10)
+  date: 2026-12-11
+statut: VALIDÉ par le PO le 2026-12-11 (« oui »), version 0.2
 revision_0_2: "2026-12-11, rebouclage du validateur : I-1 refus d'un fait non signé à la réception (FR-002), I-2 révocation (FR-006), I-3 vocabulaire de l'escalade"
 ---
 

@@ -12,10 +12,10 @@ livrables_lies:
   - docs/contrat/openapi.yaml
   - docs/adr/ADR-011 à ADR-016 (acceptés par le PO le 2026-12-11)
 signature_humaine:
-  nom: —
+  nom: Gilles
   role: PO
-  date: —
-statut: NON VALIDÉ, v0.2 en attente de signature (v0.1 signée par le PO le 2026-12-11)
+  date: 2026-12-11
+statut: VALIDÉ par le PO le 2026-12-11 (« oui »), version 0.2
 revision_0_2: "2026-12-11, rebouclage du validateur : I-1 vérification de signature à la réception, I-2 port Revocations et flux Keycloak → OS, I-4 table glossaire → code, I-7 durée des jetons"
 ---
 
