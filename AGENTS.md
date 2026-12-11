@@ -19,7 +19,7 @@ Les gates lourds attendent le verrou commun du poste (`~/.cache/gates-lourds.loc
 
 | Gate | Commande | Dépendance |
 |---|---|---|
-| `verify` (formatage, pureté des domaines en cliquet `harness/ecarts-purete.txt`, noyau sans adaptateur, `SECURITY.md`) | `bash harness/verify.sh` | — |
+| `verify` (formatage, pureté des domaines en cliquet `harness/ecarts-purete.txt`, noyau sans adaptateur, binaire de tranche borné V5, `SECURITY.md`) | `bash harness/verify.sh` | — |
 | `plancher` (secrets par Gitleaks, arbre et historique ; `cargo deny` licences, sources, interdits, alertes ; SBOM CycloneDX ; rapports dans `harness/rapports/plancher/`) | `bash harness/run-plancher.sh` | gitleaks, cargo-deny, cargo-cyclonedx ; réseau pour la base des alertes (`KZ_DENY_HORS_LIGNE=1` sinon) |
 | `lint` (clippy `-D warnings`, toutes cibles, crates jugés) | `bash harness/run-lint.sh` | — |
 | `unit` (cargo test, crates jugés) | `bash harness/run-tests.sh` | — |

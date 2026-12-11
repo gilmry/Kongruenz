@@ -5,7 +5,8 @@
 #            orphelin (2), sélection vide (3), mutant qui ne compile pas (3), catalogue mal formé (4) ;
 #   lint     un avertissement clippy semé → rouge, nommé « lint » ;
 #   plancher une licence refusée → rouge « deny » ; un secret semé → rouge « secrets » ;
-#   verify   un domaine qui dépend d'un crate non permis → rouge « V2 » ;
+#   verify   un domaine qui dépend d'un crate non permis → rouge « V2 » ; un binaire de tranche qui
+#            lie un autre module → rouge « V5 » ;
 #   verrou   un gate lourd attend qu'un autre rende le verrou commun, il ne joue pas en double.
 set -uo pipefail
 H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -154,6 +155,17 @@ printf '[package]\nname = "mini-adaptateur"\nversion = "0.1.0"\nedition = "2024"
 sed -i 's/members = \["mini-domain"\]/members = ["mini-domain", "mini-adaptateur"]/' "$T/d/Cargo.toml"
 s="$(KZ_RACINE="$T/d" bash "$T/d/harness/verify.sh" 2>&1)"; c=$?
 if [ "$c" -ne 0 ] && grep -q "V2" <<<"$s"; then ok "verify : domaine impur → rouge « V2 »"; else ko "verify : domaine impur non vu (code $c) $s"; fi
+
+# --- verify : binaire de tranche qui lie un autre module ---
+mini
+for c in kongruenz-monolith intrus-domain; do
+  mkdir -p "$T/d/$c/src"; echo "//! Crate de l'autotest." > "$T/d/$c/src/lib.rs"
+  printf '[package]\nname = "%s"\nversion = "0.1.0"\nedition = "2024"\nlicense = "AGPL-3.0-or-later"\npublish = false\n' "$c" > "$T/d/$c/Cargo.toml"
+done
+printf '[dependencies]\nintrus-domain = { path = "../intrus-domain" }\n' >> "$T/d/kongruenz-monolith/Cargo.toml"
+sed -i 's/members = \["mini-domain"\]/members = ["mini-domain", "kongruenz-monolith", "intrus-domain"]/' "$T/d/Cargo.toml"
+s="$(KZ_RACINE="$T/d" bash "$T/d/harness/verify.sh" 2>&1)"; c=$?
+if [ "$c" -ne 0 ] && grep -q "V5" <<<"$s"; then ok "verify : tranche qui lie un autre module → rouge « V5 »"; else ko "verify : tranche non bornée (code $c) $s"; fi
 
 # --- verrou commun : un second gate lourd attend ---
 ( flock -o "$KZ_VERROU" sleep 3 ) &

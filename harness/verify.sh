@@ -5,7 +5,9 @@
 #      thiserror et serde (CLAUDE.md) ; écarts hérités en cliquet dans harness/ecarts-purete.txt
 #      (un écart listé qui a disparu rougit aussi : retirer la ligne) ;
 #   V3 le noyau ne dépend d'aucun adaptateur (sqlx, actix-web, reqwest, tokio-postgres) ;
-#   V4 SECURITY.md, AGENTS.md et Cargo.lock sont versionnés.
+#   V4 SECURITY.md, AGENTS.md et Cargo.lock sont versionnés ;
+#   V5 le binaire de la tranche (kongruenz-monolith) ne lie, parmi les crates du workspace, que le
+#      noyau, ses bus, le contrat et les crates associe-* (story 0.3 : aucun autre module monté).
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/commun.sh"
 cd "$KZ_RACINE"
@@ -29,7 +31,20 @@ try:
 except FileNotFoundError:
     pass
 vus, rouge = set(), []
-for p in json.load(sys.stdin)["packages"]:
+paquets = json.load(sys.stdin)["packages"]
+locaux = {p["name"]: {d["name"] for d in p["dependencies"] if d["kind"] is None and d.get("path")} for p in paquets}
+if "kongruenz-monolith" in locaux:
+    lies, pile = set(), list(locaux["kongruenz-monolith"])
+    while pile:
+        n = pile.pop()
+        if n not in lies:
+            lies.add(n)
+            pile.extend(locaux.get(n, ()))
+    tranche = {"kongruenz-kernel", "kongruenz-event-bus-inmemory", "kongruenz-contrat"}
+    for n in sorted(lies):
+        if n not in tranche and not n.startswith("associe-"):
+            rouge.append(f"V5 le binaire de la tranche lie {n} (seuls noyau, bus, contrat, associe-*)")
+for p in paquets:
     deps = {d["name"] for d in p["dependencies"] if d["kind"] is None}
     if p["name"].endswith("-domain"):
         for d in sorted(deps - permis):
@@ -44,7 +59,7 @@ for c, d in sorted(declares - vus):
 for r in rouge:
     print("  ✗", r)
 sys.exit(1 if rouge else 0)
-' "$ECARTS" || rouge "V2/V3 sens des dépendances."
+' "$ECARTS" || rouge "V2/V3/V5 sens des dépendances."
 
 for f in SECURITY.md AGENTS.md Cargo.lock; do
   [ -f "$f" ] || rouge "V4 $f absent."
@@ -52,4 +67,4 @@ for f in SECURITY.md AGENTS.md Cargo.lock; do
     git -C "$KZ_RACINE" ls-files --error-unmatch "$f" >/dev/null 2>&1 || rouge "V4 $f non versionné."
   fi
 done
-echo "verify: 🟢 formatage, pureté des domaines, noyau sans adaptateur, fichiers de sécurité."
+echo "verify: 🟢 formatage, pureté des domaines, noyau sans adaptateur, tranche bornée, fichiers de sécurité."

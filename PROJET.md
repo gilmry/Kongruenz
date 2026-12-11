@@ -70,7 +70,7 @@ kit-origine: —
 
 ## Position courante
 
-- **Phase / étape** : C · vague V0 · story 0.1 close (branche `story/0.1-harnais`), story 0.2 suivante
+- **Phase / étape** : C · vague V0 · stories 0.1, 0.1b, 0.2 closes ; 0.3 close (`story/0.3-associe`) ; épopée 1 et terrain confiés aux deux sous-agents
 - **Mandat** : `/goal` du PO (2026-12-11) « terminer le projet, options par défaut les plus proches de la vision ». Plan et barreau Scrum **retenus par défaut**, non signés : `signature_humaine` du plan reste vide, ADR-017 reste proposé.
 - **Branches** : une par story, empilées (0.1 → 0.1b → 0.2 → …), **rien sur `main`, rien de poussé** ; la fusion attend l'acceptation humaine (🔴 A2).
 - **Prochaine action attendue** : story 0.3 (OS associé) puis épopée 1 (noyau, sous-agent) ; terrain 4.x en parallèle (sous-agent) ; pilotage : 1 superviseur + 2 sous-agents (PO, 2026-12-12)
@@ -105,6 +105,7 @@ kit-origine: —
 | 0.1 Harnais de gates et `AGENTS.md` | fait, attend acceptation | CI | — | `956f056` (`story/0.1-harnais`) | 1 | — | — |
 | 0.1b Retrait des modules d'exemple (demande du PO) | fait, attend acceptation | CI | — | `story/0.1b-epuration` | 1 | — | — |
 | 0.2 Harnais de contrat (ADR-013) : schémas tirés d'openapi.yaml, 56 exemples, crate `kongruenz-contrat` | fait, attend acceptation | CI | — | `story/0.2-contrat` | 1 | — | — |
+| 0.3 Binaire de la tranche et squelette `modules/associe` | fait, attend acceptation | CI | — | `story/0.3-associe` | 1 | — | — |
 | 4.x Terrain fractal (ADR-018) | en cours (sous-agent, copie `kongruenz-terrain`) | — | — | `story/4-terrain` | — | — | — |
 
 <!-- Télémétrie : relevée à la clôture de chaque story. Sans elle, le CSI n'a rien à recaler et les
@@ -222,6 +223,7 @@ kit-origine: —
 - 2026-12-12 — PO : ADCON = contrôle administratif, OPCON = contrôle opératif (A5) ; preuve sur 7 Go, pas de test de charge (A6).
 - 2026-12-12 — PO : applicatif en hiérarchie Helm, plomberie K3s en Kustomize, dev → staging → production sur poste/VPS k3d, VPS K3s, grappe autogérée, fédération, « reprendre le motif fractal » et Sluis → ADR-018 proposé ; seule `poste-k3d × dev` est levée dans la tranche, le reste est rendu. Pilotage : 1 superviseur + 2 sous-agents.
 - 2026-12-12 — Story 0.2 close : gate `contrat` vert (schémas sans dérive, schéma et serde d'accord sur 56 exemples, aucun texte libre), mutants 4/4 tués, ci-complet 7/7. Divergence connue non testée : un entier `1.0` accepté par le schéma, refusé par serde.
+- 2026-12-12 — Story 0.3 close : `associe-domain` et `associe-application` (squelettes purs), binaire de tranche qui annonce noyau, bus, associe ; règle V5 du gate verify (le binaire ne lie que noyau, bus, contrat, associe-*), prouvée rouge par le harnais ; mutant M-ADR-003-1 tué. L'hypothèse « fonctionnalité Cargo `tranche` ou binaire dédié » (architecture § 4) est sans objet depuis 0.1b : ni l'un ni l'autre, la borne est V5.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 

@@ -7,7 +7,9 @@ members = [
     "crates/kongruenz-test-support",
     "crates/kongruenz-contrat",
 
-    # OS d'associé : story 0.3 (modules/associe)
+    # OS d'associé (story 0.3)
+    "modules/associe/associe-domain",
+    "modules/associe/associe-application",
 
     # Assemblages déployables
     "apps/kongruenz-monolith",
@@ -27,6 +29,8 @@ readme = "README.md"
 # Internal crates
 kongruenz-kernel = { path = "crates/kongruenz-kernel" }
 kongruenz-event-bus-inmemory = { path = "crates/kongruenz-event-bus-inmemory" }
+associe-domain = { path = "modules/associe/associe-domain" }
+associe-application = { path = "modules/associe/associe-application" }
 kongruenz-test-support = { path = "crates/kongruenz-test-support" }
 
 # Frugal external dependencies — kernel-allowed only
