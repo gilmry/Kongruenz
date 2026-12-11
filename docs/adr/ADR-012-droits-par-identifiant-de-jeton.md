@@ -28,3 +28,7 @@ Lot 4 : jetons Keycloak courts ; seul l'identifiant voyage ; le récepteur véri
 ## Conséquences
 
 Le registre d'habilitations est en mémoire du processus pour la tranche : un passage à plusieurs processus (bus à broker) exigera de le revoir ; c'est hors tranche et tracé ici.
+
+## Amendement du 2026-12-11 (décision du PO sur I-2 du validateur)
+
+Le PO a choisi un **port de révocation** plutôt que de s'en remettre à la seule durée courte. Port `Revocations` du noyau, alimenté par la déconnexion back-channel de Keycloak reçue sur `POST /v1/revocations` ; le gestionnaire refuse (`jeton_revoque`) une habilitation dont le sujet ou la session est révoqué. Mécanisme Keycloak `[à confirmer]` avant la story 1.10. Durée de vie des jetons d'accès : 5 minutes `[hypothèse à valider]`.

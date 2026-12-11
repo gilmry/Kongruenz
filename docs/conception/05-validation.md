@@ -2,7 +2,7 @@
 livrable: validation
 projet: Kongruenz, première tranche verticale (kit coopératif de Foyer)
 persona: 05-validateur (BMAD, TOGAF phase F)
-version: 0.1
+version: 0.2
 date: 2026-12-11
 redige_par: agent (rôle conception-bmad, persona 05-validateur)
 entree: 01-product-brief v0.1, 02-prd v0.1, 03-architecture v0.1 (+ 03b, openapi.yaml, ADR-011 à 016), 04-epics-stories v0.1, tous signés par le PO
@@ -10,10 +10,30 @@ signature_humaine:
   nom: —
   role: PO
   date: —
-statut: NON VALIDÉ, en attente de décision du PO sur le rebouclage
+statut: NON VALIDÉ, verdict PASS en v0.2, en attente de signature du PO (le passage au pilotage est une décision engageante)
 ---
 
 # Rapport de validation croisée : Kongruenz, première tranche
+
+## Revalidation v0.2 (2026-12-11) : **PASS**
+
+**Fidelity score : 100/100.** Capacités → FR 6/6 (25) ; FR → architecture 17/17 (25) ; FR → stories 17/17 (25) ; classes 4×N dans les stories 112/112, 28 stories (25).
+
+| # | Correction vérifiée | Où |
+|---|---|---|
+| I-1 | L'abonné refuse un fait sans entrée d'audit, non signé ou de signature invalide ; seul le magasin d'audit construit un `FaitAudite` | PRD FR-002 ; architecture § 2 ; stories 1.5 et 3.1 `@security` ; SEC-012 |
+| I-2 | Décision du PO : port `Revocations`, déconnexion back-channel de Keycloak sur `POST /v1/revocations`, refus `jeton_revoque` ; mécanisme `[à confirmer]` avec arrêt prévu s'il diffère | PRD FR-006 ; architecture § 2, § 8 ; ADR-012 amendé ; contrat 0.2.0 ; story 1.10 ; SEC-013 |
+| I-3 | Escalade rattachée à ADCON `[hypothèse à valider en phase B]` | PRD, table des types |
+| I-4 | Table glossaire → code | architecture § 8bis |
+| I-5 | Latence et mémoire mesurées et consignées (mesure, pas gate) | story 4.5 |
+| I-6 | Quatre classes dans 3.2, T.1, T.2, T.3 | stories |
+| I-7 | Jetons d'accès de 5 minutes `[hypothèse à valider]` | ADR-012 amendé, story 4.3 |
+
+Aucune incohérence nouvelle. Le contrat change de version (0.1.0 → 0.2.0) avant tout code : pas une rupture. Le rapport v0.1 ci-dessous reste comme trace.
+
+---
+
+## Rapport v0.1 (2026-12-11) : CONCERNS
 
 ## Statut global : **CONCERNS**
 

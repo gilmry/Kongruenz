@@ -2,16 +2,17 @@
 livrable: prd
 projet: Kongruenz, première tranche verticale (kit coopératif de Foyer)
 persona: 02-product-manager (BMAD, TOGAF phases B-C)
-version: 0.1
+version: 0.2
 date: 2026-12-10
 redige_par: agent (rôle conception-bmad, persona 02-product-manager)
 entree: docs/conception/01-product-brief.md v0.1 (validé par le PO le 2026-12-10)
 archetype: stateful api-first (§ 8 Frontend UX hors scope ; § 9bis contrat API de premier rang)
 signature_humaine:
-  nom: Gilles
+  nom: —
   role: PO
-  date: 2026-12-10
-statut: VALIDÉ par le PO le 2026-12-10 (« oui »)
+  date: —
+statut: NON VALIDÉ, v0.2 en attente de signature (v0.1 signée par le PO le 2026-12-10)
+revision_0_2: "2026-12-11, rebouclage du validateur : I-1 refus d'un fait non signé à la réception (FR-002), I-2 révocation (FR-006), I-3 vocabulaire de l'escalade"
 ---
 
 # PRD : Kongruenz, première tranche verticale
@@ -77,6 +78,7 @@ Le glossaire du Brief (§ 8) est repris **sans le figer** : ses termes juridique
 - **En tant que** module, **je veux** un bus de commandes et un bus d'événements en mémoire, écrits comme s'ils devaient voyager, **afin que** le passage futur à un broker ne change que le transport.
 - **Critères** :
   - `Étant donné un message déjà traité, quand il est reçu de nouveau, alors aucun nouvel effet ni aucune nouvelle entrée d'audit n'est produit, et la réponse est la même.`
+  - `Étant donné un fait reçu sur le bus d'événements dont l'entrée d'audit est absente, non signée ou de signature invalide, alors l'abonné le refuse sans l'appliquer et compte le refus (DoD 2).` *(v0.2, I-1)*
   - `Étant donné un fait de version n+2 reçu avant celui de version n+1 pour le même agrégat, alors il n'est pas appliqué avant n+1.` `[hypothèse à valider : mettre en attente ou refuser puis rejouer, à trancher par l'architecte]`
 - **Classes de tests** :
   - `@happy` : une commande, un fait, un abonné notifié.
@@ -126,6 +128,7 @@ Le glossaire du Brief (§ 8) est repris **sans le figer** : ses termes juridique
   - `Étant donné une commande accompagnée d'un jeton Keycloak valide, de portée et de niveau suffisants, alors elle est acceptée.`
   - `Étant donné un jeton expiré, de signature invalide, hors portée ou de niveau insuffisant, alors la commande est refusée par une erreur typée et le refus est journalisé sans le jeton.`
   - `Le plafond effectif est le plus strict entre celui du rôle et celui de l'entité.`
+  - `Étant donné un jeton non expiré dont la session a été révoquée dans Keycloak, alors toute commande qui le porte est refusée (jeton_revoque).` *(v0.2, I-2, décision du PO : port de révocation ; mécanisme Keycloak `[à confirmer]`)*
 - **Classes de tests** :
   - `@happy` : un jeton d'associé valide.
   - `@negative` : un jeton expiré, mal signé, hors portée, de niveau trop bas, ou absent.
@@ -143,7 +146,7 @@ Rattachement des types aux chaînes `[hypothèse à valider en phase B]` :
 | Consentement | `associe.rfc.Consentir` | `associe.rfc.ConsentementDonne` | ADCON |
 | Objection | `associe.rfc.Objecter` | `associe.rfc.ObjectionLevee` | ADCON |
 | Signal de conflit | `associe.conflit.Signaler` | `associe.conflit.Signale` | OPCON |
-| Décision d'escalade | `associe.conflit.DeciderEscalade` | `associe.conflit.EscaladeDecidee` | passage OPCON → ADCON |
+| Décision d'escalade | `associe.conflit.DeciderEscalade` | `associe.conflit.EscaladeDecidee` | ADCON (la décision ouvre la chaîne administrative) *(v0.2, I-3)* |
 
 #### FR-010 : Proposer une RFC
 - **En tant qu'**associé, **je veux** ouvrir une proposition de RFC **afin de** poser une question aux humains avant qu'elle soit tranchée.

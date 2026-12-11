@@ -70,8 +70,8 @@ kit-origine: —
 
 ## Position courante
 
-- **Phase / étape** : Phase A · conception BMAD · étape 5 (validateur) · verdict CONCERNS (97/100), rebouclage I-1 à I-7
-- **Prochaine action attendue** : le PO tranche I-2 (révocation) et autorise le rebouclage ; architecte, PM, Scrum Master → v0.2 ; revalidation
+- **Phase / étape** : Phase A · conception BMAD · étape 5 (validateur) · PASS 100/100 en v0.2, signatures du PO attendues (PRD, architecture, stories, validation)
+- **Prochaine action attendue** : le PO signe les v0.2 et autorise la sortie de BMAD ; ensuite pilotage (A bis : WBS, Gantt, coût, proposition de barreau)
 - **Rôle à jouer** : `pilote/roles/conception-bmad.md`
 
 ## Gates (dernier statut)
@@ -201,6 +201,7 @@ kit-origine: —
 - 2026-12-11 — PO : ADR-011 event sourcing, ADR-014 OCI local, ADR-015 main + stories, ADR-016 accepté avec actix-web au lieu d'axum.
 - 2026-12-11 — PO : architecture et plan de vulnérabilités signés, ADR-012 et 013 acceptés. Scrum Master : 27 stories, ≈ 26 j, ≈ 115 cycles.
 - 2026-12-11 — PO : stories signées. Validateur : CONCERNS, 97/100 ; I-1 bloquante (DoD 2, refus d'un événement non signé à la réception).
+- 2026-12-11 — PO : port de révocation (I-2), rebouclage autorisé. PRD, architecture, contrat, stories en v0.2 (story 1.10, 28 stories, ≈ 27 j). Validateur : PASS 100/100.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 

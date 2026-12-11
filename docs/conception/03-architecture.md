@@ -2,7 +2,7 @@
 livrable: architecture
 projet: Kongruenz, première tranche verticale (kit coopératif de Foyer)
 persona: 03-architecte (BMAD, TOGAF phases C-D)
-version: 0.1
+version: 0.2
 date: 2026-12-10
 redige_par: agent (rôle conception-bmad, persona 03-architecte)
 entree: docs/conception/02-prd.md v0.1 (validé par le PO le 2026-12-10)
@@ -12,10 +12,11 @@ livrables_lies:
   - docs/contrat/openapi.yaml
   - docs/adr/ADR-011 à ADR-016 (acceptés par le PO le 2026-12-11)
 signature_humaine:
-  nom: Gilles
+  nom: —
   role: PO
-  date: 2026-12-11
-statut: VALIDÉ par le PO le 2026-12-11 (« oui »)
+  date: —
+statut: NON VALIDÉ, v0.2 en attente de signature (v0.1 signée par le PO le 2026-12-11)
+revision_0_2: "2026-12-11, rebouclage du validateur : I-1 vérification de signature à la réception, I-2 port Revocations et flux Keycloak → OS, I-4 table glossaire → code, I-7 durée des jetons"
 ---
 
 # Architecture technique : Kongruenz, première tranche verticale
@@ -76,8 +77,13 @@ Ports (traits du noyau, implémentés en infrastructure) :
 | `Habilitations` | `deposer(jti, habilitation)`, `lire(jti)` | mémoire, à durée de vie bornée par `exp` |
 | `VerificateurJeton` | `verifier(jeton_brut) -> Habilitation` | `VerificateurKeycloak` (JWKS), `VerificateurFictif` (tests) |
 | `Projection` | `appliquer(fait)`, `lire(page)` | PostgreSQL |
+| `Revocations` *(v0.2, I-2)* | `revoquer(sujet, session, avant)`, `est_revoque(habilitation) -> bool` | mémoire (tranche), alimenté par l'adaptateur de déconnexion Keycloak |
 
 Cas d'usage (un gestionnaire par commande) : lire l'habilitation par `jti` et la revérifier (expiration, portée, niveau, plafond), refuser si `message_id` déjà traité (renvoyer le même résultat), charger l'agrégat, décider, construire l'enveloppe du fait (`cause` = la commande), **ajouter à l'audit (hache + signe) dans la même transaction que `messages_traites`**, puis publier sur le bus d'événements. Publication après validation de la transaction : un abonné ne voit jamais un fait non audité.
+
+**Réception (v0.2, I-1, DoD 2).** Le bus d'événements transporte un `FaitAudite` : l'enveloppe et son `EntreeAudit` (hachages, signature, `cle_id`). Avant d'appliquer, tout abonné recalcule le hachage d'entrée et vérifie la signature par `Signataire::verifier`. Un fait sans entrée, non signé, ou de signature invalide est refusé, non appliqué, et compté (`faits_refuses_total{raison}`). Le type `FaitAudite` ne se construit que par le magasin d'audit : un abonné ne peut pas recevoir un fait brut.
+
+**Révocation (v0.2, I-2).** Le gestionnaire interroge `Revocations::est_revoque` après la revérification de l'habilitation. L'adaptateur reçoit la déconnexion de Keycloak (OIDC back-channel logout : un `logout_token` signé, vérifié comme un jeton, qui désigne un sujet ou une session) et l'inscrit jusqu'à l'expiration maximale des jetons. `[à confirmer : back-channel logout et contenu du logout_token dans la documentation de Keycloak ; si le mécanisme diffère, arrêt et arbitrage avant la story 1.10]`
 
 Retards : un fait de version `n+2` pour un agrégat dont la projection est à `n` est **refusé** par l'abonné puis rejoué depuis l'audit (la projection se reconstruit depuis `audit_entrees`). Pas de file d'attente en mémoire : plus simple, et le bus en mémoire ne réordonne pas. `[hypothèse à valider par la story FR-002]`
 
@@ -163,12 +169,26 @@ Prometheus, Grafana et Loki sont dans la RFC mais **aucun lot ne les exige** : h
 | associé (poste) → Keycloak | HTTP via port local | identifiants de test | non en local | ADR-012 |
 | OS → OpenBao | HTTP 8200 | hachage à signer, signature | non en local `[hypothèse à valider : TLS d'OpenBao activé dès la tranche ?]` | ADR-011 |
 | OS → PostgreSQL (CNPG) | 5432 | entrées d'audit | TLS (CNPG le fournit par défaut `[à confirmer]`) | ADR-011 |
+| Keycloak → OS *(v0.2)* | HTTP 8080 `POST /v1/revocations` | `logout_token` (sujet ou session) | non en local | ADR-012 amendé |
 | Keycloak → PostgreSQL | 5432 | comptes | TLS `[à confirmer]` | ADR-014 |
 | CNPG → Garage | S3 3900 | archive de base | non en local | ADR-014 |
 | Flux → registre local | OCI | manifestes | non en local | ADR-014 |
 | cockpit → OS | HTTP 8080 `GET /v1/faits` | projection | non en local | R1 |
 
 **Flux externes** : aucun à l'exécution. Au montage seulement : téléchargement des images et des charts (registres publics), sortant, HTTPS. `[à lister à la première levée : registres exacts]`
+
+## 8bis. Glossaire DDD → code *(v0.2, I-4)*
+
+| Terme (glossaire provisoire) | Type Rust | Crate |
+|---|---|---|
+| Message, commande, événement | `Enveloppe`, `MessageId`, `TypeMessage` | `kongruenz-kernel` |
+| Vocabulaire (ADCON/OPCON, commande/événement) | `Vocabulaire` | `kongruenz-kernel` |
+| Acteur, nature d'acteur, rôle | `ActeurId`, `NatureActeur`, `Role` | `kongruenz-kernel` |
+| Habilitation, plafond | `Habilitation`, `Plafond`, `Niveau` | `kongruenz-kernel` |
+| Preuve, entrée d'audit, chaîne | `EntreeAudit`, `FaitAudite`, `Verification`, `RaisonRupture` | `kongruenz-kernel` |
+| Proposition de RFC, consentement, objection, motif | `Proposition`, `Consentement`, `Objection`, `MotifObjection` | `associe-domain` |
+| Signal de conflit, escalade, décideur | `Conflit`, `EscaladeDecidee` (décideur = acteur de l'enveloppe) | `associe-domain` |
+| Référence (doctrine, objet) | `Reference`, `EspaceReference` | `kongruenz-kernel` |
 
 ## 9. Contrat API · matérialisé (ADR-013)
 
@@ -200,7 +220,9 @@ Frontières de confiance : poste ↔ cluster ; OS ↔ OpenBao ; OS ↔ base ; ad
 
 | Élément / flux | STRIDE | Certitude | Exigence | Vérifiée par |
 |---|---|---|---|---|
-| Commande HTTP | S : jeton volé ou rejoué | plausible | SEC-001 jeton court, `jti` révoqué refusé | `@security` FR-006 |
+| Commande HTTP | S : jeton volé ou rejoué | plausible | SEC-001 jeton court (5 min `[hypothèse à valider]`), session révoquée refusée (port `Revocations`) | `@security` FR-006, story 1.10 |
+| Bus d'événements | T/S : fait forgé ou non signé injecté | plausible | SEC-012 vérification de signature à la réception | DoD 2, stories 1.5 et 3.1 |
+| `POST /v1/revocations` | S : fausse déconnexion (déni de service) | plausible | SEC-013 `logout_token` vérifié comme un jeton ; flux ouvert depuis Keycloak seul | story 1.10 |
 | Commande HTTP | E : agent qui consent | avérée (c'est la règle de la lettre) | SEC-002 nature d'acteur vérifiée au domaine | `@security` FR-011 à 014 |
 | Charge | T : texte libre porteur d'instruction | plausible | SEC-003 schémas fermés, `deny_unknown_fields` | `@security` FR-005 |
 | Audit en base | T : retouche par un administrateur | avérée par hypothèse de menace | SEC-004 chaîne signée, clé hors base | DoD 1 |

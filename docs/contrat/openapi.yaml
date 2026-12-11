@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Kongruenz — OS rôle d'associé (première tranche)
-  version: 0.1.0
+  version: 0.2.0
   description: >
     Contrat écrit en conception (ADR-013), avant le code. Le code le rejoint.
     Toute charge est fermée (additionalProperties: false) ; aucun champ de texte libre.
@@ -72,6 +72,28 @@ paths:
               schema: { $ref: '#/components/schemas/Verification' }
         '401': { $ref: '#/components/responses/Refus' }
         '404': { $ref: '#/components/responses/Refus' }
+  /v1/revocations:
+    post:
+      operationId: recevoirRevocation
+      summary: Déconnexion back-channel reçue de Keycloak (v0.2, I-2 ; mécanisme à confirmer)
+      description: >
+        Le logout_token est vérifié comme un jeton (signature, iss, aud, exp) ; il désigne un sujet
+        ou une session, inscrits comme révoqués jusqu'à l'expiration maximale des jetons d'accès.
+        Flux réseau ouvert depuis l'espace de noms confiance seulement.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [logout_token]
+              properties:
+                logout_token: { type: string, maxLength: 8192 }
+      responses:
+        '200': { description: révocation inscrite }
+        '400': { $ref: '#/components/responses/Refus' }
   /v1/schemas/{type}/{version}:
     get:
       operationId: lireSchema
@@ -278,6 +300,7 @@ components:
             - jeton_absent
             - jeton_invalide
             - jeton_expire
+            - jeton_revoque
             - hors_portee
             - niveau_insuffisant
             - acteur_non_humain
