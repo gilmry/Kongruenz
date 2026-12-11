@@ -70,8 +70,8 @@ kit-origine: —
 
 ## Position courante
 
-- **Phase / étape** : Phase A · conception BMAD · étape 4 (Scrum Master → épopées et stories) · rédigé, en attente de validation du PO
-- **Prochaine action attendue** : le PO relit et signe `docs/conception/04-epics-stories.md` ; ensuite validateur → PASS, puis pilotage (A bis)
+- **Phase / étape** : Phase A · conception BMAD · étape 5 (validateur) · verdict CONCERNS (97/100), rebouclage I-1 à I-7
+- **Prochaine action attendue** : le PO tranche I-2 (révocation) et autorise le rebouclage ; architecte, PM, Scrum Master → v0.2 ; revalidation
 - **Rôle à jouer** : `pilote/roles/conception-bmad.md`
 
 ## Gates (dernier statut)
@@ -200,6 +200,7 @@ kit-origine: —
 - 2026-12-10 — PO : PRD validé. Architecte : architecture v0.1, `docs/contrat/openapi.yaml`, ADR-011 à 016 proposés, plan de vulnérabilités.
 - 2026-12-11 — PO : ADR-011 event sourcing, ADR-014 OCI local, ADR-015 main + stories, ADR-016 accepté avec actix-web au lieu d'axum.
 - 2026-12-11 — PO : architecture et plan de vulnérabilités signés, ADR-012 et 013 acceptés. Scrum Master : 27 stories, ≈ 26 j, ≈ 115 cycles.
+- 2026-12-11 — PO : stories signées. Validateur : CONCERNS, 97/100 ; I-1 bloquante (DoD 2, refus d'un événement non signé à la réception).
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 

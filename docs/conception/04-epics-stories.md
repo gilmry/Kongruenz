@@ -8,10 +8,10 @@ redige_par: agent (rôle conception-bmad, persona 04-scrum-master)
 entree: docs/conception/03-architecture.md v0.1 (validée par le PO le 2026-12-11), ADR-011 à 016 acceptés
 archetype: stateful api-first (Sprint 3 Frontend + E2E hors scope ; harnais de contrat obligatoire au Sprint 0)
 signature_humaine:
-  nom: —
+  nom: Gilles
   role: PO
-  date: —
-statut: NON VALIDÉ, en attente de relecture du PO
+  date: 2026-12-11
+statut: VALIDÉ par le PO le 2026-12-11 (« oui »)
 ---
 
 # Épopées et stories : Kongruenz, première tranche verticale
