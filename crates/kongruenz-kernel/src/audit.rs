@@ -254,6 +254,82 @@ pub async fn sceller<C: Charge>(
     })
 }
 
+/// Raison d'une rupture de chaîne (contrat : `Verification.rupture.raison`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RaisonRupture {
+    /// La charge ne redonne pas son `hash_charge`.
+    Charge,
+    /// `hash_precedent` ne désigne pas l'entrée précédente (genèse pour la première).
+    Precedent,
+    /// Un champ couvert ne redonne pas `hash_entree`.
+    Entree,
+    /// La signature ne vérifie pas `hash_entree` sous la clé nommée.
+    Signature,
+    /// La version attendue manque (suppression, insertion, désordre).
+    TrouDeVersion,
+    /// La clé nommée n'est pas au trousseau.
+    CleInconnue,
+}
+
+/// Résultat du rejeu d'une chaîne (FR-004).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Verdict {
+    /// Chaque entrée est cohérente, chaînée et signée par une clé connue.
+    Intacte {
+        entrees: u64,
+        dernier_hash: Option<Hash32>,
+    },
+    /// Première entrée fautive : sa version (attendue) et la raison.
+    Rompue {
+        version: Version,
+        raison: RaisonRupture,
+    },
+}
+
+/// Rejoue la chaîne d'un flux, entrées dans l'ordre de lecture, et rend le premier défaut.
+///
+/// Limite : la suppression des **dernières** entrées laisse une chaîne plus courte mais intacte ;
+/// elle ne se voit qu'avec une ancre extérieure (dernier hachage publié ou signé ailleurs).
+#[must_use]
+pub fn verifier_chaine(flux: &StreamId, entrees: &[EntreeAudit], trousseau: &Trousseau) -> Verdict {
+    let mut precedent = Hash32::GENESIS;
+    let mut attendue = Version::INITIAL;
+    for e in entrees {
+        attendue = attendue.next();
+        let rompue = |raison| Verdict::Rompue {
+            version: attendue,
+            raison,
+        };
+        if e.version() != attendue {
+            return rompue(RaisonRupture::TrouDeVersion);
+        }
+        if e.flux() != *flux {
+            return rompue(RaisonRupture::Entree);
+        }
+        if sha256(&e.charge) != e.hash_charge {
+            return rompue(RaisonRupture::Charge);
+        }
+        if e.hash_precedent != precedent {
+            return rompue(RaisonRupture::Precedent);
+        }
+        if e.recalculer_hash_entree() != e.hash_entree {
+            return rompue(RaisonRupture::Entree);
+        }
+        match trousseau.verifier(&e.hash_entree, &e.signature) {
+            Ok(()) => {}
+            Err(ErreurVerification::CleInconnue) => return rompue(RaisonRupture::CleInconnue),
+            Err(ErreurVerification::SignatureInvalide) => {
+                return rompue(RaisonRupture::Signature);
+            }
+        }
+        precedent = e.hash_entree;
+    }
+    Verdict::Intacte {
+        entrees: attendue.0,
+        dernier_hash: entrees.last().map(|e| e.hash_entree),
+    }
+}
+
 #[cfg(test)]
 pub(crate) mod essai {
     //! Outils de test : signataire Ed25519 à clé tirée de `/dev/urandom`, jamais une graine
@@ -677,5 +753,186 @@ mod tests {
             };
             prop_assert_ne!(calculer_hash_entree(&base), calculer_hash_entree(&autre));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests_verification {
+    use super::essai::*;
+    use super::*;
+    use uuid::Uuid;
+
+    fn retouche(e: &EntreeAudit, champ: &str, valeur: serde_json::Value) -> EntreeAudit {
+        let mut v = serde_json::to_value(&e.enveloppe).unwrap();
+        v[champ] = valeur;
+        EntreeAudit {
+            enveloppe: serde_json::from_value(v).unwrap(),
+            ..e.clone()
+        }
+    }
+
+    const fn rompue(version: u64, raison: RaisonRupture) -> Verdict {
+        Verdict::Rompue {
+            version: Version(version),
+            raison,
+        }
+    }
+
+    // @happy — chaîne intacte : nombre d'entrées et dernier hachage.
+    #[tokio::test]
+    async fn chaine_intacte() {
+        let s = SignataireEssai::new();
+        let c = chaine(&s, 3).await;
+        assert_eq!(
+            verifier_chaine(&c[0].flux(), &c, &s.trousseau()),
+            Verdict::Intacte {
+                entrees: 3,
+                dernier_hash: Some(c[2].hash_entree)
+            }
+        );
+    }
+
+    // @edge — chaîne vide ; une seule entrée.
+    #[tokio::test]
+    async fn chaine_vide_et_une_entree() {
+        let s = SignataireEssai::new();
+        let c = chaine(&s, 1).await;
+        let t = s.trousseau();
+        assert_eq!(
+            verifier_chaine(&c[0].flux(), &[], &t),
+            Verdict::Intacte {
+                entrees: 0,
+                dernier_hash: None
+            }
+        );
+        assert_eq!(
+            verifier_chaine(&c[0].flux(), &c, &t),
+            Verdict::Intacte {
+                entrees: 1,
+                dernier_hash: Some(c[0].hash_entree)
+            }
+        );
+    }
+
+    // @negative — chaque champ couvert retouché sur l'entrée 2 rompt la chaîne, avec sa raison.
+    #[tokio::test]
+    async fn retouche_de_chaque_champ_couvert() {
+        let s = SignataireEssai::new();
+        let t = s.trousseau();
+        let c = chaine(&s, 3).await;
+        let flux = c[0].flux();
+        let cas: Vec<(&str, serde_json::Value, RaisonRupture)> = vec![
+            (
+                "survenu_le",
+                "2026-12-12T10:00:01Z".into(),
+                RaisonRupture::Entree,
+            ),
+            ("acteur", "sujet-fictif-2".into(), RaisonRupture::Entree),
+            ("nature_acteur", "agent".into(), RaisonRupture::Entree),
+            ("role", "observateur".into(), RaisonRupture::Entree),
+            (
+                "cause",
+                Uuid::from_u128(99).to_string().into(),
+                RaisonRupture::Entree,
+            ),
+            (
+                "type_message",
+                serde_json::json!({"module": "associe", "agregat": "rfc", "nom": "Retiree", "version": 1}),
+                RaisonRupture::Entree,
+            ),
+            (
+                "agregat_id",
+                Uuid::nil().to_string().into(),
+                RaisonRupture::Entree,
+            ),
+            ("agregat_version", 4.into(), RaisonRupture::TrouDeVersion),
+        ];
+        for (champ, valeur, raison) in cas {
+            let mut r = c.clone();
+            r[1] = retouche(&r[1], champ, valeur);
+            assert_eq!(verifier_chaine(&flux, &r, &t), rompue(2, raison), "{champ}");
+        }
+        // Charge retouchée ; charge et `hash_charge` retouchés ensemble ; précédent retouché.
+        let mut r = c.clone();
+        r[1].charge = b"{\"objet\":null,\"rang\":0}".to_vec();
+        assert_eq!(
+            verifier_chaine(&flux, &r, &t),
+            rompue(2, RaisonRupture::Charge)
+        );
+        r[1].hash_charge = sha256(&r[1].charge);
+        assert_eq!(
+            verifier_chaine(&flux, &r, &t),
+            rompue(2, RaisonRupture::Entree)
+        );
+        let mut r = c.clone();
+        r[1].hash_precedent = Hash32([9; 32]);
+        assert_eq!(
+            verifier_chaine(&flux, &r, &t),
+            rompue(2, RaisonRupture::Precedent)
+        );
+        let mut r = c;
+        r[2].hash_entree = Hash32([9; 32]);
+        assert_eq!(
+            verifier_chaine(&flux, &r, &t),
+            rompue(3, RaisonRupture::Entree)
+        );
+    }
+
+    // @negative — suppression et insertion.
+    #[tokio::test]
+    async fn suppression_et_insertion() {
+        let s = SignataireEssai::new();
+        let t = s.trousseau();
+        let c = chaine(&s, 3).await;
+        let flux = c[0].flux();
+        let sans_milieu = vec![c[0].clone(), c[2].clone()];
+        assert_eq!(
+            verifier_chaine(&flux, &sans_milieu, &t),
+            rompue(2, RaisonRupture::TrouDeVersion)
+        );
+        let doublee = vec![c[0].clone(), c[1].clone(), c[1].clone(), c[2].clone()];
+        assert_eq!(
+            verifier_chaine(&flux, &doublee, &t),
+            rompue(3, RaisonRupture::TrouDeVersion)
+        );
+        // Insertion d'une entrée valide d'un autre flux, au bon rang.
+        let autre = chaine(&s, 2).await;
+        let melee = vec![c[0].clone(), autre[1].clone(), c[2].clone()];
+        assert_eq!(
+            verifier_chaine(&flux, &melee, &t),
+            rompue(2, RaisonRupture::Entree)
+        );
+    }
+
+    // @security — chaîne entièrement recalculée sans la clé → `signature` ; clé inconnue.
+    #[tokio::test]
+    async fn chaine_recalculee_sans_la_cle_et_cle_inconnue() {
+        let s = SignataireEssai::new();
+        let t = s.trousseau();
+        let c = chaine(&s, 3).await;
+        let flux = c[0].flux();
+        // Le faussaire retouche l'acteur de l'entrée 2 et recalcule tous les hachages en aval ;
+        // il ne peut que recopier les anciennes signatures.
+        let mut r = c.clone();
+        r[1] = retouche(&r[1], "acteur", "sujet-fictif-3".into());
+        let mut precedent = r[0].hash_entree;
+        for e in r.iter_mut().skip(1) {
+            e.hash_precedent = precedent;
+            e.hash_entree = e.recalculer_hash_entree();
+            precedent = e.hash_entree;
+        }
+        assert_eq!(
+            verifier_chaine(&flux, &r, &t),
+            rompue(2, RaisonRupture::Signature)
+        );
+        // Une entrée signée par une clé que le trousseau ne connaît pas.
+        let intrus = SignataireEssai::new();
+        let mut r = c.clone();
+        r[2].signature = intrus.signer(&r[2].hash_entree).await.unwrap();
+        r[2].signature.cle_id = CleId::try_from("intrus-1").unwrap();
+        assert_eq!(
+            verifier_chaine(&flux, &r, &t),
+            rompue(3, RaisonRupture::CleInconnue)
+        );
     }
 }

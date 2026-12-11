@@ -410,6 +410,20 @@ pub enum RaisonRupture {
     CleInconnue,
 }
 
+impl From<kongruenz_kernel::audit::RaisonRupture> for RaisonRupture {
+    fn from(r: kongruenz_kernel::audit::RaisonRupture) -> Self {
+        use kongruenz_kernel::audit::RaisonRupture as N;
+        match r {
+            N::Charge => Self::Charge,
+            N::Precedent => Self::Precedent,
+            N::Entree => Self::Entree,
+            N::Signature => Self::Signature,
+            N::TrouDeVersion => Self::TrouDeVersion,
+            N::CleInconnue => Self::CleInconnue,
+        }
+    }
+}
+
 /// Première rupture trouvée.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -467,4 +481,29 @@ pub enum CodeRefus {
 #[serde(deny_unknown_fields)]
 pub struct Refus {
     pub code: CodeRefus,
+}
+
+#[cfg(test)]
+mod tests_rupture {
+    use super::RaisonRupture;
+    use kongruenz_kernel::audit::RaisonRupture as N;
+
+    // @happy — chaque raison du noyau prend le nom que le contrat énumère.
+    #[test]
+    fn raisons_du_noyau_au_contrat() {
+        let cas = [
+            (N::Charge, "charge"),
+            (N::Precedent, "precedent"),
+            (N::Entree, "entree"),
+            (N::Signature, "signature"),
+            (N::TrouDeVersion, "trou_de_version"),
+            (N::CleInconnue, "cle_inconnue"),
+        ];
+        for (noyau, nom) in cas {
+            assert_eq!(
+                serde_json::to_value(RaisonRupture::from(noyau)).unwrap(),
+                serde_json::Value::from(nom)
+            );
+        }
+    }
 }

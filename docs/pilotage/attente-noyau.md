@@ -77,3 +77,18 @@ RUSTSEC-2026-0620 (calcul faux sur le seul backend AVX-512, qui n'est pas actif 
 `cargo deny` refuse. La 3.0.0 (MSRV 1.85, BSD-3-Clause) tire `curve25519-dalek` 5.1.0, corrigé :
 `cargo deny` vert. Effet de bord : `sha2` 0.11 entre à côté du `sha2` 0.10 du workspace
 (doublon signalé en avertissement). Aligner le workspace sur `sha2` 0.11 est un changement à part.
+
+## A-5 — Suppression de la queue d'une chaîne (story 1.4) · limite
+
+**Contexte.** Le rejeu (`verifier_chaine`) voit toute retouche, suppression au milieu ou
+insertion. Il ne voit pas la suppression des **dernières** entrées : la chaîne restante est
+intacte. FR-004 ne le demande pas ; DoD 1 (« la vérification rejoue la chaîne ») est tenue.
+
+- **Option 1** : ancre extérieure — le dernier `hash_entree` de chaque flux publié périodiquement
+  (projection signée, ou journal hors base) et comparé au rejeu.
+- **Option 2** : accepter la limite et la dire dans la vue de vérification.
+
+**Recommandation** : option 2 pour la tranche, option 1 à porter au backlog (nouvelle exigence,
+pas une story du noyau). Le contrat (`Verification`) n'a pas d'entrée `entrees` pour une chaîne
+rompue distincte de l'intacte : la couche HTTP (hors de mon périmètre) dira quoi y mettre
+`[à confirmer]`.

@@ -115,3 +115,36 @@ fichier = "crates/kongruenz-kernel/src/audit.rs"
 avant = "            if p.flux() != flux_de(&enveloppe) {\n"
 apres = "            if false {\n"
 tests = ["kongruenz-kernel::audit::tests"]
+
+# Story 1.4 — vérification par rejeu (FR-004, DoD 1).
+[[mutant]]
+id = "M-FR-004-1"
+protege = "FR-004"
+fichier = "crates/kongruenz-kernel/src/audit.rs"
+avant = "        if e.hash_precedent != precedent {\n"
+apres = "        if false {\n"
+tests = ["kongruenz-kernel::audit::tests_verification"]
+
+[[mutant]]
+id = "M-FR-004-2"
+protege = "FR-004"
+fichier = "crates/kongruenz-kernel/src/audit.rs"
+avant = "            Err(ErreurVerification::CleInconnue) => return rompue(RaisonRupture::CleInconnue),\n"
+apres = "            Err(ErreurVerification::CleInconnue) => return rompue(RaisonRupture::Signature),\n"
+tests = ["kongruenz-kernel::audit::tests_verification"]
+
+[[mutant]]
+id = "M-FR-004-3"
+protege = "FR-004"
+fichier = "crates/kongruenz-contrat/src/lib.rs"
+avant = "            N::TrouDeVersion => Self::TrouDeVersion,\n"
+apres = "            N::TrouDeVersion => Self::Entree,\n"
+tests = ["kongruenz-contrat::tests_rupture"]
+
+[[mutant]]
+id = "M-DoD-1-1"
+protege = "DoD-1"
+fichier = "crates/kongruenz-kernel/src/audit.rs"
+avant = "        if e.version() != attendue {\n"
+apres = "        if false {\n"
+tests = ["kongruenz-kernel::audit::tests_verification"]
