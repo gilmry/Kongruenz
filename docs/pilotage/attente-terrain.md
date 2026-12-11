@@ -74,8 +74,38 @@ Le travail qui n'en dépend pas a continué.
 - **Option 2.** Image officielle en mode dev par un `Deployment` simple : plus léger, s'écarte de Sluis.
 - **Recommandation.** Option 1, mémoire mesurée avant ; option 2 seulement si elle ne tient pas.
 
+## A-7 — Poste-k3d : l'origine « poste » n'est pas filtrable par NetworkPolicy
+
+- **Contexte (constaté le 2026-12-12, gate `terrain`).** Le contrôleur de politiques de k3s
+  (kube-router) bloque bien les flux entre pods : 114 essais non déclarés refusés, les 6 déclarés
+  passent, DNS interne permis, Internet refusé. Mais il installe pour chaque pod la règle
+  `-m addrtype --src-type LOCAL -j ACCEPT` (« permit the traffic to pods when source is the pod's
+  local node ») : tout trafic venu du nœud lui-même passe. Or le trafic du poste entre par un
+  NodePort et arrive au pod avec la source 10.42.0.1 (cni0, adresse locale du nœud, observée dans
+  le journal httpd de la sonde). Conséquence : sur ce substrat, le poste joint **n'importe quel**
+  pod exposé en NodePort, déclaré ou non ; les ouvertures `ipBlock 10.42.0.1/32` des flux
+  `associe-vers-os`, `cockpit-vers-os` et `associe-vers-keycloak` sont rendues mais **non prouvées**.
+  Les trois flux déclarés depuis le poste passent pour la même raison : rendus, non prouvés. Le
+  gate compte la règle à chaque passage (`constat-noeud-local.txt`) et n'exempte un passage non
+  déclaré depuis le poste que si elle est constatée ; sans elle, c'est de nouveau un écart.
+  Lire la DoD 3 comme limitée aux flux essayés par un Job est **mon interprétation**, à trancher.
+- **Option 1.** Sur poste-k3d, l'exposition au poste se contrôle à la couche Service : seuls les
+  flux venus du poste ont un NodePort (déjà jugé au rendu, code `exposition`) ; la NetworkPolicy
+  `ipBlock` reste écrite pour les substrats où la source n'est pas le nœud `[à confirmer]` (vps-k3s,
+  grappe-k3s : même kube-router, donc probablement même limite derrière un NodePort).
+- **Option 2.** Changer de contrôleur de politiques (Calico, Cilium) sur le poste : écarté par la
+  lettre de mission sans décision, et un écart de plus avec les substrats k3s de Sluis.
+- **Recommandation.** Option 1, et faire porter la question au-delà du poste : l'entrée réelle
+  (ingress, répartiteur) des autres substrats doit être jugée là où elle est, pas par `ipBlock`.
+
 ## Écarts relevés, sans décision demandée
 
+- **Délai d'inscription d'un pod neuf** `[à confirmer]`. Un flux déclaré a été refusé une fois à
+  1 s du départ de la sonde (os-pg → garage) ; un passage sans délai et deux avec 15 s d'attente
+  ont été propres. Cause supposée : kube-router n'inscrit l'IP d'un pod neuf dans ses ensembles
+  qu'après un court délai (non vérifié). Fermé pour cette entrée ; rien ne montre que la sortie
+  Internet d'un pod neuf est fermée pendant la même fenêtre (la sonde Internet tourne en dernier).
+  Les sondes attendent 15 s ; le jugement n'est pas assoupli.
 - **Test d'anti-affaiblissement en Python** (PyYAML) et non en Rust (`serde_yaml`) comme l'écrit
   l'architecture § 5 : imposé par la lettre de mission (pas de nouvelle dépendance Cargo). Le § 5 est
   à amender ; il n'est pas modifié ici.
