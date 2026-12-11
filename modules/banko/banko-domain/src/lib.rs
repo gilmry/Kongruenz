@@ -7,7 +7,7 @@
 //! clôture d'exercice.
 //!
 //! Bounded Context autonome. Communique avec Koprogo (charges de
-//! copropriété) **uniquement** via Application Events sur l'EventBus.
+//! copropriété) **uniquement** via Application Events sur l'`EventBus`.
 //!
 //! Squelette — à étoffer.
 

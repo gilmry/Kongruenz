@@ -1,4 +1,5 @@
 [package]
+publish = false
 name = "gestudio-domain"
 description = "Domaine de Gestudio : gestion d'école / ASBL (cas-pilote : pole dance d'Amandine)."
 version.workspace = true

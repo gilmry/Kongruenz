@@ -26,7 +26,10 @@ impl BuildingRepository for InMemoryBuildingRepository {
     }
 
     async fn save(&self, building: &BuildingAggregate) -> KernelResult<()> {
-        self.store.write().await.insert(*building.id(), building.clone());
+        self.store
+            .write()
+            .await
+            .insert(*building.id(), building.clone());
         Ok(())
     }
 }
@@ -57,6 +60,9 @@ mod tests {
         repo.save(&building).await.unwrap();
         let loaded = repo.find_by_id(&id).await.unwrap();
         assert!(loaded.is_some());
-        assert_eq!(loaded.unwrap().address(), "rue de la Loi 16, 1000 Bruxelles");
+        assert_eq!(
+            loaded.unwrap().address(),
+            "rue de la Loi 16, 1000 Bruxelles"
+        );
     }
 }

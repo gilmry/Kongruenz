@@ -153,6 +153,7 @@ impl ResolutionAggregate {
     ///
     /// Algorithme migré depuis KoproGo
     /// (`backend/src/domain/entities/resolution.rs::calculate_result`).
+    #[must_use]
     pub fn calculate_result(&self, tally: &VoteTally) -> ResolutionOutcome {
         let expressed = tally.expressed();
         match self.majority {
@@ -198,8 +199,7 @@ impl ResolutionAggregate {
                 if tally.total_present.is_zero() {
                     return ResolutionOutcome::Rejected;
                 }
-                let pct_yes =
-                    tally.yes * Decimal::from(100) / tally.total_present;
+                let pct_yes = tally.yes * Decimal::from(100) / tally.total_present;
                 if pct_yes >= Decimal::from(100) - UNANIMITY_TOLERANCE_PERCENT {
                     ResolutionOutcome::Adopted
                 } else {
@@ -236,32 +236,62 @@ mod tests {
     #[test]
     fn legal_reference_is_present_for_each_variant() {
         assert!(MajorityType::Absolute.legal_reference().contains("3.87"));
-        assert!(MajorityType::TwoThirds.legal_reference().contains("3.88 §1, 1°"));
-        assert!(MajorityType::FourFifths.legal_reference().contains("3.88 §1, 2°"));
-        assert!(MajorityType::Unanimity.legal_reference().contains("3.88 §1, 3°"));
+        assert!(
+            MajorityType::TwoThirds
+                .legal_reference()
+                .contains("3.88 §1, 1°")
+        );
+        assert!(
+            MajorityType::FourFifths
+                .legal_reference()
+                .contains("3.88 §1, 2°")
+        );
+        assert!(
+            MajorityType::Unanimity
+                .legal_reference()
+                .contains("3.88 §1, 3°")
+        );
     }
 
     #[test]
     fn absolute_majority_requires_strictly_more_than_half() {
         let r = make(MajorityType::Absolute);
-        assert_eq!(r.calculate_result(&tally(50, 50, 0, 100)), ResolutionOutcome::Rejected);
-        assert_eq!(r.calculate_result(&tally(51, 49, 0, 100)), ResolutionOutcome::Adopted);
+        assert_eq!(
+            r.calculate_result(&tally(50, 50, 0, 100)),
+            ResolutionOutcome::Rejected
+        );
+        assert_eq!(
+            r.calculate_result(&tally(51, 49, 0, 100)),
+            ResolutionOutcome::Adopted
+        );
     }
 
     #[test]
     fn two_thirds_requires_threshold() {
         let r = make(MajorityType::TwoThirds);
         // 600/900 exprimés ≈ 66.66 % → adopté (égalité au seuil 2/3)
-        assert_eq!(r.calculate_result(&tally(600, 300, 0, 1000)), ResolutionOutcome::Adopted);
+        assert_eq!(
+            r.calculate_result(&tally(600, 300, 0, 1000)),
+            ResolutionOutcome::Adopted
+        );
         // 599/900 < 2/3 → rejeté
-        assert_eq!(r.calculate_result(&tally(599, 301, 0, 1000)), ResolutionOutcome::Rejected);
+        assert_eq!(
+            r.calculate_result(&tally(599, 301, 0, 1000)),
+            ResolutionOutcome::Rejected
+        );
     }
 
     #[test]
     fn four_fifths_requires_threshold() {
         let r = make(MajorityType::FourFifths);
-        assert_eq!(r.calculate_result(&tally(800, 200, 0, 1000)), ResolutionOutcome::Adopted);
-        assert_eq!(r.calculate_result(&tally(799, 201, 0, 1000)), ResolutionOutcome::Rejected);
+        assert_eq!(
+            r.calculate_result(&tally(800, 200, 0, 1000)),
+            ResolutionOutcome::Adopted
+        );
+        assert_eq!(
+            r.calculate_result(&tally(799, 201, 0, 1000)),
+            ResolutionOutcome::Rejected
+        );
     }
 
     #[test]

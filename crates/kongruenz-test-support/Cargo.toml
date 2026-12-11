@@ -1,4 +1,5 @@
 [package]
+publish = false
 name = "kongruenz-test-support"
 description = "Fakes, builders et helpers pour les tests des modules Kongruenz."
 version.workspace = true

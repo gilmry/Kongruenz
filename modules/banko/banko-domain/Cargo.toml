@@ -1,4 +1,5 @@
 [package]
+publish = false
 name = "banko-domain"
 description = "Domaine de Banko : banque / comptabilité (PCMN belge, double écriture)."
 version.workspace = true

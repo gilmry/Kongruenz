@@ -2,7 +2,7 @@
 //!
 //! **Cohérence Decimal** : à la différence de l'ancêtre KoproGo
 //! (`vote.rs::voting_power: f64`), Kongruenz utilise `Decimal` pour le
-//! pouvoir de vote — conformément à l'ADR-002 (Decimal partout sauf IoT).
+//! pouvoir de vote — conformément à l'ADR-002 (Decimal partout sauf `IoT`).
 //! `f64` est banni du métier.
 
 use kongruenz_kernel::ids::AggregateId;
@@ -25,7 +25,7 @@ pub enum VoteChoice {
 /// Vote individuel.
 ///
 /// Invariants :
-/// - `voting_power` ∈ ]0, 10_000] (basis points) ;
+/// - `voting_power` ∈ ]0, `10_000`] (basis points) ;
 /// - si procuration : `proxy_id != owner_id` (interdiction d'auto-procuration).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Vote {

@@ -85,7 +85,7 @@ impl MeetingAggregate {
     ///
     /// `present_basis_points` : somme des tantièmes des copropriétaires
     /// présents ou représentés, en centièmes-mille-ièmes (10 000 = 100 %).
-    pub fn validate_quorum(
+    pub const fn validate_quorum(
         &self,
         present_basis_points: u32,
     ) -> Result<(), KoprogoDomainError> {
@@ -147,6 +147,9 @@ mod tests {
             MeetingType::First,
             vec![],
         );
-        assert!(matches!(res, Err(KoprogoDomainError::MeetingMustHaveAgenda)));
+        assert!(matches!(
+            res,
+            Err(KoprogoDomainError::MeetingMustHaveAgenda)
+        ));
     }
 }

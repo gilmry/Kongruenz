@@ -1,4 +1,5 @@
 [package]
+publish = false
 name = "banko-compliance"
 description = "Couche compliance/RegTech de Banko : rule engine + policies YAML versionnées par juridiction (Tunisie/Belgique), évaluées avant les invocations domain."
 version.workspace = true

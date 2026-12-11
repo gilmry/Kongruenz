@@ -1,4 +1,5 @@
 [package]
+publish = false
 name = "digital-flows-domain"
 description = "Domaine de Digital-flows (projet de Marc)."
 version.workspace = true

@@ -1,4 +1,5 @@
 [package]
+publish = false
 name = "gestudio-application"
 description = "Couche application de Gestudio."
 version.workspace = true

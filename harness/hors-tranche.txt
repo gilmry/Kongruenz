@@ -1,0 +1,4 @@
+# Crates du workspace que les gates lint, unit et le formatage ne jugent pas encore.
+# Un crate ne sort de cette liste que réparé ; il n'y entre que par arbitrage du PO (PROJET.md).
+# Format : « crate : raison ».
+banko-compliance : moteur de règles, hors tranche (lettre de mission) ; rouge hérité au 2026-12-11 : test evaluates_solvency_between_alert_and_block, 10 avertissements clippy, formatage ; arbitrage en attente

@@ -25,7 +25,7 @@ impl Tantiemes {
     pub const FULL: Self = Self(10_000);
 
     /// Construit un tantième en *centièmes-mille-ièmes*.
-    pub fn try_new(value: u32) -> Result<Self, KoprogoDomainError> {
+    pub const fn try_new(value: u32) -> Result<Self, KoprogoDomainError> {
         if value == 0 || value > Self::FULL.0 {
             return Err(KoprogoDomainError::TantiemesOutOfRange { value });
         }

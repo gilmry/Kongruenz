@@ -1,0 +1,167 @@
+#!/usr/bin/env bash
+# Gate `harnais` : les gates sont eux-mêmes testés (story 0.1). Un gate qui peut passer au vert à
+# tort ne prouve rien. Sur un mini-dépôt jetable (un crate sans dépendance, hors ligne) :
+#   mutants  tué (0), survivant non déclaré (1), survivant déclaré (0), déclaré mais tué (1),
+#            orphelin (2), sélection vide (3), mutant qui ne compile pas (3), catalogue mal formé (4) ;
+#   lint     un avertissement clippy semé → rouge, nommé « lint » ;
+#   plancher une licence refusée → rouge « deny » ; un secret semé → rouge « secrets » ;
+#   verify   un domaine qui dépend d'un crate non permis → rouge « V2 » ;
+#   verrou   un gate lourd attend qu'un autre rende le verrou commun, il ne joue pas en double.
+set -uo pipefail
+H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+T="$(mktemp -d)"
+# KZ_GARDER=1 garde le mini-dépôt pour l'enquête (son chemin est affiché).
+if [ -n "${KZ_GARDER:-}" ]; then echo "mini-dépôt gardé : $T"; else trap 'rm -rf "$T"' EXIT; fi
+echec=0
+ok() { echo "  ✓ $1"; }
+ko() { echo "  ✗ $1"; echec=1; }
+
+mini() {  # (re)crée le mini-dépôt propre dans $T/d
+  rm -rf "$T/d"; mkdir -p "$T/d/mini-domain/src" "$T/d/harness" "$T/d/tests/mutants"
+  cp "$H"/commun.sh "$H"/verify.sh "$H"/run-lint.sh "$H"/run-plancher.sh "$H"/gitleaks.toml "$T/d/harness/"
+  cp "$H/../deny.toml" "$H/../clippy.toml" "$T/d/"
+  cat > "$T/d/Cargo.toml" <<'TOML'
+[workspace]
+members = ["mini-domain"]
+resolver = "3"
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+TOML
+  cat > "$T/d/mini-domain/Cargo.toml" <<'TOML'
+[package]
+name = "mini-domain"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+publish = false
+[lints]
+workspace = true
+TOML
+  cat > "$T/d/mini-domain/src/lib.rs" <<'RS'
+//! Règle d'âge, pour l'autotest du harnais.
+
+/// Vrai pour un majeur.
+#[must_use]
+pub const fn accepte(age: u32) -> bool {
+    age >= 18
+}
+
+/// Nom nettoyé.
+#[must_use]
+pub fn libelle(nom: &str) -> String {
+    nom.trim().to_owned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mineur_refuse() {
+        assert!(!accepte(17));
+    }
+
+    #[test]
+    fn majeur_accepte() {
+        assert!(accepte(30));
+    }
+
+    #[test]
+    fn libelle_existe() {
+        assert!(!libelle(" a ").is_empty());
+    }
+}
+RS
+  : > "$T/d/SECURITY.md"; : > "$T/d/AGENTS.md"
+  (cd "$T/d" && cargo generate-lockfile --offline -q 2>/dev/null)
+}
+export CARGO_TARGET_DIR="$T/cible" KZ_VERROU="$T/verrou.lock"
+
+# --- mutants ---
+mini
+cas() {  # nom, code attendu, catalogue
+  printf '%s\n' "$3" > "$T/d/tests/mutants/catalogue.toml"
+  python3 "$H/mutants.py" --racine "$T/d" --travail "$T/travail" --rapport rapports-mutants >/dev/null 2>&1
+  local c=$?
+  if [ "$c" -eq "$2" ]; then ok "mutants : $1 (code $c)"; else ko "mutants : $1 : code $c, attendu $2"; fi
+}
+M='[[mutant]]
+id = "M-R-age-1"
+protege = "R-age"
+fichier = "mini-domain/src/lib.rs"'
+cas "tué" 0 "$M
+avant = \"age >= 18\"
+apres = \"age >= 17\"
+tests = [\"mini-domain\"]"
+cas "survivant non déclaré" 1 "$M
+avant = \"nom.trim().to_owned()\"
+apres = \"nom.to_owned()\"
+tests = [\"mini-domain\"]"
+cas "survivant déclaré" 0 "$M
+avant = \"nom.trim().to_owned()\"
+apres = \"nom.to_owned()\"
+tests = [\"mini-domain\"]
+attendu = \"survivant\"
+story = \"TE-1\""
+cas "survivant déclaré mais tué" 1 "$M
+avant = \"age >= 18\"
+apres = \"age >= 17\"
+tests = [\"mini-domain\"]
+attendu = \"survivant\"
+story = \"TE-1\""
+cas "orphelin" 2 "$M
+avant = \"age > 99\"
+apres = \"age > 98\"
+tests = [\"mini-domain\"]"
+cas "sélection vide" 3 "$M
+avant = \"age >= 18\"
+apres = \"age >= 17\"
+tests = [\"mini-domain::aucun_test_de_ce_nom\"]"
+cas "mutant qui ne compile pas" 3 "$M
+avant = \"age >= 18\"
+apres = \"age >= \\\"18\\\"\"
+tests = [\"mini-domain\"]"
+cas "catalogue mal formé" 4 "$M
+avant = \"age >= 18\""
+
+# --- lint : un avertissement semé ---
+mini
+sed -i 's/pub fn libelle(nom: &str) -> String {/pub fn libelle(nom: \&str) -> String {\n    let inutile = 1;/' "$T/d/mini-domain/src/lib.rs"
+s="$(KZ_RACINE="$T/d" bash "$T/d/harness/run-lint.sh" 2>&1)"; c=$?
+if [ "$c" -ne 0 ] && grep -q "lint: 🔴" <<<"$s"; then ok "lint : avertissement semé → rouge nommé"; else ko "lint : avertissement semé non vu (code $c)"; fi
+mini
+KZ_RACINE="$T/d" bash "$T/d/harness/run-lint.sh" >/dev/null 2>&1 && ok "lint : mini-dépôt propre → vert" || ko "lint : mini-dépôt propre rouge"
+
+# --- plancher : licence refusée, puis secret semé ---
+P=(env KZ_RACINE="$T/d" KZ_DENY_HORS_LIGNE=1 KZ_DENY_CONTROLES="licenses bans sources" KZ_SBOM=0)
+mini
+s="$("${P[@]}" bash "$T/d/harness/run-plancher.sh" 2>&1)"; c=$?
+[ "$c" -eq 0 ] && ok "plancher : mini-dépôt propre → vert" || ko "plancher : mini-dépôt propre rouge : $(tail -1 <<<"$s")"
+sed -i 's/^license = .*/license = "SSPL-1.0"/' "$T/d/mini-domain/Cargo.toml"
+s="$("${P[@]}" bash "$T/d/harness/run-plancher.sh" 2>&1)"; c=$?
+if [ "$c" -ne 0 ] && grep -q "deny" <<<"$s"; then ok "plancher : licence refusée → rouge « deny »"; else ko "plancher : licence refusée non vue (code $c)"; fi
+mini
+# Clé de démonstration publiée par AWS dans sa documentation, jamais valide ; semée puis détruite.
+printf 'aws_access_key_id = "AKIA%s"\naws_secret_access_key = "%s"\n' "IOSFODNN7EXAMPLF" "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEZ" > "$T/d/semis.txt"
+s="$("${P[@]}" bash "$T/d/harness/run-plancher.sh" 2>&1)"; c=$?
+if [ "$c" -ne 0 ] && grep -q "secrets" <<<"$s"; then ok "plancher : secret semé → rouge « secrets »"; else ko "plancher : secret semé non vu (code $c)"; fi
+
+# --- verify : domaine impur ---
+mini
+sed -i 's/^\[lints\]/[dependencies]\nmini-adaptateur = { path = "..\/mini-adaptateur" }\n[lints]/' "$T/d/mini-domain/Cargo.toml"
+mkdir -p "$T/d/mini-adaptateur/src"; echo "//! Adaptateur de l'autotest." > "$T/d/mini-adaptateur/src/lib.rs"
+printf '[package]\nname = "mini-adaptateur"\nversion = "0.1.0"\nedition = "2024"\nlicense = "AGPL-3.0-or-later"\npublish = false\n' > "$T/d/mini-adaptateur/Cargo.toml"
+sed -i 's/members = \["mini-domain"\]/members = ["mini-domain", "mini-adaptateur"]/' "$T/d/Cargo.toml"
+s="$(KZ_RACINE="$T/d" bash "$T/d/harness/verify.sh" 2>&1)"; c=$?
+if [ "$c" -ne 0 ] && grep -q "V2" <<<"$s"; then ok "verify : domaine impur → rouge « V2 »"; else ko "verify : domaine impur non vu (code $c) $s"; fi
+
+# --- verrou commun : un second gate lourd attend ---
+( flock -o "$KZ_VERROU" sleep 3 ) &
+sleep 0.5
+debut=$(date +%s)
+( source "$H/commun.sh"; lourd true )
+attente=$(( $(date +%s) - debut )); wait
+[ "$attente" -ge 2 ] && ok "verrou : le second gate a attendu ${attente} s" || ko "verrou : pas d'attente (${attente} s)"
+
+[ "$echec" -eq 0 ] && echo "harnais: 🟢 les gates savent rougir." || echo "harnais: 🔴 un gate passe au vert à tort."
+exit "$echec"

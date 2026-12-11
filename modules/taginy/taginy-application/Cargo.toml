@@ -1,4 +1,5 @@
 [package]
+publish = false
 name = "taginy-application"
 description = "Couche application de Taginy."
 version.workspace = true

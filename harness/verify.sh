@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Gate `verify` : contrôles structurels, sans compiler (exit 0 = 🟢, ≠0 = 🔴).
+#   V1 formatage (cargo fmt --check) des crates jugés ;
+#   V2 pureté des domaines : un crate *-domain ne dépend directement que de kongruenz-kernel,
+#      thiserror et serde (CLAUDE.md) ; écarts hérités en cliquet dans harness/ecarts-purete.txt
+#      (un écart listé qui a disparu rougit aussi : retirer la ligne) ;
+#   V3 le noyau ne dépend d'aucun adaptateur (sqlx, actix-web, reqwest, tokio-postgres) ;
+#   V4 SECURITY.md, AGENTS.md et Cargo.lock sont versionnés.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/commun.sh"
+cd "$KZ_RACINE"
+rouge() { echo "verify: 🔴 $*"; exit 1; }
+
+# shellcheck disable=SC2046
+cargo fmt --check $(paquets_juges) >/dev/null 2>&1 || rouge "V1 formatage : lancer cargo fmt (crates jugés)."
+
+ECARTS="$KZ_RACINE/harness/ecarts-purete.txt"
+cargo metadata --format-version 1 --no-deps | python3 -c '
+import json, sys
+permis = {"kongruenz-kernel", "thiserror", "serde"}
+adaptateurs = {"sqlx", "actix-web", "reqwest", "tokio-postgres", "sea-orm"}
+declares = set()
+try:
+    for l in open(sys.argv[1], encoding="utf-8"):
+        l = l.split("#")[0].strip()
+        if l:
+            c, d = l.split()[:2]
+            declares.add((c, d))
+except FileNotFoundError:
+    pass
+vus, rouge = set(), []
+for p in json.load(sys.stdin)["packages"]:
+    deps = {d["name"] for d in p["dependencies"] if d["kind"] is None}
+    if p["name"].endswith("-domain"):
+        for d in sorted(deps - permis):
+            vus.add((p["name"], d))
+    if p["name"] == "kongruenz-kernel":
+        for d in sorted(deps & adaptateurs):
+            rouge.append(f"V3 le noyau dépend de l adaptateur {d}")
+for c, d in sorted(vus - declares):
+    rouge.append(f"V2 {c} dépend de {d} (domaine pur : kernel, thiserror, serde)")
+for c, d in sorted(declares - vus):
+    rouge.append(f"V2 écart déclaré disparu : {c} {d} (retirer la ligne de harness/ecarts-purete.txt)")
+for r in rouge:
+    print("  ✗", r)
+sys.exit(1 if rouge else 0)
+' "$ECARTS" || rouge "V2/V3 sens des dépendances."
+
+for f in SECURITY.md AGENTS.md Cargo.lock; do
+  [ -f "$f" ] || rouge "V4 $f absent."
+  if git -C "$KZ_RACINE" rev-parse --git-dir >/dev/null 2>&1; then
+    git -C "$KZ_RACINE" ls-files --error-unmatch "$f" >/dev/null 2>&1 || rouge "V4 $f non versionné."
+  fi
+done
+echo "verify: 🟢 formatage, pureté des domaines, noyau sans adaptateur, fichiers de sécurité."

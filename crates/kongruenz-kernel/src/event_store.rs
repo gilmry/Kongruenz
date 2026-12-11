@@ -113,7 +113,11 @@ mod hex_bytes {
     use serde::{Deserialize, Deserializer, Serializer};
 
     pub fn serialize<S: Serializer>(bytes: &[u8; 32], s: S) -> Result<S::Ok, S::Error> {
-        let hex: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
+        let hex = bytes.iter().fold(String::with_capacity(64), |mut acc, b| {
+            use std::fmt::Write as _;
+            let _ = write!(acc, "{b:02x}");
+            acc
+        });
         s.serialize_str(&hex)
     }
 
@@ -284,8 +288,10 @@ mod tests {
 
     #[test]
     fn hash32_display_is_lowercase_hex() {
-        let h = Hash32([0xab, 0xcd, 0xef, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                       0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        let h = Hash32([
+            0xab, 0xcd, 0xef, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0,
+        ]);
         let s = format!("{h}");
         assert!(s.starts_with("abcdef00"));
         assert_eq!(s.len(), 64);
@@ -339,6 +345,9 @@ mod tests {
             compute_entry_hash(&entry1, &payload2_tampered, "2026-05-14T10:00:01Z", "E2");
         let entry3_tampered =
             compute_entry_hash(&entry2_tampered, &payload3, "2026-05-14T10:00:02Z", "E3");
-        assert_ne!(entry3, entry3_tampered, "tampering propagates through chain");
+        assert_ne!(
+            entry3, entry3_tampered,
+            "tampering propagates through chain"
+        );
     }
 }

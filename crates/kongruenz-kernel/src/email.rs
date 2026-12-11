@@ -58,7 +58,7 @@ impl EmailAddress {
                 "email domain has empty label: {raw:?}"
             )));
         }
-        if domain_parts.last().map(|tld| tld.len()).unwrap_or(0) < 2 {
+        if domain_parts.last().map_or(0, |tld| tld.len()) < 2 {
             return Err(KernelError::Validation(format!(
                 "email TLD must be ≥ 2 chars: {raw:?}"
             )));

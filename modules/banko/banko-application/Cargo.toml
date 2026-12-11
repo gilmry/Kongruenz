@@ -1,4 +1,5 @@
 [package]
+publish = false
 name = "banko-application"
 description = "Couche application de Banko : use cases, ports, command/query handlers."
 version.workspace = true

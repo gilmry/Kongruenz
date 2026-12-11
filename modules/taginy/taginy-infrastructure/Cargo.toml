@@ -1,4 +1,5 @@
 [package]
+publish = false
 name = "taginy-infrastructure"
 description = "Adapters secondaires de Taginy."
 version.workspace = true

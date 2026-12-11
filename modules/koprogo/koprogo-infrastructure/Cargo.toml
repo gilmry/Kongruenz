@@ -1,4 +1,5 @@
 [package]
+publish = false
 name = "koprogo-infrastructure"
 description = "Adapters secondaires de Koprogo (Postgres, SQLite, projections)."
 version.workspace = true

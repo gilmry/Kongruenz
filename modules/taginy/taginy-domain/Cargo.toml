@@ -1,4 +1,5 @@
 [package]
+publish = false
 name = "taginy-domain"
 description = "Domaine de Taginy (projet de Saïma)."
 version.workspace = true

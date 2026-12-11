@@ -1,0 +1,18 @@
+# Mutants déclarés (gate `mutants`, harness/mutants.py). Écrits par les gardiens de tags : chacun
+# casse une règle nommée ; un test doit le tuer, sinon il est déclaré survivant avec sa story.
+
+[[mutant]]
+id = "M-ADR-011-1"
+protege = "ADR-011"
+fichier = "crates/kongruenz-kernel/src/event_store.rs"
+avant = "    hasher.update(event_type.as_bytes());\n"
+apres = "\n"
+tests = ["kongruenz-kernel::event_store::tests"]
+
+[[mutant]]
+id = "M-ADR-011-2"
+protege = "ADR-011"
+fichier = "crates/kongruenz-kernel/src/event_store.rs"
+avant = "    hasher.update(prev_hash.0);\n"
+apres = "\n"
+tests = ["kongruenz-kernel::event_store::tests"]

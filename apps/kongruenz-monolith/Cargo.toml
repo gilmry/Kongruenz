@@ -1,4 +1,5 @@
 [package]
+publish = false
 name = "kongruenz-monolith"
 description = "Binaire monolithe assemblant tous les modules Kongruenz dans un seul processus."
 version.workspace = true

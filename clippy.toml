@@ -1,0 +1,6 @@
+# Réglages clippy du workspace (story 0.1, harnais).
+# Noms propres des produits et des outils, pas du code oublié dans la documentation.
+doc-valid-idents = ["KoproGo", "SQLite", "PostgreSQL", "OpenBao", "Keycloak", "schema.org", ".."]
+# Un `unwrap()` dans un test est un échec voulu du test, pas une erreur non gérée.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true

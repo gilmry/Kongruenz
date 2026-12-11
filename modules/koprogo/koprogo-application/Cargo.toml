@@ -1,4 +1,5 @@
 [package]
+publish = false
 name = "koprogo-application"
 description = "Couche application de Koprogo : use cases, ports, command/query handlers."
 version.workspace = true

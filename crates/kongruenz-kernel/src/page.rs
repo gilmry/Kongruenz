@@ -56,7 +56,7 @@ pub struct Page<T> {
 
 impl<T> Page<T> {
     #[must_use]
-    pub fn new(items: Vec<T>, request: PageRequest, total: u64) -> Self {
+    pub const fn new(items: Vec<T>, request: PageRequest, total: u64) -> Self {
         Self {
             items,
             page: request.page,

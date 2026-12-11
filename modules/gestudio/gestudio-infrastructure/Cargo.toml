@@ -1,4 +1,5 @@
 [package]
+publish = false
 name = "gestudio-infrastructure"
 description = "Adapters secondaires de Gestudio."
 version.workspace = true
