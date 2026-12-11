@@ -201,6 +201,12 @@ kit-origine: —
   - **Options** : A garder chrono jusqu'à une alerte de vulnérabilité réelle · B ouvrir un lot de migration vers `jiff` (ADR-016 amendé).
 - **A7 · ADR-003 et ADR-008** nomment des modules retirés le 2026-12-12 (`docs/conception/inventaire-modules-retires.md`) ; un agent n'adopte pas d'amendement.
   - **Options** : A marquer ADR-003 et ADR-008 « remplacés en partie » (par ADR-011 et l'inventaire) · B les laisser tels quels comme histoire du squelette.
+- **A8 · Espaces de noms : familles ou zones** : la lettre (phase D) et la RFC (« Cloisonnement ») demandent un espace de noms par famille (confiance, données, OS, applicatifs), « étape avant l'éclatement des zones de Sluis » ; l'ADR-018 (proposé) découpe par zone. Revue de conformité du 2026-12-12.
+  - **Options** : A familles en espaces de noms, chacune étiquetée de sa zone Sluis (la zone devient l'unité à l'éclatement) — recommandé, conforme à la lettre · B zones dès la tranche (amender la lettre).
+- **A9 · Critère « le cockpit l'affiche »** : la lettre et la RFC en font le critère de réussite et le lieu de l'escalade ; le côté cockpit est un produit Foyer où l'agent n'écrit pas. La lettre parle d'événements « fournis sous forme de registre », la proposition acceptée (3.2) d'une lecture HTTP de `/v1/faits`.
+  - **Options** : A le PO applique la proposition dans Foyer avant la clôture (preuve réelle) · B la tranche fournit un registre de faits que le cockpit lit tel quel (fichier, forme fermée) et le PO branche la lecture ; dans les deux cas la preuve finale attend le geste humain.
+- **A10 · « Une branche dev assouplit les règles »** (RFC, phases E et F) : quelles règles ? Le socle Helm ne s'assouplit pas (lettre) ; ADR-015 n'a qu'un environnement `local`.
+  - **Options** : A dev assouplit seulement la cérémonie (acceptation, revue), jamais le socle ni les gates bloquants · B dev assouplit aussi des gates nommés (liste à fixer par le PO).
 
 ### ✅ Tranchés
 
@@ -231,6 +237,7 @@ kit-origine: —
 - 2026-12-12 — Story 3.2 : `docs/propositions/cockpit-lecture-faits.md` (colonne « Chaîne » au portefeuille, lecture seule, valeurs de forme fermée, aucun droit d'écriture) adressée au PO, rien écrit dans Foyer ; règle V6 du gate verify (aucun lien versionné ne sort du dépôt), prouvée rouge par le harnais. Limite : un agent qui écrirait directement dans un dépôt voisin n'est pas vu par un gate de Kongruenz ; il est tenu par les consignes des sous-agents.
 - 2026-12-12 — T.1 ouverte : `docs/vivante/flux-critiques.feature` (les cinq flux du PRD § 9) et gate `doc-vivante` (lien, cible, secret), ses quatre classes prouvées par le harnais ; il reste hors `ci.sh` jusqu'à ce que les tests des épopées 1 et 2 soient liés.
 - 2026-12-12 — PO : proposition cockpit acceptée (R1). Rien n'est écrit dans Foyer par un agent.
+- 2026-12-12 — Revue de conformité lettre et RFC contre le backlog : A8 (familles/zones), A9 (cockpit), A10 (branche dev) mis en attente ; écarts sans arbitrage consignés pour correction (motif fractal défini par la RFC, sept étapes d'échelle, dernier hachage hors zones 1 et 2, analyse des images et migrations réversibles au plancher).
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
