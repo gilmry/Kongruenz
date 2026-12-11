@@ -1,7 +1,7 @@
 ---
 type: proposition
 destinataire: PO (humain), dépôt Foyer, `pilote/ui/cockpit/`
-statut: proposée, non appliquée
+statut: acceptée par le PO le 2026-12-12 ; à appliquer dans Foyer par l'humain
 story: 3.2 (R1 du Brief, FR-020)
 date: 2026-12-12
 ---

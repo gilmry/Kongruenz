@@ -107,7 +107,7 @@ kit-origine: —
 | 0.1b Retrait des modules d'exemple (demande du PO) | fait, attend acceptation | CI | — | `story/0.1b-epuration` | 1 | — | — |
 | 0.2 Harnais de contrat (ADR-013) : schémas tirés d'openapi.yaml, 56 exemples, crate `kongruenz-contrat` | fait, attend acceptation | CI | — | `story/0.2-contrat` | 1 | — | — |
 | 0.3 Binaire de la tranche et squelette `modules/associe` | fait, attend acceptation | CI | — | `story/0.3-associe` | 1 | — | — |
-| 3.2 Proposition côté cockpit (R1) | fait, attend la décision du PO de la porter dans Foyer | CI | — | `story/3.2-proposition-cockpit` | 1 | — | — |
+| 3.2 Proposition côté cockpit (R1) | acceptée par le PO (2026-12-12) ; application dans Foyer par l'humain | CI | — | `story/3.2-proposition-cockpit` | 1 | — | — |
 | T.1 Documentation vivante | gate posé, scénarios à lier (`@test:a-lier`) après les épopées 1 et 2 | — | — | `story/T1-doc-vivante` | 1 | — | — |
 | 4.x Terrain fractal (ADR-018) | en cours (sous-agent, copie `kongruenz-terrain`) | — | — | `story/4-terrain` | — | — | — |
 
@@ -208,6 +208,7 @@ kit-origine: —
 |---|---|---|---|---|
 | A5 · sens d'ADCON et d'OPCON | ADCON = *administrative control* (contrôle administratif), OPCON = *operative control* (contrôle opératif) ; les rattachements par type du PRD en découlent et restent relus par le PO à la story 2.2 | PO | 2026-12-12 | — |
 | A6 · DoD 7 et mémoire | « débrouille-toi avec les 7 Go, on ne fera pas de test de montée en charge » : la reconstruction depuis Git et la restauration se prouvent sur le poste de 7 Go ; pas de test de charge | PO | 2026-12-12 | — |
+| R1 · proposition côté cockpit (story 3.2) | « proposition acceptée » : la colonne « Chaîne » du portefeuille, en lecture seule, est retenue ; son application dans Foyer reste un geste humain (les agents n'écrivent pas dans Foyer) | PO | 2026-12-12 | — |
 
 ## Journal (chronologie courte)
 
@@ -229,6 +230,7 @@ kit-origine: —
 - 2026-12-12 — Story 0.3 close : `associe-domain` et `associe-application` (squelettes purs), binaire de tranche qui annonce noyau, bus, associe ; règle V5 du gate verify (le binaire ne lie que noyau, bus, contrat, associe-*), prouvée rouge par le harnais ; mutant M-ADR-003-1 tué. L'hypothèse « fonctionnalité Cargo `tranche` ou binaire dédié » (architecture § 4) est sans objet depuis 0.1b : ni l'un ni l'autre, la borne est V5.
 - 2026-12-12 — Story 3.2 : `docs/propositions/cockpit-lecture-faits.md` (colonne « Chaîne » au portefeuille, lecture seule, valeurs de forme fermée, aucun droit d'écriture) adressée au PO, rien écrit dans Foyer ; règle V6 du gate verify (aucun lien versionné ne sort du dépôt), prouvée rouge par le harnais. Limite : un agent qui écrirait directement dans un dépôt voisin n'est pas vu par un gate de Kongruenz ; il est tenu par les consignes des sous-agents.
 - 2026-12-12 — T.1 ouverte : `docs/vivante/flux-critiques.feature` (les cinq flux du PRD § 9) et gate `doc-vivante` (lien, cible, secret), ses quatre classes prouvées par le harnais ; il reste hors `ci.sh` jusqu'à ce que les tests des épopées 1 et 2 soient liés.
+- 2026-12-12 — PO : proposition cockpit acceptée (R1). Rien n'est écrit dans Foyer par un agent.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
