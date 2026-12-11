@@ -10,12 +10,12 @@ archetype: stateful api-first (couche 4 Frontend hors scope)
 livrables_lies:
   - docs/conception/03b-plan-vulnerabilites.md
   - docs/contrat/openapi.yaml
-  - docs/adr/ADR-011 à ADR-016 (statut Proposé)
+  - docs/adr/ADR-011 à ADR-016 (acceptés par le PO le 2026-12-11)
 signature_humaine:
-  nom: —
+  nom: Gilles
   role: PO
-  date: —
-statut: NON VALIDÉ, arbitrages tranchés le 2026-12-11 (ADR-011, 014, 015, 016), signature du document en attente ; ADR-012 et 013 proposés
+  date: 2026-12-11
+statut: VALIDÉ par le PO le 2026-12-11 (« oui »)
 ---
 
 # Architecture technique : Kongruenz, première tranche verticale
@@ -219,8 +219,8 @@ Frontières de confiance : poste ↔ cluster ; OS ↔ OpenBao ; OS ↔ base ; ad
 | ADR | Objet | Statut | Irréversible ? |
 |---|---|---|---|
 | ADR-011 | Audit chaîné signé au noyau ; associé en event sourcing | **Accepté par le PO le 2026-12-11** | **oui** (persistance) : arbitrage du PO |
-| ADR-012 | Seul l'identifiant de jeton voyage ; habilitations ; plafond le plus strict | Proposé | non |
-| ADR-013 | Matérialisation du contrat API | Proposé | non |
+| ADR-012 | Seul l'identifiant de jeton voyage ; habilitations ; plafond le plus strict | **Accepté par le PO le 2026-12-11** | non |
+| ADR-013 | Matérialisation du contrat API | **Accepté par le PO le 2026-12-11** | non |
 | ADR-014 | Terrain : k3d, Kustomize par famille, socle Helm, Flux depuis un registre OCI local | **Accepté par le PO le 2026-12-11** | **oui** (source de vérité du déploiement) : arbitrage du PO |
 | ADR-015 | Mapping branche → environnement pour la tranche | **Accepté par le PO le 2026-12-11** | **oui** : arbitrage du PO |
 | ADR-016 | Dépendances nouvelles, une par lot | **Accepté par le PO le 2026-12-11** | demande expresse de la lettre : arbitrage du PO |

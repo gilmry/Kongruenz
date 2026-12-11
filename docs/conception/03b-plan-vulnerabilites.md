@@ -5,10 +5,10 @@ persona: 03-architecte
 version: 0.1
 date: 2026-12-10
 signature_humaine:
-  nom: —
+  nom: Gilles
   role: PO
-  date: —
-statut: NON VALIDÉ, en attente de relecture du PO
+  date: 2026-12-11
+statut: VALIDÉ par le PO le 2026-12-11 (« oui »)
 ---
 
 # Plan de gestion des vulnérabilités : Kongruenz, première tranche

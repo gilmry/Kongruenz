@@ -70,8 +70,8 @@ kit-origine: —
 
 ## Position courante
 
-- **Phase / étape** : Phase A · conception BMAD · étape 3 (architecte → architecture, contrat, ADR 011-016, plan de vulnérabilités) · rédigé, arbitrages tranchés, signature du PO en attente
-- **Prochaine action attendue** : le PO signe l'architecture et le plan de vulnérabilités, adopte ou amende ADR-012 et 013 ; ensuite Scrum Master → épopées et stories
+- **Phase / étape** : Phase A · conception BMAD · étape 4 (Scrum Master → épopées et stories) · rédigé, en attente de validation du PO
+- **Prochaine action attendue** : le PO relit et signe `docs/conception/04-epics-stories.md` ; ensuite validateur → PASS, puis pilotage (A bis)
 - **Rôle à jouer** : `pilote/roles/conception-bmad.md`
 
 ## Gates (dernier statut)
@@ -199,6 +199,7 @@ kit-origine: —
 - 2026-12-10 — PO : brief validé ; R1 « cockpit est un produit foyer » → contrat de vue côté Kongruenz, proposition à l'humain côté cockpit (lecture à confirmer). PM : PRD v0.1.
 - 2026-12-10 — PO : PRD validé. Architecte : architecture v0.1, `docs/contrat/openapi.yaml`, ADR-011 à 016 proposés, plan de vulnérabilités.
 - 2026-12-11 — PO : ADR-011 event sourcing, ADR-014 OCI local, ADR-015 main + stories, ADR-016 accepté avec actix-web au lieu d'axum.
+- 2026-12-11 — PO : architecture et plan de vulnérabilités signés, ADR-012 et 013 acceptés. Scrum Master : 27 stories, ≈ 26 j, ≈ 115 cycles.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
