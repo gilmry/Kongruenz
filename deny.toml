@@ -15,7 +15,6 @@ yanked = "deny"
 # Arbitrage en attente au registre (PROJET.md). Elles ressortiront si l'ignorance est retirée.
 ignore = [
     { id = "RUSTSEC-2026-0543", reason = "chrono non maintenu : remplacement (jiff ou time) = nouvelle dépendance, arbitrage du PO" },
-    { id = "RUSTSEC-2024-0449", reason = "unsafe-libyaml via serde_yaml, utilisé par banko-compliance hors tranche" },
 ]
 
 [licenses]

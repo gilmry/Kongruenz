@@ -1,4 +1,3 @@
 # Écarts hérités à la pureté des domaines (cliquet du gate verify, V2).
 # « crate dépendance  # raison ». Une ligne ne s'ajoute que par arbitrage ; elle se retire dès que
 # l'écart disparaît (le gate rougit sinon).
-koprogo-domain rust_decimal  # montants de copropriété, hérité avant la tranche ; hors tranche

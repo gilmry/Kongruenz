@@ -35,49 +35,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 
 [[package]]
-name = "banko-application"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "banko-domain",
- "kongruenz-kernel",
- "serde",
-]
-
-[[package]]
-name = "banko-compliance"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "chrono",
- "kongruenz-kernel",
- "rust_decimal",
- "serde",
- "serde_json",
- "serde_yaml",
- "thiserror",
-]
-
-[[package]]
-name = "banko-domain"
-version = "0.1.0"
-dependencies = [
- "kongruenz-kernel",
- "serde",
- "thiserror",
-]
-
-[[package]]
-name = "banko-infrastructure"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "banko-application",
- "banko-domain",
- "kongruenz-kernel",
-]
-
-[[package]]
 name = "block-buffer"
 version = "0.10.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -156,41 +113,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "digital-flows-application"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "digital-flows-domain",
- "kongruenz-kernel",
- "serde",
-]
-
-[[package]]
-name = "digital-flows-domain"
-version = "0.1.0"
-dependencies = [
- "kongruenz-kernel",
- "serde",
- "thiserror",
-]
-
-[[package]]
-name = "digital-flows-infrastructure"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "digital-flows-application",
- "digital-flows-domain",
- "kongruenz-kernel",
-]
-
-[[package]]
-name = "equivalent"
-version = "1.0.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
-
-[[package]]
 name = "find-msvc-tools"
 version = "0.1.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -231,35 +153,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "gestudio-application"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "gestudio-domain",
- "kongruenz-kernel",
- "serde",
-]
-
-[[package]]
-name = "gestudio-domain"
-version = "0.1.0"
-dependencies = [
- "kongruenz-kernel",
- "serde",
- "thiserror",
-]
-
-[[package]]
-name = "gestudio-infrastructure"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "gestudio-application",
- "gestudio-domain",
- "kongruenz-kernel",
-]
-
-[[package]]
 name = "getrandom"
 version = "0.4.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -269,12 +162,6 @@ dependencies = [
  "libc",
  "r-efi",
 ]
-
-[[package]]
-name = "hashbrown"
-version = "0.17.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
 
 [[package]]
 name = "iana-time-zone"
@@ -298,16 +185,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f31827a206f56af32e590ba56d5d2d085f558508192593743f16b2306495269f"
 dependencies = [
  "cc",
-]
-
-[[package]]
-name = "indexmap"
-version = "2.14.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855"
-dependencies = [
- "equivalent",
- "hashbrown",
 ]
 
 [[package]]
@@ -359,23 +236,8 @@ dependencies = [
 name = "kongruenz-monolith"
 version = "0.1.0"
 dependencies = [
- "banko-application",
- "banko-domain",
- "banko-infrastructure",
- "digital-flows-application",
- "digital-flows-domain",
- "digital-flows-infrastructure",
- "gestudio-application",
- "gestudio-domain",
- "gestudio-infrastructure",
  "kongruenz-event-bus-inmemory",
  "kongruenz-kernel",
- "koprogo-application",
- "koprogo-domain",
- "koprogo-infrastructure",
- "taginy-application",
- "taginy-domain",
- "taginy-infrastructure",
  "tokio",
 ]
 
@@ -385,39 +247,6 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "kongruenz-kernel",
-]
-
-[[package]]
-name = "koprogo-application"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "kongruenz-kernel",
- "koprogo-domain",
- "serde",
- "thiserror",
- "uuid",
-]
-
-[[package]]
-name = "koprogo-domain"
-version = "0.1.0"
-dependencies = [
- "kongruenz-kernel",
- "rust_decimal",
- "serde",
- "thiserror",
-]
-
-[[package]]
-name = "koprogo-infrastructure"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "kongruenz-kernel",
- "koprogo-application",
- "koprogo-domain",
- "tokio",
 ]
 
 [[package]]
@@ -496,12 +325,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
-name = "ryu"
-version = "1.0.23"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
-
-[[package]]
 name = "serde"
 version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -542,19 +365,6 @@ dependencies = [
  "serde",
  "serde_core",
  "zmij",
-]
-
-[[package]]
-name = "serde_yaml"
-version = "0.9.34+deprecated"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6a8b1a1a2ebf674015cc02edccce75287f1a0130d394307b36743c2f5d504b47"
-dependencies = [
- "indexmap",
- "itoa",
- "ryu",
- "serde",
- "unsafe-libyaml",
 ]
 
 [[package]]
@@ -600,35 +410,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "unicode-ident",
-]
-
-[[package]]
-name = "taginy-application"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "kongruenz-kernel",
- "serde",
- "taginy-domain",
-]
-
-[[package]]
-name = "taginy-domain"
-version = "0.1.0"
-dependencies = [
- "kongruenz-kernel",
- "serde",
- "thiserror",
-]
-
-[[package]]
-name = "taginy-infrastructure"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "kongruenz-kernel",
- "taginy-application",
- "taginy-domain",
 ]
 
 [[package]]
@@ -683,12 +464,6 @@ name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
-
-[[package]]
-name = "unsafe-libyaml"
-version = "0.2.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "673aac59facbab8a9007c7f6108d11f63b603f7cabff99fabf650fea5c32b861"
 
 [[package]]
 name = "uuid"

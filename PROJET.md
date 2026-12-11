@@ -72,7 +72,7 @@ kit-origine: —
 
 - **Phase / étape** : C · vague V0 · story 0.1 close (branche `story/0.1-harnais`), story 0.2 suivante
 - **Mandat** : `/goal` du PO (2026-12-11) « terminer le projet, options par défaut les plus proches de la vision ». Plan et barreau Scrum **retenus par défaut**, non signés : `signature_humaine` du plan reste vide, ADR-017 reste proposé.
-- **Branches** : une par story, empilées (0.1 → 0.2 → …), **rien sur `main`, rien de poussé** ; la fusion attend l'acceptation humaine (🔴 A2).
+- **Branches** : une par story, empilées (0.1 → 0.1b → 0.2 → …), **rien sur `main`, rien de poussé** ; la fusion attend l'acceptation humaine (🔴 A2).
 - **Prochaine action attendue** : story 0.2 (harnais de contrat), puis 0.3, puis la sonde réseau k3d avancée (4.1)
 - **Rôle à jouer** : `pilote/roles/extracteur-couche.md` (cycle-dev), gate-runner à chaque story
 
@@ -103,6 +103,7 @@ kit-origine: —
 | Périmètre / story | État | Couches vertes | Bascule | Commit / ADR | Tours | Tokens | Wall-clock |
 |---|---|---|---|---|---|---|---|
 | 0.1 Harnais de gates et `AGENTS.md` | fait, attend acceptation | CI | — | `956f056` (`story/0.1-harnais`) | 1 | — | — |
+| 0.1b Retrait des modules d'exemple (demande du PO) | fait, attend acceptation | CI | — | `story/0.1b-epuration` | 1 | — | — |
 
 <!-- Télémétrie : relevée à la clôture de chaque story. Sans elle, le CSI n'a rien à recaler et les
      priors [caler] de l'abaque ne se resserrent jamais (gilmry/foyer#10). -->
@@ -190,14 +191,14 @@ kit-origine: —
   - **Options** : A signer tels quels · B amender (le travail déjà fait reste sur ses branches).
 - **A2 · Fusion sur `main`** : les branches `story/*` empilées attendent l'acceptation humaine ; rien n'est poussé.
   - **Options** : A accepter story par story (revue de chaque branche) · B accepter la chaîne en bloc sur la preuve `harness/ci.sh` verte.
-- **A3 · `banko-compliance` hors des gates** (`harness/hors-tranche.txt`) : test `evaluates_solvency_between_alert_and_block` rouge hérité, 10 avertissements clippy, formatage. Moteur de règles hors tranche ; corriger toucherait une règle métier sans source.
-  - **Options** : A le laisser hors tranche jusqu'à son épopée · B ouvrir une story de réparation avec la règle de solvabilité écrite par le PO.
-- **A4 · Alertes « non maintenu »** ignorées dans `deny.toml` avec raison : RUSTSEC-2026-0543 (chrono), RUSTSEC-2024-0449 (unsafe-libyaml via serde_yaml, banko-compliance). Les remplacer = nouvelle dépendance (jiff ou time).
+- **A4 · Alerte « non maintenu »** ignorée dans `deny.toml` avec raison : RUSTSEC-2026-0543 (chrono, utilisé par le noyau). Le remplacer = nouvelle dépendance (jiff ou time). (unsafe-libyaml est parti avec les modules d'exemple.)
   - **Options** : A garder chrono jusqu'à une alerte de vulnérabilité réelle · B ouvrir un lot de migration vers `jiff` (ADR-016 amendé).
 - **A5 · T.3 recherche de domaine** (ADCON/OPCON, glossaire) : la lettre veut un agent sans droit d'action ; les sous-agents sont exclus (coût).
   - **Options** : A le PO mène la recherche ou autorise un sous-agent en lecture seule · B la story 2.2 avance avec ADCON gardé comme hypothèse marquée « à confirmer ».
 - **A6 · DoD 7** (reconstruction depuis Git sur 32 et 16 Go, restauration de base comprise) : non prouvable sur le poste de sonde (7 Go visibles).
   - **Options** : A le PO rejoue `harness/ci.sh` et la reconstruction sur les deux machines · B le critère reste « à confirmer » à la clôture.
+- **A7 · ADR-003 et ADR-008** nomment des modules retirés le 2026-12-12 (`docs/conception/inventaire-modules-retires.md`) ; un agent n'adopte pas d'amendement.
+  - **Options** : A marquer ADR-003 et ADR-008 « remplacés en partie » (par ADR-011 et l'inventaire) · B les laisser tels quels comme histoire du squelette.
 
 ### ✅ Tranchés
 
@@ -218,6 +219,7 @@ kit-origine: —
 - 2026-12-11 — PO : v0.2 signées, sortie de BMAD. Pilotage : plan en 7 vagues, 28 passes, barreau Scrum proposé (ADR-017).
 - 2026-12-11 — PO : `/goal` « terminer le projet, options par défaut les plus proches de la vision ». Plan et barreau retenus par défaut, non signés (A1).
 - 2026-12-12 — B0 : aucun kit copié, harnais taillé sur kit-actix @ `2644700`. Story 0.1 : référence trouvée rouge (uuid exige rustc 1.89 sous le résolveur 2 ; `deny.toml` illisible ; `uuid` manquant au bus ; clippy ; test banko-compliance) ; réparée sauf banko-compliance (A3). Six gates verts, ci-complet vert. PO : ménage disque WSL (`/` 145 → 106 Go).
+- 2026-12-12 — PO : retirer les modules d'exemple, garder les OS et les bus (Graça). Cinq modules retirés, idées utiles inventoriées (`docs/conception/inventaire-modules-retires.md`) ; A3 levé, A4 réduit à chrono, A7 ouvert. CI verte sur tout le workspace, sans exclusion.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 

@@ -2,7 +2,7 @@
 //!
 //! Identifié comme pattern transverse à plusieurs modules dans l'audit de
 //! KoproGo (`application/dto/filters.rs`). Ajouté au kernel pour éviter la
-//! duplication entre `koprogo-application`, `banko-application`, etc.
+//! duplication entre les couches application des OS.
 
 use serde::{Deserialize, Serialize};
 

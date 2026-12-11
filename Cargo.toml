@@ -6,27 +6,7 @@ members = [
     "crates/kongruenz-event-bus-inmemory",
     "crates/kongruenz-test-support",
 
-    # Modules métier — chaque bounded context
-    "modules/koprogo/koprogo-domain",
-    "modules/koprogo/koprogo-application",
-    "modules/koprogo/koprogo-infrastructure",
-
-    "modules/banko/banko-domain",
-    "modules/banko/banko-application",
-    "modules/banko/banko-compliance",
-    "modules/banko/banko-infrastructure",
-
-    "modules/gestudio/gestudio-domain",
-    "modules/gestudio/gestudio-application",
-    "modules/gestudio/gestudio-infrastructure",
-
-    "modules/taginy/taginy-domain",
-    "modules/taginy/taginy-application",
-    "modules/taginy/taginy-infrastructure",
-
-    "modules/digital-flows/digital-flows-domain",
-    "modules/digital-flows/digital-flows-application",
-    "modules/digital-flows/digital-flows-infrastructure",
+    # OS d'associé : story 0.3 (modules/associe)
 
     # Assemblages déployables
     "apps/kongruenz-monolith",
@@ -64,7 +44,6 @@ sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio",
 
 # Test
 proptest = "1"
-serde_yaml = "0.9"
 
 [profile.release]
 opt-level = 3

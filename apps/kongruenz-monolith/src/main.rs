@@ -1,11 +1,11 @@
 //! # kongruenz-monolith
 //!
-//! Assemblage **monolithe** de l'écosystème Kongruenz : tous les modules
+//! Assemblage **monolithe** de l'écosystème Kongruenz : le noyau, ses bus et les OS
 //! tournent dans un seul processus, partagent un `InMemoryEventBus`.
 //!
 //! Pour passer en microservices, on remplace `InMemoryEventBus` par
 //! `MessageBrokerEventBus` et on déploie chaque module dans son propre
-//! binaire (voir `apps/koprogo-microservice/` à venir).
+//! binaire.
 
 use kongruenz_event_bus_inmemory::InMemoryEventBus;
 use kongruenz_kernel::event_bus::EventBus;
@@ -14,7 +14,7 @@ use std::sync::Arc;
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("Kongruenz — assemblage monolithe (squelette)");
-    println!("Modules : koprogo, banko, gestudio, taginy, digital-flows");
+    println!("Bus : commandes, requêtes, événements (Explicit Architecture, Graça)");
 
     // L'EventBus partagé : un seul InMemoryEventBus pour tout l'écosystème.
     let event_bus: Arc<dyn EventBus> = Arc::new(InMemoryEventBus::new());
