@@ -11,9 +11,9 @@
 - **Archétype** : stateful api-first (défaut annoncé : audit chaîné persisté, contrats = schémas de messages, pas de front propre, cockpit existant en lecture seule)
 - **Niveau CyFun® visé** : Essential (défaut : la tranche consigne des décisions d'associés, même fictives)
 - **Substrat d'exécution** : runtime local (cargo, docker, k3d, kubectl, helm, flux présents, sonde du 2026-12-10). Mémoire visible du poste de sonde : 7 Go, inférieure à la machine de 16 Go visée — à confirmer sur les deux machines d'associé
-- **Kit d'origine** : à écrire en phase B (seed : squelette Kongruenz `43db7e7` ; référence de harnais : kit-actix)
+- **Kit d'origine** : aucun kit copié ; squelette Kongruenz `43db7e7` gardé, harnais taillé sur les noms de gates de kit-actix @ `2644700` (B0, défaut retenu le 2026-12-12 sous le mandat du 2026-12-11)
 - **Démarré le** : 2026-12-10
-- **Dernière mise à jour** : 2026-12-10 (par : pilote Foyer, agent)
+- **Dernière mise à jour** : 2026-12-12 (par : pilote Foyer, agent)
 
 ## En-tête machine
 
@@ -38,8 +38,8 @@
 
 ```foyer-etat
 portes: nouveau
-phase: A
-gates-rouges: —
+phase: C
+gates-rouges: aucun
 rouge-depuis: —
 version: —
 version-precedente: —
@@ -70,19 +70,24 @@ kit-origine: —
 
 ## Position courante
 
-- **Phase / étape** : Phase A bis · pilotage · plan et barreau proposés
-- **Prochaine action attendue** : le PO signe le plan (docs/pilotage/plan.md) et accepte ou non le barreau Scrum (ADR-017) ; ensuite B0 (résolution du kit) puis V0
-- **Rôle à jouer** : `pilote/roles/pilotage.md`
+- **Phase / étape** : C · vague V0 · story 0.1 close (branche `story/0.1-harnais`), story 0.2 suivante
+- **Mandat** : `/goal` du PO (2026-12-11) « terminer le projet, options par défaut les plus proches de la vision ». Plan et barreau Scrum **retenus par défaut**, non signés : `signature_humaine` du plan reste vide, ADR-017 reste proposé.
+- **Branches** : une par story, empilées (0.1 → 0.2 → …), **rien sur `main`, rien de poussé** ; la fusion attend l'acceptation humaine (🔴 A2).
+- **Prochaine action attendue** : story 0.2 (harnais de contrat), puis 0.3, puis la sonde réseau k3d avancée (4.1)
+- **Rôle à jouer** : `pilote/roles/extracteur-couche.md` (cycle-dev), gate-runner à chaque story
 
 ## Gates (dernier statut)
 
 | Gate | Statut | Quand | Commande |
 |---|---|---|---|
-| plancher (secrets · SBOM · conteneur · migrations si stateful) | 🟢/🔴/⚪ | | cf. `pilote/gates/README.md` |
-| caractérisation (rétrofit) | 🟢/🔴/⚪ | | |
-| verify structurel | 🟢/🔴/⚪ | | |
-| contrat (anti-drift) | 🟢/🔴/⚪ | | |
-| tests 4 couches | 🟢/🔴/⚪ | | |
+| plancher (secrets · deny · SBOM) | 🟢 | 2026-12-12 `956f056` | `bash harness/run-plancher.sh` |
+| verify structurel | 🟢 | 2026-12-12 `956f056` | `bash harness/verify.sh` |
+| lint (clippy -D warnings) | 🟢 | 2026-12-12 `956f056` | `bash harness/run-lint.sh` |
+| tests (unit) | 🟢 | 2026-12-12 `956f056` | `bash harness/run-tests.sh` |
+| mutants (2 déclarés, 2 tués) | 🟢 | 2026-12-12 `956f056` | `bash harness/run-mutants.sh` |
+| harnais (les gates savent rougir, 15 cas) | 🟢 | 2026-12-12 `956f056` | `bash harness/autotest.sh` |
+| ci-complet (Foyer) | 🟢 | 2026-12-12 | `bash <foyer>/pilote/gates/ci-complet.sh .` |
+| contrat (anti-drift) | ⚪ | | story 0.2 |
 | E2E (correctness) | 🟢/🔴/⚪ | | |
 | deploiement (répétition locale, si hébergement infogéré) | 🟢/🔴/⚪ | | |
 | régression visuelle (si D2) | 🟢/🔴/⚪ | | |
@@ -97,7 +102,7 @@ kit-origine: —
 
 | Périmètre / story | État | Couches vertes | Bascule | Commit / ADR | Tours | Tokens | Wall-clock |
 |---|---|---|---|---|---|---|---|
-| <ex. periods> | migré | D/A/Ad/C/F1/F2 | n°2 ✅ | `retrofit(periods): …` | <n> | <k> | <h> |
+| 0.1 Harnais de gates et `AGENTS.md` | fait, attend acceptation | CI | — | `956f056` (`story/0.1-harnais`) | 1 | — | — |
 
 <!-- Télémétrie : relevée à la clôture de chaque story. Sans elle, le CSI n'a rien à recaler et les
      priors [caler] de l'abaque ne se resserrent jamais (gilmry/foyer#10). -->
@@ -181,10 +186,18 @@ kit-origine: —
 ### 🔴 En attente (l'humain doit trancher une MODALITÉ)
 
 <!-- Une entrée par point irréversible atteint. L'agent NE tranche PAS. -->
-- **Point** : <ex. bascule n°2 — frontend D2 périmètre `medecins`>
-  - **Preuve jointe** : <E2E vert + régression visuelle verte 3 rôles + …>
-  - **Question de modalité** : <ex. lance-t-on l'écran îlots maintenant ? quels parcours critiques ? rollback ?>
-  - **Options présentées** : <A / B / C>
+- **A1 · Plan et barreau** : `docs/pilotage/plan.md` et ADR-017 (Scrum) appliqués par défaut sous le mandat du 2026-12-11, sans signature.
+  - **Options** : A signer tels quels · B amender (le travail déjà fait reste sur ses branches).
+- **A2 · Fusion sur `main`** : les branches `story/*` empilées attendent l'acceptation humaine ; rien n'est poussé.
+  - **Options** : A accepter story par story (revue de chaque branche) · B accepter la chaîne en bloc sur la preuve `harness/ci.sh` verte.
+- **A3 · `banko-compliance` hors des gates** (`harness/hors-tranche.txt`) : test `evaluates_solvency_between_alert_and_block` rouge hérité, 10 avertissements clippy, formatage. Moteur de règles hors tranche ; corriger toucherait une règle métier sans source.
+  - **Options** : A le laisser hors tranche jusqu'à son épopée · B ouvrir une story de réparation avec la règle de solvabilité écrite par le PO.
+- **A4 · Alertes « non maintenu »** ignorées dans `deny.toml` avec raison : RUSTSEC-2026-0543 (chrono), RUSTSEC-2024-0449 (unsafe-libyaml via serde_yaml, banko-compliance). Les remplacer = nouvelle dépendance (jiff ou time).
+  - **Options** : A garder chrono jusqu'à une alerte de vulnérabilité réelle · B ouvrir un lot de migration vers `jiff` (ADR-016 amendé).
+- **A5 · T.3 recherche de domaine** (ADCON/OPCON, glossaire) : la lettre veut un agent sans droit d'action ; les sous-agents sont exclus (coût).
+  - **Options** : A le PO mène la recherche ou autorise un sous-agent en lecture seule · B la story 2.2 avance avec ADCON gardé comme hypothèse marquée « à confirmer ».
+- **A6 · DoD 7** (reconstruction depuis Git sur 32 et 16 Go, restauration de base comprise) : non prouvable sur le poste de sonde (7 Go visibles).
+  - **Options** : A le PO rejoue `harness/ci.sh` et la reconstruction sur les deux machines · B le critère reste « à confirmer » à la clôture.
 
 ### ✅ Tranchés
 
@@ -203,6 +216,8 @@ kit-origine: —
 - 2026-12-11 — PO : stories signées. Validateur : CONCERNS, 97/100 ; I-1 bloquante (DoD 2, refus d'un événement non signé à la réception).
 - 2026-12-11 — PO : port de révocation (I-2), rebouclage autorisé. PRD, architecture, contrat, stories en v0.2 (story 1.10, 28 stories, ≈ 27 j). Validateur : PASS 100/100.
 - 2026-12-11 — PO : v0.2 signées, sortie de BMAD. Pilotage : plan en 7 vagues, 28 passes, barreau Scrum proposé (ADR-017).
+- 2026-12-11 — PO : `/goal` « terminer le projet, options par défaut les plus proches de la vision ». Plan et barreau retenus par défaut, non signés (A1).
+- 2026-12-12 — B0 : aucun kit copié, harnais taillé sur kit-actix @ `2644700`. Story 0.1 : référence trouvée rouge (uuid exige rustc 1.89 sous le résolveur 2 ; `deny.toml` illisible ; `uuid` manquant au bus ; clippy ; test banko-compliance) ; réparée sauf banko-compliance (A3). Six gates verts, ci-complet vert. PO : ménage disque WSL (`/` 145 → 106 Go).
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
