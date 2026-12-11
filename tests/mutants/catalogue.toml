@@ -57,3 +57,28 @@ fichier = "crates/kongruenz-kernel/src/enveloppe.rs"
 avant = "            trace_id: self.trace_id.ok_or(E::TraceIdManquante)?,\n"
 apres = "            trace_id: self.trace_id.ok_or(E::JetonIdManquant)?,\n"
 tests = ["kongruenz-kernel::enveloppe::tests"]
+
+# Story 1.2 — vocabulaires et charges fermées (FR-005).
+[[mutant]]
+id = "M-FR-005-1"
+protege = "FR-005"
+fichier = "crates/kongruenz-kernel/src/vocabulaire.rs"
+avant = "        if self.vocabulaire(t)? == declare {\n"
+apres = "        if self.vocabulaire(t).is_ok() {\n"
+tests = ["kongruenz-kernel::vocabulaire::tests"]
+
+[[mutant]]
+id = "M-FR-005-2"
+protege = "FR-005"
+fichier = "crates/kongruenz-contrat/src/vocabulaires.rs"
+avant = "            Self::ConflitSignale => Vocabulaire::OpconEvenement,\n"
+apres = "            Self::ConflitSignale => Vocabulaire::AdconEvenement,\n"
+tests = ["kongruenz-contrat::vocabulaires"]
+
+[[mutant]]
+id = "M-FR-005-3"
+protege = "FR-005"
+fichier = "crates/kongruenz-kernel/src/vocabulaire.rs"
+avant = "        if charge.convient_a(enveloppe.type_message()) {\n"
+apres = "        if true {\n"
+tests = ["kongruenz-contrat::vocabulaires"]

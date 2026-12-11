@@ -10,6 +10,8 @@
 
 use std::num::NonZeroU64;
 
+pub mod vocabulaires;
+
 use serde::{Deserialize, Deserializer, Serialize};
 
 /// Un champ facultatif présent doit porter une valeur : `null` est refusé,

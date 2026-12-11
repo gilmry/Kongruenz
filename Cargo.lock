@@ -419,8 +419,11 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "jsonschema",
+ "kongruenz-kernel",
  "serde",
  "serde_json",
+ "thiserror",
+ "uuid",
 ]
 
 [[package]]

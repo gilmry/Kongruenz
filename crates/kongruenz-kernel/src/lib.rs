@@ -21,6 +21,7 @@
 //! - [`enveloppe`] — enveloppe complétée d'un message (FR-001) : acteur, rôle, jeton (`jti` seul), trace, cause.
 //! - [`event_bus`] — `DomainEvent`, `EventEnvelope`, `EventBus`, `EventSubscriber`.
 //! - [`event_store`] — Event Sourcing (opt-in) : `EventStore`, `StreamId`, `Version`, chaînage cryptographique `Hash32`, port `EventSigner`.
+//! - [`vocabulaire`] — table type → vocabulaire (ADCON/OPCON), trait `Charge` des charges fermées (FR-005).
 //! - [`repository`] — trait `Repository<A, Id>` générique.
 //!
 //! ## Règle d'or
@@ -44,6 +45,7 @@ pub mod query_bus;
 pub mod repository;
 pub mod result;
 pub mod time;
+pub mod vocabulaire;
 
 /// Re-exports pratiques.
 pub mod prelude {
