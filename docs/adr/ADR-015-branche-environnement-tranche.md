@@ -2,7 +2,7 @@
 
 ## Statut
 
-Proposé (architecte, 2026-12-10). Non adopté : l'adoption revient à l'humain.
+Accepté par le PO (Gilles) le 2026-12-11, sur proposition de l'architecte du 2026-12-10. Réponse du PO : main + branches de story (option recommandée).
 
 ## Date
 

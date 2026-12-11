@@ -15,7 +15,7 @@ signature_humaine:
   nom: —
   role: PO
   date: —
-statut: NON VALIDÉ, en attente de relecture du PO (quatre arbitrages ouverts, § ADR)
+statut: NON VALIDÉ, arbitrages tranchés le 2026-12-11 (ADR-011, 014, 015, 016), signature du document en attente ; ADR-012 et 013 proposés
 ---
 
 # Architecture technique : Kongruenz, première tranche verticale
@@ -85,7 +85,7 @@ Retards : un fait de version `n+2` pour un agrégat dont la projection est à `n
 
 - **PostgreSQL via `sqlx`** (déjà dans le workspace), requêtes SQL écrites à la main, migrations réversibles.
 - **Audit** : table `audit_entrees` (§ 10 du PRD), `UNIQUE(flux_type, flux_id, version)` pour la concurrence optimiste, `UNIQUE(message_id)`. Le rôle applicatif n'a que `INSERT` et `SELECT` (révocation de `UPDATE`, `DELETE`, `TRUNCATE` dans la migration). Le test de falsification (DoD 1) se fait avec un rôle d'administration de test, séparé.
-- **Adaptateur HTTP** : `axum` dans `associe-infrastructure` (ou un crate d'adaptateur, à trancher en story), monté par `apps/kongruenz-monolith`. Pour la tranche, le monolithe ne monte **que** le noyau et `associe` ; les modules existants restent dans le workspace mais hors binaire de la tranche (une fonctionnalité Cargo `tranche` le borne). `[hypothèse à valider : ou un binaire dédié]`
+- **Adaptateur HTTP** : `actix-web` dans `associe-infrastructure` (ou un crate d'adaptateur, à trancher en story), monté par `apps/kongruenz-monolith`. Pour la tranche, le monolithe ne monte **que** le noyau et `associe` ; les modules existants restent dans le workspace mais hors binaire de la tranche (une fonctionnalité Cargo `tranche` le borne). `[hypothèse à valider : ou un binaire dédié]`
 - **Signature OpenBao** : moteur `transit`, clé `ed25519` ; l'application appelle `sign` et `verify`, n'exporte jamais la clé (clé créée non exportable). L'authentification à OpenBao passe par le compte de service Kubernetes. `[à confirmer : type de clé ed25519 et méthode d'authentification kubernetes dans la documentation d'OpenBao]`
 - **Jetons** : vérification RS256 contre les clés publiques du royaume (JWKS mis en cache, rafraîchi sur `kid` inconnu), contrôle de `iss`, `aud`, `exp`, `nbf`, portée, niveau. Le niveau est lu dans `acr` et la nature d'acteur dans un attribut de client. `[hypothèse à valider : noms de claims, à fixer dans la configuration du royaume]`
 
@@ -218,12 +218,12 @@ Frontières de confiance : poste ↔ cluster ; OS ↔ OpenBao ; OS ↔ base ; ad
 
 | ADR | Objet | Statut | Irréversible ? |
 |---|---|---|---|
-| ADR-011 | Audit chaîné signé au noyau ; associé en event sourcing | Proposé | **oui** (persistance) : arbitrage du PO |
+| ADR-011 | Audit chaîné signé au noyau ; associé en event sourcing | **Accepté par le PO le 2026-12-11** | **oui** (persistance) : arbitrage du PO |
 | ADR-012 | Seul l'identifiant de jeton voyage ; habilitations ; plafond le plus strict | Proposé | non |
 | ADR-013 | Matérialisation du contrat API | Proposé | non |
-| ADR-014 | Terrain : k3d, Kustomize par famille, socle Helm, Flux depuis un registre OCI local | Proposé | **oui** (source de vérité du déploiement) : arbitrage du PO |
-| ADR-015 | Mapping branche → environnement pour la tranche | Proposé | **oui** : arbitrage du PO |
-| ADR-016 | Dépendances nouvelles, une par lot | Proposé | demande expresse de la lettre : arbitrage du PO |
+| ADR-014 | Terrain : k3d, Kustomize par famille, socle Helm, Flux depuis un registre OCI local | **Accepté par le PO le 2026-12-11** | **oui** (source de vérité du déploiement) : arbitrage du PO |
+| ADR-015 | Mapping branche → environnement pour la tranche | **Accepté par le PO le 2026-12-11** | **oui** : arbitrage du PO |
+| ADR-016 | Dépendances nouvelles, une par lot | **Accepté par le PO le 2026-12-11** | demande expresse de la lettre : arbitrage du PO |
 
 **Propositions d'amendement, non adoptées** (R6 du Brief) :
 

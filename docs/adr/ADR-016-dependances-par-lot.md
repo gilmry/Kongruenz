@@ -2,7 +2,7 @@
 
 ## Statut
 
-Proposé (architecte, 2026-12-10). Non adopté : l'adoption revient à l'humain.
+Accepté par le PO (Gilles) le 2026-12-11, sur proposition de l'architecte du 2026-12-10. Réponse du PO : « actix pas axum » : les dépendances sont acceptées, `actix-web` remplace `axum` comme serveur HTTP.
 
 ## Date
 
@@ -18,7 +18,7 @@ Règle de la lettre : aucune dépendance sans qu'un lot l'exige, et arrêt pour 
 |---|---|---|---|
 | `ed25519-dalek` | production | lot 2 (signature, clé locale de dev, vérification) | pas de primitive de signature dans le workspace |
 | `jsonwebtoken` | production | lot 4 (vérifier la signature RS256 du jeton) | réécrire la vérification JWT serait plus risqué |
-| `axum` | production | OS déployé et vue (point d'entrée HTTP) | aucun serveur HTTP au workspace |
+| `actix-web` | production | OS déployé et vue (point d'entrée HTTP) | aucun serveur HTTP au workspace |
 | `reqwest` (rustls) | production | lots 2 et 4 (OpenBao transit, JWKS Keycloak) | aucun client HTTP au workspace |
 | `base64` | production | lot 2 (format des signatures d'OpenBao) | déjà tirée par `jsonwebtoken` |
 | `jsonschema` | développement seulement | lot 3 (tests des schémas fermés) | runtime : serde suffit (ADR-013) |

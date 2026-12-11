@@ -70,8 +70,8 @@ kit-origine: —
 
 ## Position courante
 
-- **Phase / étape** : Phase A · conception BMAD · étape 3 (architecte → architecture, contrat, ADR 011-016, plan de vulnérabilités) · rédigé, quatre arbitrages du PO ouverts
-- **Prochaine action attendue** : le PO tranche ADR-011 (persistance), ADR-014 (source Flux), ADR-015 (branches), ADR-016 (dépendances) et signe l'architecture ; ensuite Scrum Master → épopées et stories
+- **Phase / étape** : Phase A · conception BMAD · étape 3 (architecte → architecture, contrat, ADR 011-016, plan de vulnérabilités) · rédigé, arbitrages tranchés, signature du PO en attente
+- **Prochaine action attendue** : le PO signe l'architecture et le plan de vulnérabilités, adopte ou amende ADR-012 et 013 ; ensuite Scrum Master → épopées et stories
 - **Rôle à jouer** : `pilote/roles/conception-bmad.md`
 
 ## Gates (dernier statut)
@@ -198,6 +198,7 @@ kit-origine: —
 - 2026-12-10 — Analyste : product-brief v0.1 depuis la lettre et les deux RFC (révision 9) ; R1 ouvert (le cockpit ne lit pas de fait d'audit).
 - 2026-12-10 — PO : brief validé ; R1 « cockpit est un produit foyer » → contrat de vue côté Kongruenz, proposition à l'humain côté cockpit (lecture à confirmer). PM : PRD v0.1.
 - 2026-12-10 — PO : PRD validé. Architecte : architecture v0.1, `docs/contrat/openapi.yaml`, ADR-011 à 016 proposés, plan de vulnérabilités.
+- 2026-12-11 — PO : ADR-011 event sourcing, ADR-014 OCI local, ADR-015 main + stories, ADR-016 accepté avec actix-web au lieu d'axum.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
