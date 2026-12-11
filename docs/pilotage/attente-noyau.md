@@ -33,3 +33,47 @@ par un `match` exhaustif ; `kongruenz-contrat` dépend désormais du noyau (jama
 **Recommandation** : option 1. Hypothèses marquées dans le code : escalade rangée en ADCON
 (I-3) ; la charge d'un événement est celle de sa commande `[à confirmer en épopée 2]` ;
 `VersionInconnue` codée `type_inconnu` faute de code dédié au contrat `[à confirmer]`.
+
+## A-3 — Format d'octets de la chaîne d'audit (story 1.3) · à valider avant la première chaîne persistante
+
+**Contexte.** ADR-011 fixe la liste des champs couverts par `hash_entree` et la longueur
+préfixée, pas l'encodage exact de chaque champ. Ce format devient irréversible dès qu'une chaîne
+est écrite en base (story 1.7) : le changer ensuite, c'est changer d'étiquette, jamais
+réinterpréter. Format proposé (`event_store.rs`, `FORMAT_CHAINE = "kongruenz.audit.v1"`) :
+SHA-256 de l'étiquette puis des onze champs, chacun précédé de sa longueur en `u64` gros-boutiste ;
+identifiants en 16 octets bruts ; version en `u64` gros-boutiste ; date RFC 3339 UTC à six
+décimales (`2026-12-12T10:00:00.000000Z`, ce que garde `timestamptz`) ; type de message en
+`module.agregat.Nom/version` ; nature d'acteur en `personne|agent|service` ; cause absente =
+champ vide. `hash_charge` = SHA-256 de la sérialisation JSON du type fermé (relue depuis une
+valeur `jsonb`, elle redonne les mêmes octets : testé). La signature porte sur les 32 octets de
+`hash_entree`.
+
+- **Option 1** (faite, encore réversible : aucune chaîne persistée) : ce format, étiqueté v1.
+- **Option 2** : une forme canonique normalisée (JCS, RFC 8785) pour la charge et l'enveloppe —
+  indépendante de l'ordre des champs Rust, mais une dépendance ou un encodeur à écrire.
+
+**Recommandation** : option 1, validée par le PO ou l'architecte avant la story 1.7. Limite :
+la charge est hachée dans l'ordre de déclaration des champs du type ; réordonner un champ d'un
+type de charge change le hachage (à traiter par une nouvelle version de type, jamais en place).
+
+## A-4 — Champs de l'enveloppe non couverts par `hash_entree` (story 1.3) · question
+
+**Contexte.** ADR-011 couvre objet, version, date, type, acteur, nature, rôle et cause. Ne sont
+**pas** couverts : `message_id`, `jeton_id` (jti), `trace_id`, `vocabulaire`. Le vocabulaire se
+déduit du type (table de la story 1.2) ; mais une retouche du `jeton_id` d'une entrée (qui dit
+sous quelle délégation le fait a été émis, ADR-012) ne romprait pas la chaîne.
+
+- **Option 1** (faite, conforme à ADR-011) : liste d'ADR-011 telle quelle.
+- **Option 2** : amender ADR-011 pour couvrir aussi `message_id` et `jeton_id` (format v1 encore
+  libre, coût nul avant la story 1.7).
+
+**Recommandation** : option 2, à trancher par l'architecte avant la première chaîne persistante ;
+je ne l'ai pas faite seul, car elle contredit la lettre d'ADR-011.
+
+## Dépendance — `ed25519-dalek` 3 et non 2.2 (story 1.3) · information
+
+ADR-016 nomme `ed25519-dalek` sans version. La 2.2.0 tire `curve25519-dalek` 4.1.3, visé par
+RUSTSEC-2026-0620 (calcul faux sur le seul backend AVX-512, qui n'est pas actif sur stable) ;
+`cargo deny` refuse. La 3.0.0 (MSRV 1.85, BSD-3-Clause) tire `curve25519-dalek` 5.1.0, corrigé :
+`cargo deny` vert. Effet de bord : `sha2` 0.11 entre à côté du `sha2` 0.10 du workspace
+(doublon signalé en avertissement). Aligner le workspace sur `sha2` 0.11 est un changement à part.

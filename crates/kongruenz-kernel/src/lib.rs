@@ -16,6 +16,7 @@
 //! - [`page`] — pagination transverse (`Page<T>`, `PageRequest`).
 //! - [`i18n`] — `Language` + `TranslationKey` (transverse multilingue).
 //! - [`result`] — types d'erreur du kernel.
+//! - [`audit`] — audit chaîné signé (ADR-011) : `EntreeAudit`, port `Signataire`, `Trousseau`.
 //! - [`command_bus`] — CQRS write : `Command`, `CommandHandler`, `CommandBus`.
 //! - [`query_bus`] — CQRS read : `Query`, `QueryHandler`, `QueryBus`.
 //! - [`enveloppe`] — enveloppe complétée d'un message (FR-001) : acteur, rôle, jeton (`jti` seul), trace, cause.
@@ -32,6 +33,7 @@
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
+pub mod audit;
 pub mod command_bus;
 pub mod email;
 pub mod enveloppe;

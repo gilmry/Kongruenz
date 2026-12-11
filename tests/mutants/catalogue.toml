@@ -82,3 +82,36 @@ fichier = "crates/kongruenz-kernel/src/vocabulaire.rs"
 avant = "        if charge.convient_a(enveloppe.type_message()) {\n"
 apres = "        if true {\n"
 tests = ["kongruenz-contrat::vocabulaires"]
+
+# Story 1.3 — chaînage étendu et port de signature (FR-003, ADR-011).
+[[mutant]]
+id = "M-FR-003-1"
+protege = "FR-003"
+fichier = "crates/kongruenz-kernel/src/event_store.rs"
+avant = "        self.0.update(n.to_be_bytes());\n"
+apres = "        let _ = n;\n"
+tests = ["kongruenz-kernel::audit::tests"]
+
+[[mutant]]
+id = "M-FR-003-2"
+protege = "FR-003"
+fichier = "crates/kongruenz-kernel/src/event_store.rs"
+avant = "    e.champ(c.acteur.as_str().as_bytes());\n"
+apres = "    let _ = c.acteur;\n"
+tests = ["kongruenz-kernel::audit::tests"]
+
+[[mutant]]
+id = "M-FR-003-3"
+protege = "FR-003"
+fichier = "crates/kongruenz-kernel/src/audit.rs"
+avant = "            Some(existante) if *existante != cle => Err(ErreurCle::Conflit),\n"
+apres = "            Some(_) if false => Err(ErreurCle::Conflit),\n"
+tests = ["kongruenz-kernel::audit::tests"]
+
+[[mutant]]
+id = "M-ADR-011-3"
+protege = "ADR-011"
+fichier = "crates/kongruenz-kernel/src/audit.rs"
+avant = "            if p.flux() != flux_de(&enveloppe) {\n"
+apres = "            if false {\n"
+tests = ["kongruenz-kernel::audit::tests"]

@@ -26,12 +26,14 @@ use crate::time::OccurredAt;
 macro_rules! texte_contraint {
     ($(#[$doc:meta])* $nom:ident, $controle:expr, $erreur:expr) => {
         $(#[$doc])*
-        #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+        #[derive(
+            Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, ::serde::Serialize, ::serde::Deserialize,
+        )]
         #[serde(try_from = "String", into = "String")]
         pub struct $nom(String);
 
         impl TryFrom<String> for $nom {
-            type Error = ErreurForme;
+            type Error = $crate::enveloppe::ErreurForme;
             fn try_from(s: String) -> Result<Self, Self::Error> {
                 let controle: fn(&str) -> bool = $controle;
                 if controle(&s) { Ok(Self(s)) } else { Err($erreur) }
@@ -39,7 +41,7 @@ macro_rules! texte_contraint {
         }
 
         impl TryFrom<&str> for $nom {
-            type Error = ErreurForme;
+            type Error = $crate::enveloppe::ErreurForme;
             fn try_from(s: &str) -> Result<Self, Self::Error> {
                 Self::try_from(s.to_owned())
             }
@@ -59,8 +61,8 @@ macro_rules! texte_contraint {
             }
         }
 
-        impl fmt::Display for $nom {
-            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        impl ::std::fmt::Display for $nom {
+            fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
                 f.write_str(&self.0)
             }
         }
@@ -98,7 +100,7 @@ fn nom_type(s: &str) -> bool {
         && b.iter().all(u8::is_ascii_alphanumeric)
 }
 
-fn opaque(s: &str) -> bool {
+pub(crate) fn opaque(s: &str) -> bool {
     let b = s.as_bytes();
     (1..=128).contains(&b.len())
         && b.iter()
