@@ -106,6 +106,7 @@ kit-origine: —
 | 0.1b Retrait des modules d'exemple (demande du PO) | fait, attend acceptation | CI | — | `story/0.1b-epuration` | 1 | — | — |
 | 0.2 Harnais de contrat (ADR-013) : schémas tirés d'openapi.yaml, 56 exemples, crate `kongruenz-contrat` | fait, attend acceptation | CI | — | `story/0.2-contrat` | 1 | — | — |
 | 0.3 Binaire de la tranche et squelette `modules/associe` | fait, attend acceptation | CI | — | `story/0.3-associe` | 1 | — | — |
+| 3.2 Proposition côté cockpit (R1) | fait, attend la décision du PO de la porter dans Foyer | CI | — | `story/3.2-proposition-cockpit` | 1 | — | — |
 | 4.x Terrain fractal (ADR-018) | en cours (sous-agent, copie `kongruenz-terrain`) | — | — | `story/4-terrain` | — | — | — |
 
 <!-- Télémétrie : relevée à la clôture de chaque story. Sans elle, le CSI n'a rien à recaler et les
@@ -224,6 +225,7 @@ kit-origine: —
 - 2026-12-12 — PO : applicatif en hiérarchie Helm, plomberie K3s en Kustomize, dev → staging → production sur poste/VPS k3d, VPS K3s, grappe autogérée, fédération, « reprendre le motif fractal » et Sluis → ADR-018 proposé ; seule `poste-k3d × dev` est levée dans la tranche, le reste est rendu. Pilotage : 1 superviseur + 2 sous-agents.
 - 2026-12-12 — Story 0.2 close : gate `contrat` vert (schémas sans dérive, schéma et serde d'accord sur 56 exemples, aucun texte libre), mutants 4/4 tués, ci-complet 7/7. Divergence connue non testée : un entier `1.0` accepté par le schéma, refusé par serde.
 - 2026-12-12 — Story 0.3 close : `associe-domain` et `associe-application` (squelettes purs), binaire de tranche qui annonce noyau, bus, associe ; règle V5 du gate verify (le binaire ne lie que noyau, bus, contrat, associe-*), prouvée rouge par le harnais ; mutant M-ADR-003-1 tué. L'hypothèse « fonctionnalité Cargo `tranche` ou binaire dédié » (architecture § 4) est sans objet depuis 0.1b : ni l'un ni l'autre, la borne est V5.
+- 2026-12-12 — Story 3.2 : `docs/propositions/cockpit-lecture-faits.md` (colonne « Chaîne » au portefeuille, lecture seule, valeurs de forme fermée, aucun droit d'écriture) adressée au PO, rien écrit dans Foyer ; règle V6 du gate verify (aucun lien versionné ne sort du dépôt), prouvée rouge par le harnais. Limite : un agent qui écrirait directement dans un dépôt voisin n'est pas vu par un gate de Kongruenz ; il est tenu par les consignes des sous-agents.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 

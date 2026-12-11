@@ -6,7 +6,7 @@
 #   lint     un avertissement clippy semé → rouge, nommé « lint » ;
 #   plancher une licence refusée → rouge « deny » ; un secret semé → rouge « secrets » ;
 #   verify   un domaine qui dépend d'un crate non permis → rouge « V2 » ; un binaire de tranche qui
-#            lie un autre module → rouge « V5 » ;
+#            lie un autre module → rouge « V5 » ; un lien versionné hors du dépôt → rouge « V6 » ;
 #   verrou   un gate lourd attend qu'un autre rende le verrou commun, il ne joue pas en double.
 set -uo pipefail
 H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -166,6 +166,12 @@ printf '[dependencies]\nintrus-domain = { path = "../intrus-domain" }\n' >> "$T/
 sed -i 's/members = \["mini-domain"\]/members = ["mini-domain", "kongruenz-monolith", "intrus-domain"]/' "$T/d/Cargo.toml"
 s="$(KZ_RACINE="$T/d" bash "$T/d/harness/verify.sh" 2>&1)"; c=$?
 if [ "$c" -ne 0 ] && grep -q "V5" <<<"$s"; then ok "verify : tranche qui lie un autre module → rouge « V5 »"; else ko "verify : tranche non bornée (code $c) $s"; fi
+
+# --- verify : lien versionné qui sort du dépôt ---
+mini
+( cd "$T/d" && git init -q && ln -s ../../foyer-voisin hors && git add -A && git -c user.name=t -c user.email=t@t commit -qm t )
+s="$(KZ_RACINE="$T/d" bash "$T/d/harness/verify.sh" 2>&1)"; c=$?
+if [ "$c" -ne 0 ] && grep -q "V6" <<<"$s"; then ok "verify : lien hors du dépôt → rouge « V6 »"; else ko "verify : lien hors du dépôt non vu (code $c) $s"; fi
 
 # --- verrou commun : un second gate lourd attend ---
 ( flock -o "$KZ_VERROU" sleep 3 ) &

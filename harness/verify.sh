@@ -7,7 +7,9 @@
 #   V3 le noyau ne dépend d'aucun adaptateur (sqlx, actix-web, reqwest, tokio-postgres) ;
 #   V4 SECURITY.md, AGENTS.md et Cargo.lock sont versionnés ;
 #   V5 le binaire de la tranche (kongruenz-monolith) ne lie, parmi les crates du workspace, que le
-#      noyau, ses bus, le contrat et les crates associe-* (story 0.3 : aucun autre module monté).
+#      noyau, ses bus, le contrat et les crates associe-* (story 0.3 : aucun autre module monté) ;
+#   V6 périmètre : aucun lien versionné ne sort du dépôt (Foyer et Sluis se lisent, ils ne
+#      s'écrivent pas depuis ici ; story 3.2, I-6).
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/commun.sh"
 cd "$KZ_RACINE"
@@ -67,4 +69,13 @@ for f in SECURITY.md AGENTS.md Cargo.lock; do
     git -C "$KZ_RACINE" ls-files --error-unmatch "$f" >/dev/null 2>&1 || rouge "V4 $f non versionné."
   fi
 done
-echo "verify: 🟢 formatage, pureté des domaines, noyau sans adaptateur, tranche bornée, fichiers de sécurité."
+if git -C "$KZ_RACINE" rev-parse --git-dir >/dev/null 2>&1; then
+  racine="$(cd "$KZ_RACINE" && pwd -P)"
+  while IFS= read -r -d '' f; do
+    if [ -L "$f" ]; then
+      cible="$(cd "$(dirname "$f")" && realpath -m "$(readlink "$f")")"
+      case "$cible/" in "$racine"/*) ;; *) rouge "V6 périmètre : le lien $f sort du dépôt ($cible).";; esac
+    fi
+  done < <(git -C "$KZ_RACINE" ls-files -z --full-name | sed -z "s|^|$KZ_RACINE/|")
+fi
+echo "verify: 🟢 formatage, pureté des domaines, noyau sans adaptateur, tranche bornée, périmètre, fichiers de sécurité."
