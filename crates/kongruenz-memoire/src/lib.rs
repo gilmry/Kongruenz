@@ -5,9 +5,15 @@
 //!   écrite, ni journalisée, ni montrée par `Debug`. Dans le cluster, OpenBao transit la remplace
 //!   derrière le même port (story 1.9).
 //! - [`HabilitationsMemoire`] : port `Habilitations` d'ADR-012, borné par l'expiration.
+//! - [`MagasinAuditMemoire`] : magasin d'audit, ajout seul, entrée et message traité ensemble.
+//! - [`BusCommandesMemoire`] : bus de commandes idempotent par `message_id` (FR-002).
 
+mod bus_commandes;
 mod habilitations;
+mod magasin;
+pub use bus_commandes::BusCommandesMemoire;
 pub use habilitations::HabilitationsMemoire;
+pub use magasin::MagasinAuditMemoire;
 
 use std::io::Read;
 use std::sync::{Mutex, PoisonError};

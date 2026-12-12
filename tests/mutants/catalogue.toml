@@ -129,8 +129,8 @@ tests = ["kongruenz-kernel::audit::tests_verification"]
 id = "M-FR-004-2"
 protege = "FR-004"
 fichier = "crates/kongruenz-kernel/src/audit.rs"
-avant = "            Err(ErreurVerification::CleInconnue) => return rompue(RaisonRupture::CleInconnue),\n"
-apres = "            Err(ErreurVerification::CleInconnue) => return rompue(RaisonRupture::Signature),\n"
+avant = "        Err(ErreurVerification::CleInconnue) => Err(RaisonRupture::CleInconnue),\n"
+apres = "        Err(ErreurVerification::CleInconnue) => Err(RaisonRupture::Signature),\n"
 tests = ["kongruenz-kernel::audit::tests_verification"]
 
 [[mutant]]
@@ -206,3 +206,44 @@ fichier = "crates/kongruenz-kernel/src/vocabulaire.rs"
 avant = "            .find(|p| p.nom() == nom)\n"
 apres = "            .find(|p| p.nom().eq_ignore_ascii_case(nom))\n"
 tests = ["kongruenz-kernel::vocabulaire::tests"]
+
+# Story 1.5 — bus idempotents et abonnés vérifiant l'audit (FR-002, DoD 2 et 5).
+[[mutant]]
+id = "M-FR-002-1"
+protege = "FR-002"
+fichier = "crates/kongruenz-memoire/src/bus_commandes.rs"
+avant = "                .entry(id)\n"
+apres = "                .entry(MessageId::new())\n"
+tests = ["kongruenz-memoire::bus_commandes"]
+
+[[mutant]]
+id = "M-FR-002-2"
+protege = "FR-002"
+fichier = "crates/kongruenz-kernel/src/faits.rs"
+avant = "        if e.version() != courante.next() {\n"
+apres = "        if e.version() < courante.next() {\n"
+tests = ["kongruenz-kernel::faits::tests"]
+
+[[mutant]]
+id = "M-FR-002-3"
+protege = "FR-002"
+fichier = "crates/kongruenz-memoire/src/bus_commandes.rs"
+avant = "                    .deja_traite(id)\n"
+apres = "                    .deja_traite(MessageId::new())\n"
+tests = ["kongruenz-memoire::bus_commandes"]
+
+[[mutant]]
+id = "M-FR-002-4"
+protege = "FR-002"
+fichier = "crates/kongruenz-memoire/src/magasin.rs"
+avant = "        if c.traites.contains_key(&traite.message_id) {\n"
+apres = "        if false {\n"
+tests = ["kongruenz-memoire::magasin"]
+
+[[mutant]]
+id = "M-DoD-2-1"
+protege = "DoD-2"
+fichier = "crates/kongruenz-kernel/src/faits.rs"
+avant = "        if let Err(r) = verifier_entree(fait.entree(), &self.trousseau) {\n"
+apres = "        if let Err(r) = Ok::<(), RaisonRupture>(()) {\n"
+tests = ["kongruenz-kernel::faits::tests"]

@@ -128,3 +128,48 @@ openapi** : ce serait un changement de forme du contrat.
 
 **Recommandation** : option 1. Le parent se déduit du type par la table, donc le porter dans
 chaque message le répète sans rien ajouter au chaînage. À trancher avant la story 2.3.
+
+## A-8 — Bus idempotents et magasin d'audit (story 1.5) · écart avec l'architecture et hypothèses
+
+**Contexte.** La story 1.5 étend les bus d'ADR-004 sans en créer de parallèles :
+- `CommandBus::dispatch` reçoit l'`Enveloppe` (acteur, `jti`, `message_id`, cause) et rend
+  l'erreur typée de la commande ;
+- `EventBus::publish` reçoit un `FaitAudite` ;
+- `EventEnvelope` reste réservé au magasin d'événements (`event_store`).
+
+ADR-004 ne figeait pas ces signatures. Quatre points restent à arbitrer ou à noter :
+
+1. **Atomicité dans un seul appel de port.** L'architecture § 2 présente l'ajout d'une entrée
+   (`ajouter(entree, version_attendue)`) et la mémoire du message traité (`marquer`) comme deux
+   appels pris dans une même transaction. Le noyau n'a pas de notion de transaction, ce serait
+   un adaptateur. Le port ne fait donc qu'un appel : `MagasinAudit::ajouter(entree, MessageTraite)`.
+   La version attendue est celle de l'entrée. L'adaptateur PostgreSQL (story 1.7) écrira les
+   deux dans une seule transaction.
+   - **Option 1** (faite) : un seul appel, l'atomicité est garantie par la signature.
+   - **Option 2** : deux appels et une unité de travail exposée par le noyau. C'est plus proche du
+     texte, mais une transaction fuit dans le domaine.
+   **Recommandation** : option 1, en mettant à jour l'architecture § 2.
+2. **Refus métier mémorisé ou non `[à confirmer]`.** Un message dont le traitement échoue n'est
+   pas mémorisé : un rejeu du même `message_id` est retraité. C'est voulu pour une panne
+   technique (magasin indisponible). Pour un refus métier, il faut décider si le rejeu rend le
+   même refus.
+   - **Option 1** (faite) : rien n'est mémorisé.
+   - **Option 2** : le refus métier est mémorisé comme résultat, ce qui demande un état
+     « refusé » dans `messages_traites`.
+   À trancher avec le schéma (story 1.7).
+3. **Un fait sans entrée d'audit est irreprésentable.** `FaitAudite` n'a qu'un constructeur
+   `pub(crate)`, sans `Deserialize`. Seuls `auditer` (après l'ajout au magasin) et le rejeu d'une
+   chaîne vérifiée en fabriquent. Un futur bus par broker (mode micro) devra reconstruire un
+   fait reçu par le réseau : il faudra un constructeur public **qui vérifie** l'entrée
+   (`verifier_entree`) avant de rendre le fait. Ce point n'est pas fait ; il est à décider avec
+   le broker.
+4. **Concurrence prouvée sur le runtime `current_thread`.** La garde du `message_id` est une
+   `tokio::sync::OnceCell` par message, tenue pendant tout le traitement. Le test lance 100
+   envois concurrents avec des points de suspension dans le gestionnaire, sur le runtime
+   `current_thread` des tests (la feature `rt-multi-thread` n'est pas au workspace, et je ne
+   l'ai pas ajoutée). La garde concurrente du bus en mémoire vaut au sein d'un processus.
+   Entre processus, c'est la contrainte d'unicité de `messages_traites` (story 1.7) qui tranche :
+   l'ajout refusé (`DejaTraite`) ne publie rien.
+   - Limite : la table `en_cours` du bus en mémoire n'est jamais purgée. Elle croît d'une entrée
+     par message dans la vie du processus. Elle est acceptable en développement ; la purge est à
+     prévoir dans l'adaptateur de production.

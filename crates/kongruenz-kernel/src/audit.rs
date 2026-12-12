@@ -306,27 +306,35 @@ pub fn verifier_chaine(flux: &StreamId, entrees: &[EntreeAudit], trousseau: &Tro
         if e.flux() != *flux {
             return rompue(RaisonRupture::Entree);
         }
-        if sha256(&e.charge) != e.hash_charge {
-            return rompue(RaisonRupture::Charge);
-        }
         if e.hash_precedent != precedent {
             return rompue(RaisonRupture::Precedent);
         }
-        if e.recalculer_hash_entree() != e.hash_entree {
-            return rompue(RaisonRupture::Entree);
-        }
-        match trousseau.verifier(&e.hash_entree, &e.signature) {
-            Ok(()) => {}
-            Err(ErreurVerification::CleInconnue) => return rompue(RaisonRupture::CleInconnue),
-            Err(ErreurVerification::SignatureInvalide) => {
-                return rompue(RaisonRupture::Signature);
-            }
+        if let Err(raison) = verifier_entree(e, trousseau) {
+            return rompue(raison);
         }
         precedent = e.hash_entree;
     }
     Verdict::Intacte {
         entrees: attendue.0,
         dernier_hash: entrees.last().map(|e| e.hash_entree),
+    }
+}
+
+/// Vérifie une entrée seule, hors de sa chaîne : charge, hachage d'entrée recalculé, signature.
+///
+/// # Errors
+/// La première [`RaisonRupture`] constatée, dans cet ordre.
+pub fn verifier_entree(e: &EntreeAudit, trousseau: &Trousseau) -> Result<(), RaisonRupture> {
+    if sha256(&e.charge) != e.hash_charge {
+        return Err(RaisonRupture::Charge);
+    }
+    if e.recalculer_hash_entree() != e.hash_entree {
+        return Err(RaisonRupture::Entree);
+    }
+    match trousseau.verifier(&e.hash_entree, &e.signature) {
+        Ok(()) => Ok(()),
+        Err(ErreurVerification::CleInconnue) => Err(RaisonRupture::CleInconnue),
+        Err(ErreurVerification::SignatureInvalide) => Err(RaisonRupture::Signature),
     }
 }
 

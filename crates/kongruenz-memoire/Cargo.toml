@@ -16,10 +16,13 @@ kongruenz-kernel = { workspace = true }
 async-trait = { workspace = true }
 ed25519-dalek = { workspace = true }
 thiserror = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
 
 [dev-dependencies]
 chrono = { workspace = true }
-tokio = { workspace = true }
+serde = { workspace = true }
+uuid = { workspace = true }
 
 [lints]
 workspace = true

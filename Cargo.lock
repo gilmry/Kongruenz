@@ -556,8 +556,8 @@ dependencies = [
  "async-trait",
  "chrono",
  "kongruenz-kernel",
+ "kongruenz-memoire",
  "serde",
- "serde_json",
  "thiserror",
  "tokio",
  "uuid",
@@ -588,8 +588,11 @@ dependencies = [
  "chrono",
  "ed25519-dalek",
  "kongruenz-kernel",
+ "serde",
+ "serde_json",
  "thiserror",
  "tokio",
+ "uuid",
 ]
 
 [[package]]
