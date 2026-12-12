@@ -143,11 +143,21 @@ kit-origine: —
 - **Version en service** : <version ou tag> · commit `<sha>` · depuis le AAAA-MM-JJ  <!-- vide tant que rien n'est livré : c'est ce qui aiguille le rôle entre premier déploiement et redéploiement -->
 - **Version précédente** : <version ou tag> · commit `<sha>`  <!-- celle que le retour arrière remet -->
 
+**Livraison locale** (2026-12-12, story 4.5 ; poste du PO, pas la cible ci-dessus : « Version en
+service » reste vide) : grappe k3d `kongruenz-livre` (poste-k3d × dev, levée par Flux depuis Git par
+le chemin du gate `terrain`), **laissée levée**. OS d'associé : `http://127.0.0.1:31081` (`/sante`,
+`/pret`, `POST /v1/commandes`) ; Keycloak de test : `http://127.0.0.1:31080/realms/kongruenz-essai`.
+Rejouer (idempotent) : `bash harness/livrer-local.sh` ; état : `--etat` ; arrêter en gardant les
+données : `bash harness/livrer-local.sh --arreter` ; détruire : `--detruire`. Clés age de test et
+parts d'OpenBao chiffrées dans `deploiement/poste-k3d/local/livre/` (ignoré par git). L'OS y refuse
+tout jeton et n'est jamais prêt (`docs/pilotage/attente-4.5.md`, E-1).
+
 ### Livraisons
 
 | Le | Version · commit | Migration de schéma ? | Smoke public (un passage) | Issue | Si échec : sa sortie (étape, code de sortie, ligne d'échec) |
 |---|---|---|---|---|---|
 | AAAA-MM-JJ | <version> · `<sha>` | non / oui (arbitrage ✅ ADR <n>) | 🟢/🔴 | en service / retour arrière vers <version> | |
+| 2026-12-12 | livraison **locale** (`kongruenz-livre`) · `story/4.5-os-grappe` | non | 🟢 smoke local : `/sante` 200, commande sans jeton 401 | levée sur le poste | |
 
 <!-- Jamais la sortie brute d'un script ou d'un smoke : elle peut porter un secret. L'étape en cause,
      le code de sortie et la ligne d'échec, relue et sans valeur de variable, suffisent ; le détail

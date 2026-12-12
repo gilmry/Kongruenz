@@ -310,7 +310,11 @@ attendre_openbao_scelle() {  # OpenBao démarré, qui répond (scellé ou non)
 # exportable s'ils manquent. Rejouable : rien n'est réinitialisé ni réécrit.
 openbao_pret() {
   attendre_openbao_scelle
-  if kubectl -n confiance exec openbao-0 -- bao status -format=json 2>/dev/null | grep -q '"initialized": false'; then
+  # `bao status` sort en 2 quand OpenBao est scellé : lu dans une variable, pas dans un tube (pipefail).
+  local etat_bao
+  etat_bao="$(kubectl -n confiance exec openbao-0 -- bao status -format=json 2>/dev/null || true)"
+  printf '%s' "$etat_bao" | grep -q '"initialized"' || echec "état d'OpenBao illisible"
+  if printf '%s' "$etat_bao" | grep -q '"initialized": false'; then
     rm -f "$L/parts-openbao.age"
     KZ_LOCAL="$L" bash "$KZ_RACINE/harness/deverrouiller-openbao.sh" --initialiser || echec "initialisation ou descellement"
   else
@@ -384,14 +388,31 @@ os_attendre() {
   etape "OS d'associé par Flux (zone 1)"
   attendre_ks 900s os-zone-1
   kubectl -n os wait helmrelease/os --for=condition=Ready --timeout=300s >/dev/null || echec "HelmRelease de l'OS non prête"
-  timeout 300 bash -c 'until [ "$(kubectl -n os get pod -l app.kubernetes.io/name=os-associe -o jsonpath="{.items[0].status.containerStatuses[0].started}" 2>/dev/null)" = true ]; do sleep 3; done' \
-    || { kubectl -n os get pod -o wide; kubectl -n os describe pod -l app.kubernetes.io/name=os-associe | tail -20; echec "le conteneur de l'OS ne démarre pas"; }
-  local vu
-  vu="$(kubectl -n os get pod -l app.kubernetes.io/name=os-associe -o jsonpath='{.items[0].status.containerStatuses[0].imageID}')"
-  echo "  pod de l'OS démarré ; image : ${vu##*/}"
   [ -n "${IMAGE_OS_EMPREINTE:-}" ] || IMAGE_OS_EMPREINTE="$(python3 -c 'import yaml,sys; print(yaml.safe_load(open(sys.argv[1]))["os-associe"]["image"]["empreinte"])' "$T/image-os.yaml")"
-  [ "${vu##*@}" = "$IMAGE_OS_EMPREINTE" ] || echec "le pod tourne ${vu##*@}, l'empreinte poussée est $IMAGE_OS_EMPREINTE"
-  echo "  empreinte du pod = empreinte poussée"
+  # Un pod démarré à l'empreinte poussée (rejeu de la livraison : un nouveau ReplicaSet le porte).
+  # shellcheck disable=SC2016
+  timeout 300 bash -c 'until kubectl -n os get pod -l app.kubernetes.io/name=os-associe -o jsonpath="{range .items[*]}{.status.containerStatuses[0].started} {.spec.containers[0].image}{\"\n\"}{end}" 2>/dev/null | grep -q "^true .*@$1\$"; do sleep 3; done' _ "$IMAGE_OS_EMPREINTE" \
+    || { kubectl -n os get pod -o wide; kubectl -n os describe pod -l app.kubernetes.io/name=os-associe | tail -20; echec "aucun pod de l'OS démarré à l'empreinte poussée $IMAGE_OS_EMPREINTE"; }
+  # Le pod de l'OS n'est jamais prêt (E-1) : une mise à jour progressive ne retire donc jamais
+  # l'ancien. Les ReplicaSets d'une autre empreinte sont retirés ici (attente-4.5.md, E-5).
+  local rs
+  for rs in $(kubectl -n os get rs -l app.kubernetes.io/name=os-associe -o jsonpath='{range .items[*]}{.metadata.name}={.spec.template.spec.containers[0].image}{"\n"}{end}' | grep -v "@$IMAGE_OS_EMPREINTE\$" | cut -d= -f1); do
+    kubectl -n os delete rs "$rs" --wait=true --timeout=120s >/dev/null || echec "ancien ReplicaSet $rs"
+    echo "  ancien ReplicaSet retiré : $rs (E-5)"
+  done
+  timeout 180 bash -c 'until [ "$(kubectl -n os get pod -l app.kubernetes.io/name=os-associe --no-headers 2>/dev/null | wc -l)" = 1 ]; do sleep 3; done' \
+    || { kubectl -n os get pod -o wide; echec "plus d'un pod de l'OS après retrait des anciens"; }
+  local spec vu id_vu id_pousse
+  spec="$(kubectl -n os get pod -l app.kubernetes.io/name=os-associe -o jsonpath='{.items[0].spec.containers[0].image}')"
+  vu="$(kubectl -n os get pod -l app.kubernetes.io/name=os-associe -o jsonpath='{.items[0].status.containerStatuses[0].imageID}')"
+  [ "${spec##*@}" = "$IMAGE_OS_EMPREINTE" ] || echec "Flux a posé ${spec##*@}, l'empreinte poussée est $IMAGE_OS_EMPREINTE"
+  # Une même image poussée plusieurs fois a plusieurs empreintes de manifeste ; le nœud en garde une
+  # par image et `imageID` montre la première. On compare donc l'image elle-même, sur le nœud.
+  id_vu="$(docker exec "k3d-$KZ_GRAPPE-server-0" crictl inspecti "$vu" 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["status"]["id"])' 2>/dev/null)"
+  id_pousse="$(docker exec "k3d-$KZ_GRAPPE-server-0" crictl inspecti "$spec" 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["status"]["id"])' 2>/dev/null)"
+  echo "  pod de l'OS démarré ; spécification @${spec##*@} ; image du conteneur ${id_vu:-illisible}"
+  [ -n "$id_vu" ] && [ "$id_vu" = "$id_pousse" ] || echec "le conteneur tourne ${id_vu:-?}, l'empreinte poussée désigne ${id_pousse:-?}"
+  echo "  image du pod = image de l'empreinte poussée"
 }
 
 # code_os <méthode> <chemin> [options curl] : code HTTP de l'OS par son port déclaré au poste.

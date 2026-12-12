@@ -73,6 +73,19 @@ levée »), sans trancher à la place du PO.
 - **Option 2.** Construction reproductible (`SOURCE_DATE_EPOCH`, réécriture des horodatages par
   BuildKit, chemins fixés) et empreinte commitée dans `versions.env` comme les images tierces.
 
+## E-5 — Mise à jour progressive d'un OS jamais prêt : l'ancien pod n'est jamais retiré
+
+Constaté au rejeu de la livraison (2026-12-12) : l'image reconstruite a une autre empreinte (la
+construction n'est pas reproductible au bit près), Flux pose le nouveau ReplicaSet, mais aucun pod
+de l'OS n'est jamais prêt (E-1). Avec une réplique, `maxUnavailable` arrondi à 0 : le Deployment
+garde l'ancien pod, et le Service (`publishNotReadyAddresses`, E-2) sert les deux versions.
+
+- **Option 1 (appliquée).** Le harnais attend un pod démarré à l'empreinte poussée, puis retire les
+  ReplicaSets d'une autre empreinte (`os_attendre`, `harness/terrain-lever.sh`) ; le chart ne change
+  pas, la règle disparaît d'elle-même quand l'OS sera prêt.
+- **Option 2.** Stratégie `Recreate` dans le chart `pile-tranche` (une réplique, un journal d'audit à
+  écrivain unique) : changement du chart et de son contrat, à décider par le PO.
+
 ## Non prouvé, dit tel quel
 
 - Flux 1, 2, 3, 5 dans la grappe ; A-9 ; écriture du dernier hachage d'audit dans `preuves` (le noyau
