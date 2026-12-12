@@ -4,6 +4,10 @@
 //!   `/dev/urandom` au démarrage. La clé ne quitte jamais la mémoire du processus : elle n'est ni
 //!   écrite, ni journalisée, ni montrée par `Debug`. Dans le cluster, OpenBao transit la remplace
 //!   derrière le même port (story 1.9).
+//! - [`HabilitationsMemoire`] : port `Habilitations` d'ADR-012, borné par l'expiration.
+
+mod habilitations;
+pub use habilitations::HabilitationsMemoire;
 
 use std::io::Read;
 use std::sync::{Mutex, PoisonError};

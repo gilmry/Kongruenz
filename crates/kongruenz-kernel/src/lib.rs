@@ -16,6 +16,7 @@
 //! - [`page`] — pagination transverse (`Page<T>`, `PageRequest`).
 //! - [`i18n`] — `Language` + `TranslationKey` (transverse multilingue).
 //! - [`result`] — types d'erreur du kernel.
+//! - [`habilitation`] — habilitations relues par `jti`, plafond le plus strict (ADR-012).
 //! - [`audit`] — audit chaîné signé (ADR-011) : `EntreeAudit`, port `Signataire`, `Trousseau`.
 //! - [`command_bus`] — CQRS write : `Command`, `CommandHandler`, `CommandBus`.
 //! - [`query_bus`] — CQRS read : `Query`, `QueryHandler`, `QueryBus`.
@@ -39,6 +40,7 @@ pub mod email;
 pub mod enveloppe;
 pub mod event_bus;
 pub mod event_store;
+pub mod habilitation;
 pub mod i18n;
 pub mod ids;
 pub mod money;

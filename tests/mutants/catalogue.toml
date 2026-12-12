@@ -148,3 +148,44 @@ fichier = "crates/kongruenz-kernel/src/audit.rs"
 avant = "        if e.version() != attendue {\n"
 apres = "        if false {\n"
 tests = ["kongruenz-kernel::audit::tests_verification"]
+
+# Story 1.6 — habilitations et plafond le plus strict (FR-006, ADR-012).
+[[mutant]]
+id = "M-FR-006-1"
+protege = "FR-006"
+fichier = "crates/kongruenz-kernel/src/habilitation.rs"
+avant = "    if maintenant.0 >= h.expire_le.0 {\n"
+apres = "    if maintenant.0 > h.expire_le.0 {\n"
+tests = ["kongruenz-kernel::habilitation::tests"]
+
+[[mutant]]
+id = "M-FR-006-2"
+protege = "FR-006"
+fichier = "crates/kongruenz-kernel/src/habilitation.rs"
+avant = "    if exigence.personne_seulement && h.nature_acteur != NatureActeur::Personne {\n"
+apres = "    if false {\n"
+tests = ["kongruenz-kernel::habilitation::tests"]
+
+[[mutant]]
+id = "M-ADR-012-1"
+protege = "ADR-012"
+fichier = "crates/kongruenz-kernel/src/habilitation.rs"
+avant = "    a.min(b)\n"
+apres = "    a.max(b)\n"
+tests = ["kongruenz-kernel::habilitation::tests"]
+
+[[mutant]]
+id = "M-ADR-012-2"
+protege = "ADR-012"
+fichier = "crates/kongruenz-kernel/src/habilitation.rs"
+avant = "    let effectif = plafond(h.niveau, plafond(plafonds.role, plafonds.entite));\n"
+apres = "    let effectif = plafond(h.niveau, plafonds.role);\n"
+tests = ["kongruenz-kernel::habilitation::tests"]
+
+[[mutant]]
+id = "M-ADR-012-3"
+protege = "ADR-012"
+fichier = "crates/kongruenz-memoire/src/habilitations.rs"
+avant = "            Some(existante) if *existante != h => Err(ErreurHabilitation::Discordante),\n"
+apres = "            Some(_) if false => Err(ErreurHabilitation::Discordante),\n"
+tests = ["kongruenz-memoire::habilitations"]

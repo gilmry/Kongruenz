@@ -92,3 +92,18 @@ intacte. FR-004 ne le demande pas ; DoD 1 (« la vérification rejoue la chaîne
 pas une story du noyau). Le contrat (`Verification`) n'a pas d'entrée `entrees` pour une chaîne
 rompue distincte de l'intacte : la couche HTTP (hors de mon périmètre) dira quoi y mettre
 `[à confirmer]`.
+
+## A-6 — Niveaux, plafond du rôle et discordance (story 1.6) · hypothèses
+
+**Contexte.** ADR-012 fixe « plafond effectif = min(rôle, entité) » sur un ordre total, sans
+valeurs. Fait : `Niveau(u8)` (plus grand = plus fort), niveau effectif = min(niveau de
+l'habilitation, plafond du rôle, plafond de l'entité). Hypothèses `[à confirmer]` : (1) les
+valeurs de niveaux et leur lecture dans `acr` (ADR-012 § 5) ; (2) le niveau porté par le jeton
+compte en plus des deux plafonds ; (3) une enveloppe dont l'acteur, le rôle ou la nature diffère
+de l'habilitation est refusée `jeton_invalide` (variante `Discordante`) ; (4) une panne du registre
+n'a pas de code de refus au contrat (`None`, erreur technique). Réversible (code pur).
+
+- **Option 1** (faite) : ces hypothèses, marquées.
+- **Option 2** : un code `habilitation_discordante` au contrat (changement de contrat : arbitrage).
+
+**Recommandation** : option 1 jusqu'à la configuration du royaume (story 1.8).

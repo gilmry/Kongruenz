@@ -81,6 +81,8 @@ pub enum ErreurForme {
     Opaque,
     #[error("rôle hors forme")]
     Role,
+    #[error("portée hors forme")]
+    Portee,
     #[error("identifiant de trace hors forme")]
     Trace,
 }

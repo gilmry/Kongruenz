@@ -476,11 +476,57 @@ pub enum CodeRefus {
     FluxInconnu,
 }
 
+impl CodeRefus {
+    /// Code de refus d'une habilitation refusée ; `None` pour une panne du registre, qui n'est
+    /// pas un refus (erreur technique, sans code au contrat).
+    #[must_use]
+    pub const fn depuis_habilitation(
+        e: kongruenz_kernel::habilitation::ErreurHabilitation,
+    ) -> Option<Self> {
+        use kongruenz_kernel::habilitation::ErreurHabilitation as H;
+        match e {
+            H::Absente => Some(Self::JetonAbsent),
+            H::Expiree => Some(Self::JetonExpire),
+            H::HorsPortee => Some(Self::HorsPortee),
+            H::NiveauInsuffisant => Some(Self::NiveauInsuffisant),
+            H::ActeurNonHumain => Some(Self::ActeurNonHumain),
+            H::Discordante => Some(Self::JetonInvalide),
+            H::Indisponible => None,
+        }
+    }
+}
+
 /// Réponse de refus.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Refus {
     pub code: CodeRefus,
+}
+
+#[cfg(test)]
+mod tests_habilitation {
+    use super::CodeRefus;
+    use kongruenz_kernel::habilitation::ErreurHabilitation as H;
+
+    // @negative — chaque refus d'habilitation a son code au contrat ; la panne n'en a pas.
+    #[test]
+    fn refus_d_habilitation_au_contrat() {
+        let cas = [
+            (H::Absente, Some("jeton_absent")),
+            (H::Expiree, Some("jeton_expire")),
+            (H::HorsPortee, Some("hors_portee")),
+            (H::NiveauInsuffisant, Some("niveau_insuffisant")),
+            (H::ActeurNonHumain, Some("acteur_non_humain")),
+            (H::Discordante, Some("jeton_invalide")),
+            (H::Indisponible, None),
+        ];
+        for (e, code) in cas {
+            assert_eq!(
+                CodeRefus::depuis_habilitation(e).map(|c| serde_json::to_value(c).unwrap()),
+                code.map(serde_json::Value::from)
+            );
+        }
+    }
 }
 
 #[cfg(test)]
