@@ -678,7 +678,7 @@ protege = "R-LETTRE-5"
 fichier = "harness/run-plancher.sh"
 avant = "    [ \"$c\" = ./Containerfile ] && continue\n"
 apres = "    continue\n"
-tests = ["script:harness/autotest.sh"]
+tests = ["script:harness/autotest-containerfile.sh"]
 
 # L'OS est déployé par empreinte, jamais par une étiquette seule (FR-032, story 4.5).
 [[mutant]]

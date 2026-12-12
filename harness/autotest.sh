@@ -14,7 +14,8 @@
 #   verrou   un gate lourd attend qu'un autre rende le verrou commun, il ne joue pas en double ;
 #   a-confirmer un marquage hors inventaire, un repère périmé, un état hors liste → rouge ;
 #   plancher images et migrations (lettre, point 5) : harness/autotest-plancher.sh ;
-#   livraison le smoke de l'OS livré (story 4.5) : harness/autotest-livraison.sh.
+#   livraison le smoke de l'OS livré (story 4.5) : harness/autotest-livraison.sh ;
+#   plancher les Containerfile non analysés → rouge : harness/autotest-containerfile.sh.
 set -uo pipefail
 H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 T="$(mktemp -d)"
@@ -24,66 +25,7 @@ echec=0
 ok() { echo "  ✓ $1"; }
 ko() { echo "  ✗ $1"; echec=1; }
 
-mini() {  # (re)crée le mini-dépôt propre dans $T/d
-  rm -rf "$T/d"; mkdir -p "$T/d/mini-domain/src" "$T/d/harness" "$T/d/tests/mutants"
-  cp "$H"/commun.sh "$H"/verify.sh "$H"/run-lint.sh "$H"/run-plancher.sh "$H"/gitleaks.toml \
-     "$H"/juge-images.py "$H"/plancher-migrations.sh "$T/d/harness/"
-  cp "$H/../deny.toml" "$H/../clippy.toml" "$T/d/"
-  cat > "$T/d/Cargo.toml" <<'TOML'
-[workspace]
-members = ["mini-domain"]
-resolver = "3"
-[workspace.lints.clippy]
-pedantic = { level = "warn", priority = -1 }
-TOML
-  cat > "$T/d/mini-domain/Cargo.toml" <<'TOML'
-[package]
-name = "mini-domain"
-version = "0.1.0"
-edition = "2024"
-license = "AGPL-3.0-or-later"
-publish = false
-[lints]
-workspace = true
-TOML
-  cat > "$T/d/mini-domain/src/lib.rs" <<'RS'
-//! Règle d'âge, pour l'autotest du harnais.
-
-/// Vrai pour un majeur.
-#[must_use]
-pub const fn accepte(age: u32) -> bool {
-    age >= 18
-}
-
-/// Nom nettoyé.
-#[must_use]
-pub fn libelle(nom: &str) -> String {
-    nom.trim().to_owned()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn mineur_refuse() {
-        assert!(!accepte(17));
-    }
-
-    #[test]
-    fn majeur_accepte() {
-        assert!(accepte(30));
-    }
-
-    #[test]
-    fn libelle_existe() {
-        assert!(!libelle(" a ").is_empty());
-    }
-}
-RS
-  : > "$T/d/SECURITY.md"; : > "$T/d/AGENTS.md"
-  (cd "$T/d" && cargo generate-lockfile --offline -q 2>/dev/null)
-}
+source "$H/mini-depot.sh"
 export CARGO_TARGET_DIR="$T/cible" KZ_VERROU="$T/verrou.lock"
 
 # --- mutants ---
@@ -169,16 +111,6 @@ mini
 printf 'aws_access_key_id = "AKIA%s"\naws_secret_access_key = "%s"\n' "IOSFODNN7EXAMPLF" "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEZ" > "$T/d/semis.txt"
 s="$("${P[@]}" bash "$T/d/harness/run-plancher.sh" 2>&1)"; c=$?
 if [ "$c" -ne 0 ] && grep -q "secrets" <<<"$s"; then ok "plancher : secret semé → rouge « secrets »"; else ko "plancher : secret semé non vu (code $c)"; fi
-mini
-printf 'FROM scratch\n' > "$T/d/mini-domain/Containerfile"
-s="$("${P[@]}" bash "$T/d/harness/run-plancher.sh" 2>&1)"; c=$?
-if [ "$c" -ne 0 ] && grep -q "images" <<<"$s"; then ok "plancher : Containerfile sans analyse d'image → rouge « images »"; else ko "plancher : Containerfile non analysé non vu (code $c)"; fi
-# Story D.1 : un Containerfile qui se déclare analysé par une variable absente de versions.env reste rouge.
-mini
-printf '# plancher: FICTIVE_IMAGE\nFROM scratch\n' > "$T/d/mini-domain/Containerfile"
-s="$("${P[@]}" bash "$T/d/harness/run-plancher.sh" 2>&1)"; c=$?
-if [ "$c" -ne 0 ] && grep -q "images" <<<"$s"; then ok "plancher : Containerfile déclaré par une variable absente → rouge « images »"; else ko "plancher : Containerfile déclaré sans image épinglée non vu (code $c)"; fi
-
 # --- verify : domaine impur ---
 mini
 sed -i 's/^\[lints\]/[dependencies]\nmini-adaptateur = { path = "..\/mini-adaptateur" }\n[lints]/' "$T/d/mini-domain/Cargo.toml"
@@ -294,6 +226,7 @@ bash "$H/autotest-plancher.sh" || echec=1
 
 # --- livraison locale : le smoke de l'OS (story 4.5) ---
 bash "$H/autotest-livraison.sh" || echec=1
+bash "$H/autotest-containerfile.sh" || echec=1
 
 [ "$echec" -eq 0 ] && echo "harnais: 🟢 les gates savent rougir." || echo "harnais: 🔴 un gate passe au vert à tort."
 exit "$echec"
