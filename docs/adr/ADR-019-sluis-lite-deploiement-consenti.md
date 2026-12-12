@@ -177,8 +177,9 @@ Ce changement relève de la gouvernance emboîtée de Foyer (`Gouvernance-emboit
 
 ## Amendement 1 proposé : procédure d'urgence « bris de glace »
 
-**Proposé** le 2026-12-12 par l'agent superviseur, à la demande du PO. **Non adopté** : à signer ou à
-refuser par le PO. Les agents proposent les amendements, ils ne les adoptent pas.
+**Accepté** par le PO le 2026-12-12 (« Accepter. »), avec les options proposées : urgence de 30 minutes
+au plus, renouvelable par un nouveau consentement ; un seul humain nommé consent. Proposé le même jour
+par l'agent superviseur, à la demande du PO ; la signature est celle du PO, consignée par l'agent.
 
 ### Contexte
 
@@ -242,7 +243,7 @@ ligne des détenteurs de clés. Les deux associés, avec deux clés chacun, rest
 le noyau depuis les sauvegardes (story 4.6), puis rouvrent le circuit. Aucun agent ne reçoit les clés
 pour aller plus vite. Cette procédure hors ligne est à écrire avec les détenteurs, hors tranche.
 
-### Preuves attendues, à écrire en story L.6 si l'amendement est adopté
+### Preuves attendues, story L.6
 
 - Une urgence ouverte avec un jeton d'agent est refusée.
 - Un plan exécuté dont l'empreinte diffère de celle qui a été signée est refusé (`plan_different`).
@@ -256,7 +257,7 @@ pour aller plus vite. Cette procédure hors ligne est à écrire avec les déten
 
 ### Points à trancher par le PO
 
-| Point | Option 1 (proposée) | Option 2 |
+| Point | Option 1 (proposée, **retenue le 2026-12-12**) | Option 2 |
 |---|---|---|
 | Durée maximale d'une urgence | 30 minutes, renouvelable par un nouveau consentement | 2 heures d'un seul tenant |
 | Nombre de consentements | un humain nommé | deux humains (quatre yeux), plus lent |
