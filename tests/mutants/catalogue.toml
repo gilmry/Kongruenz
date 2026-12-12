@@ -256,8 +256,8 @@ tests = ["associe-application::le_meme_message_rejoue_un_seul_effet"]
 id = "M-DoD-6-1"
 protege = "DoD-6"
 fichier = "modules/associe/associe-domain/src/proposition.rs"
-avant = "            if !cite.is_some_and(Conflit::est_escalade) {\n"
-apres = "            if cite.is_none() {\n"
+avant = "            && !cite.is_some_and(Conflit::est_escalade)\n"
+apres = "            && cite.is_none()\n"
 tests = ["associe-application::proposition_citant_un_conflit_non_escalade_refusee"]
 
 [[mutant]]

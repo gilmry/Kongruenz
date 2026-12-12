@@ -117,10 +117,10 @@ impl Proposition {
         if existante.is_some() {
             return Err(ErreurDomaine::ObjetExistant);
         }
-        if let Citation::Conflit(cite) = citation {
-            if !cite.is_some_and(Conflit::est_escalade) {
-                return Err(ErreurDomaine::ConflitNonEscalade);
-            }
+        if let Citation::Conflit(cite) = citation
+            && !cite.is_some_and(Conflit::est_escalade)
+        {
+            return Err(ErreurDomaine::ConflitNonEscalade);
         }
         Ok(FaitProposition::Proposee)
     }
