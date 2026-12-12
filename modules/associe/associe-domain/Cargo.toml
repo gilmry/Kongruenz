@@ -13,7 +13,7 @@ readme.workspace = true
 
 [dependencies]
 kongruenz-kernel = { workspace = true }
-
+thiserror = { workspace = true }
 
 [lints]
 workspace = true

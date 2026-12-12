@@ -150,26 +150,43 @@ fédérations. Les points qui en dépendent restent marqués.
 | 100 | `docs/sources/2026-12-12-synthese-conversation.md` | `procédure exacte **[à confirmer]**` | restauration d'OpenBao | toujours marqué | S3 en partie | terrain, story 4.6 |
 | 101 | `docs/sources/2026-12-12-synthese-conversation.md` | `Greffon YubiKey pour age` | greffon YubiKey pour age, YubiKey sous WSL | toujours marqué | — | PO (clés, hors tranche) |
 | 102 | `docs/sources/2026-12-12-synthese-conversation.md` | `OpenTelemetry **[à confirmer]**` | OpenTelemetry en flux séparé | toujours marqué | — | PO |
-| 103 | `crates/kongruenz-postgres/migrations/0001_audit.up.sql` | `doit exister avant ; il ne reçoit que SELECT et INSERT` | nom du rôle applicatif `kongruenz_app` (story 1.7) | toujours marqué | — | Architecte, à la recette de A-9 |
-| 104 | `docs/pilotage/attente-noyau.md` | `Refus métier mémorisé ou non` | refus métier mémorisé ou non par le bus (A-8, story 1.5) | toujours marqué | — | Architecte |
-| 105 | `docs/pilotage/attente-noyau.md` | `Nom du rôle applicatif` | nom du rôle applicatif (A-9, story 1.7) | toujours marqué | — | Architecte |
-| 106 | `docs/pilotage/attente-noyau.md` | `postgresql:19.0` | version de PostgreSQL visée en cluster (A-9) | toujours marqué | — | terrain |
-| 107 | `docs/pilotage/attente-noyau.md` | `TLS vers OpenBao` | TLS vers OpenBao en cluster (A-10, story 1.9) | toujours marqué | — | terrain |
-| 108 | `docs/pilotage/attente-noyau.md` | `une ancre écrasée ne prouve plus l'état antérieur` | recommandation sur l'ancre de zone 3 (A-11) | toujours marqué | — | PO |
-| 109 | `docs/pilotage/attente-noyau.md` | `sérialiser les ajouts, ou adopter l'option 2` | séquence globale de l'audit (A-12, point 2) | toujours marqué | — | Architecte |
-| 110 | `crates/kongruenz-keycloak/src/lib.rs` | `Décalage d'horloge toléré sur` | décalage d'horloge toléré par le vérificateur Keycloak (A-13, story 1.8) | toujours marqué | — | exploitation |
-| 111 | `crates/kongruenz-keycloak/src/lib.rs` | `Tolérance de 30 s et un rafraîchissement au plus toutes les 10 s` | valeurs par défaut : 30 s de tolérance, 10 s entre deux rafraîchissements JWKS (A-13) | toujours marqué | — | exploitation |
-| 112 | `docs/pilotage/attente-noyau.md` | `suivi par cargo deny` | suivi des avis de sécurité de jsonwebtoken 9 (A-13) | toujours marqué | — | Architecte |
-| 113 | `docs/pilotage/attente-noyau.md` | `deux valeurs sont` | tolérance et intervalle de rafraîchissement (A-13) | toujours marqué | — | exploitation |
-| 114 | `harness/run-services.sh` | `celui du poste` | uid de l'image Keycloak égal à celui du poste ailleurs que sur ce poste (story 1.8) | toujours marqué | — | terrain |
-| 115 | `docs/pilotage/attente-noyau.md` | `durée de vie des jetons du royaume` | rétention des déconnexions en mémoire égale à la durée de vie des jetons plus la tolérance (A-14, story 1.10) | toujours marqué | — | exploitation |
+| 103 | `apps/kongruenz-monolith/src/main.rs` | `(défaut` | adresse d'écoute par défaut du binaire | toujours marqué | associe B-9 | terrain, story 4.5 |
+| 104 | `docs/pilotage/attente-associe.md` | `à confirmer]` | options par défaut de l'associé (arrêts B-3 à B-5) | toujours marqué | attente-associe | PO |
+| 105 | `docs/pilotage/attente-associe.md` | `options par défaut)` | correspondance codes de refus et statuts HTTP appliquée à la 2.3 (B-6) | toujours marqué | attente-associe B-6 | PO |
+| 106 | `docs/pilotage/attente-associe.md` | `sans portée` | la lecture n'exige qu'un jeton vérifié, sans portée (B-7) | toujours marqué | attente-associe B-7 | PO |
+| 107 | `docs/pilotage/attente-associe.md` | `cas n'est pas prouvé.` | publication hors d'ordre sous plusieurs ouvriers (B-8) | toujours marqué | attente-associe B-8 | noyau, story 1.5 |
+| 108 | `modules/associe/associe-application/src/commande.rs` | `à confirmer, attente-associe B-5` | version d'un objet fixée par le fait qui en résulte | toujours marqué | attente-associe B-5 | PO |
+| 109 | `modules/associe/associe-application/src/lecture.rs` | `à confirmer, A-5` | `entrees` d'une chaîne rompue compte les entrées lues | toujours marqué | attente-associe A-5 | PO |
+| 110 | `modules/associe/associe-application/src/lecture.rs` | `l'est` | page de faits rompue dès qu'un flux l'est | toujours marqué | attente-associe B-6 | PO |
+| 111 | `modules/associe/associe-application/src/lecture.rs` | `à confirmer, attente-associe B-7` | flux sans entrée = chaîne vide intacte | toujours marqué | attente-associe B-7 | PO |
+| 112 | `modules/associe/associe-application/src/repli.rs` | `à confirmer, attente-noyau A-2` | la charge d'un fait est celle de sa commande | toujours marqué | attente-noyau A-2 | PO |
+| 113 | `modules/associe/associe-application/src/service.rs` | `à confirmer, attente-associe B-6]` | règle de refus du service (B-6) | toujours marqué | attente-associe B-6 | PO |
+| 114 | `modules/associe/associe-http/src/lib.rs` | `16 Kio` | borne du corps d'une commande à 16 Kio | toujours marqué | attente-associe B-6 | PO |
+| 115 | `modules/associe/associe-http/src/lib.rs` | `Le statut HTTP d'un code de refus` | statut HTTP d'un code de refus | toujours marqué | attente-associe B-6 | PO |
+| 116 | `modules/associe/associe-http/tests/http.rs` | `B-6,` | statuts attendus par les tests HTTP (B-6) | toujours marqué | attente-associe B-6 | PO |
+| 117 | `docs/propositions/sluis-depuis-terrain.md` | `Point à confirmer pour Garage v2.6.0` | verrouillage d'objets absent de Garage v2.6.0 | toujours marqué | S1 en partie (page sans version) | terrain, story 4.6 |
+| 118 | `docs/adr/ADR-019-sluis-lite-deploiement-consenti.md` | `au premier déploiement consenti,` | le passage en ADM raccourcit le délai de livraison | toujours marqué | — | PO, à la première livraison mesurée |
+| 119 | `docs/adr/ADR-019-sluis-lite-deploiement-consenti.md` | `Le moteur OpenBao qui délivre ces identifiants` | OpenBao sait délivrer des identifiants éphémères par type (OVH, SSH signé, kubeconfig borné) | toujours marqué | documentation OpenBao, à lire avant la story L.6 | superviseur |
+| 120 | `crates/kongruenz-postgres/migrations/0001_audit.up.sql` | `doit exister avant ; il ne reçoit que SELECT et INSERT` | nom du rôle applicatif `kongruenz_app` (story 1.7) | toujours marqué | — | Architecte, à la recette de A-9 |
+| 121 | `docs/pilotage/attente-noyau.md` | `Refus métier mémorisé ou non` | refus métier mémorisé ou non par le bus (A-8, story 1.5) | toujours marqué | — | Architecte |
+| 122 | `docs/pilotage/attente-noyau.md` | `Nom du rôle applicatif` | nom du rôle applicatif (A-9, story 1.7) | toujours marqué | — | Architecte |
+| 123 | `docs/pilotage/attente-noyau.md` | `postgresql:19.0` | version de PostgreSQL visée en cluster (A-9) | toujours marqué | — | terrain |
+| 124 | `docs/pilotage/attente-noyau.md` | `TLS vers OpenBao` | TLS vers OpenBao en cluster (A-10, story 1.9) | toujours marqué | — | terrain |
+| 125 | `docs/pilotage/attente-noyau.md` | `une ancre écrasée ne prouve plus l'état antérieur` | recommandation sur l'ancre de zone 3 (A-11) | toujours marqué | — | PO |
+| 126 | `docs/pilotage/attente-noyau.md` | `sérialiser les ajouts, ou adopter l'option 2` | séquence globale de l'audit (A-12, point 2) | toujours marqué | — | Architecte |
+| 127 | `crates/kongruenz-keycloak/src/lib.rs` | `Décalage d'horloge toléré sur` | décalage d'horloge toléré par le vérificateur Keycloak (A-13, story 1.8) | toujours marqué | — | exploitation |
+| 128 | `crates/kongruenz-keycloak/src/lib.rs` | `Tolérance de 30 s et un rafraîchissement au plus toutes les 10 s` | valeurs par défaut : 30 s de tolérance, 10 s entre deux rafraîchissements JWKS (A-13) | toujours marqué | — | exploitation |
+| 129 | `docs/pilotage/attente-noyau.md` | `suivi par cargo deny` | suivi des avis de sécurité de jsonwebtoken 9 (A-13) | toujours marqué | — | Architecte |
+| 130 | `docs/pilotage/attente-noyau.md` | `deux valeurs sont` | tolérance et intervalle de rafraîchissement (A-13) | toujours marqué | — | exploitation |
+| 131 | `harness/run-services.sh` | `celui du poste` | uid de l'image Keycloak égal à celui du poste ailleurs que sur ce poste (story 1.8) | toujours marqué | — | terrain |
+| 132 | `docs/pilotage/attente-noyau.md` | `durée de vie des jetons du royaume` | rétention des déconnexions en mémoire égale à la durée de vie des jetons plus la tolérance (A-14, story 1.10) | toujours marqué | — | exploitation |
 
 ## Décompte
 
-116 marquages au relevé du gate après fusion du noyau, 115 lignes (une ligne couvre tous les marquages de sa ligne ; n° 103 à 115 : noyau, épopée 1) :
+135 marquages, 132 lignes (une ligne couvre tous les marquages de sa ligne, la ligne 45 du PRD en porte deux ; n° 120 à 132 : noyau, épopée 1) :
 
 - **confirmé** : 7 lignes (n° 5, 34, 41, 45, 51, 52, 59), sur trois sources (S1, S2, S5) ;
-- **toujours marqué** : 83 lignes, dont 12 « en partie » (n° 31, 44, 47, 48, 49, 58, 60, 64, 66, 74, 95, 98) ; S3 et S4
+- **toujours marqué** : 100 lignes, dont 12 « en partie » (n° 31, 44, 47, 48, 49, 58, 60, 64, 66, 74, 95, 98) ; S3 et S4
   ne lèvent les restaurations qu'en partie, partout où elles sont citées ;
 - **tranché par le PO** : 8 lignes (n° 2, 3, 32, 33, 39, 73, 93, 99 : A6, A9, R1, ADR-018) ;
 - **règle** : 17 lignes.

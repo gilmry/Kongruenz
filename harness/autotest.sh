@@ -192,6 +192,20 @@ printf '[dependencies]\nintrus-domain = { path = "../intrus-domain" }\n' >> "$T/
 sed -i 's/members = \["mini-domain"\]/members = ["mini-domain", "kongruenz-monolith", "intrus-domain"]/' "$T/d/Cargo.toml"
 s="$(KZ_RACINE="$T/d" bash "$T/d/harness/verify.sh" 2>&1)"; c=$?
 if [ "$c" -ne 0 ] && grep -q "V5" <<<"$s"; then ok "verify : tranche qui lie un autre module → rouge « V5 »"; else ko "verify : tranche non bornée (code $c) $s"; fi
+# Story 2.3 : V5 nomme ses crates ; l'adaptateur HTTP de l'associé passe, un autre crate
+# « associe-* » rougit (le préfixe ne suffit plus).
+mini
+for c in kongruenz-monolith associe-http associe-intrus; do
+  mkdir -p "$T/d/$c/src"; echo "//! Crate de l'autotest." > "$T/d/$c/src/lib.rs"
+  printf '[package]\nname = "%s"\nversion = "0.1.0"\nedition = "2024"\nlicense = "AGPL-3.0-or-later"\npublish = false\n' "$c" > "$T/d/$c/Cargo.toml"
+done
+printf '[dependencies]\nassocie-http = { path = "../associe-http" }\n' >> "$T/d/kongruenz-monolith/Cargo.toml"
+sed -i 's/members = \["mini-domain"\]/members = ["mini-domain", "kongruenz-monolith", "associe-http", "associe-intrus"]/' "$T/d/Cargo.toml"
+s="$(KZ_RACINE="$T/d" bash "$T/d/harness/verify.sh" 2>&1)"; c=$?
+if ! grep -q "V5" <<<"$s"; then ok "verify : tranche qui lie l'adaptateur HTTP de l'associé → pas de « V5 »"; else ko "verify : adaptateur HTTP refusé par V5 (code $c) $s"; fi
+printf 'associe-intrus = { path = "../associe-intrus" }\n' >> "$T/d/kongruenz-monolith/Cargo.toml"
+s="$(KZ_RACINE="$T/d" bash "$T/d/harness/verify.sh" 2>&1)"; c=$?
+if [ "$c" -ne 0 ] && grep -q "V5 le binaire de la tranche lie associe-intrus" <<<"$s"; then ok "verify : tranche qui lie un autre crate associe-* → rouge « V5 »"; else ko "verify : associe-intrus non vu (code $c) $s"; fi
 
 # --- verify : lien versionné qui sort du dépôt ---
 mini
@@ -229,13 +243,25 @@ rendu "ouverture élargie à tout port" "ouverture-differente" \
 rendu "socle pris par une plage" "version-socle" \
   "sed -i 's/^  version: 0.1.0$/  version: \">=0.1.0\"/' deploiement/applicatif/os-associe/Chart.yaml"
 
-# --- verrou commun : un second gate lourd attend ---
+# --- verrou commun : une place prise, un second gate passe ; toutes prises, il attend ---
 ( flock -o "$KZ_VERROU" sleep 3 ) &
 sleep 0.5
 debut=$(date +%s)
-( source "$H/commun.sh"; lourd true )
+( source "$H/commun.sh"; KZ_VERROU_PLACES=2 lourd true )
 attente=$(( $(date +%s) - debut )); wait
-[ "$attente" -ge 2 ] && ok "verrou : le second gate a attendu ${attente} s" || ko "verrou : pas d'attente (${attente} s)"
+[ "$attente" -lt 2 ] && ok "verrou : une place libre, le second gate passe (${attente} s)" || ko "verrou : seconde place non prise (${attente} s)"
+( flock -o "$KZ_VERROU" sleep 3 ) & ( flock -o "$KZ_VERROU.2" sleep 3 ) &
+sleep 0.5
+debut=$(date +%s)
+( source "$H/commun.sh"; KZ_VERROU_PLACES=2 lourd true )
+attente=$(( $(date +%s) - debut )); wait
+[ "$attente" -ge 2 ] && ok "verrou : deux places prises, le troisième gate a attendu ${attente} s" || ko "verrou : pas d'attente (${attente} s)"
+( source "$H/commun.sh"; KZ_VERROU_PLACES=2 lourd sh -c 'exit 3' ); c=$?
+[ "$c" -eq 3 ] && ok "verrou : le code de la commande est rendu tel quel" || ko "verrou : code $c au lieu de 3"
+( flock -o "$KZ_VERROU" sleep 3 ) &
+sleep 0.5
+( set -e; source "$H/commun.sh"; KZ_VERROU_PLACES=2 lourd true ); c=$?; wait
+[ "$c" -eq 0 ] && ok "verrou : sous set -e, une place prise ne fait pas sortir le gate" || ko "verrou : sous set -e, sortie $c"
 
 # --- a-confirmer : marquage absent de l'inventaire, repère périmé, état hors liste ---
 A="$T/ac"; rm -rf "$A"; mkdir -p "$A/harness" "$A/docs/pilotage"; cp "$H/commun.sh" "$H/run-a-confirmer.sh" "$A/harness/"

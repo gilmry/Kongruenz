@@ -413,3 +413,16 @@ adaptateur en mémoire (`RevocationsMemoire`), vérification du `logout_token` d
      pas entre deux redémarrages ni entre deux répliques : un port persistant reste à écrire.
    - Branche « `sub` seul » : prouvée en mémoire seulement ; Keycloak 26.8.2 envoie toujours
      `sid` pour une session.
+7. **Ce que la fusion de `main` (associé 2.1 à 3.1) a laissé en l'état.** Le service de
+   l'associé appelle `relire_et_verifier` à cinq arguments. Cette forme est gardée telle
+   quelle, sans révocation ; la vérification avec révocations est
+   `relire_et_verifier_revocations`, qui prend en plus le port `Revocations`. Brancher le
+   service de l'associé dessus (un port de plus à lui fournir, refus `jeton_revoque`) relève
+   de l'associé : tant que ce n'est pas fait, une session fermée n'est pas refusée sur ses
+   commandes.
+   - Option A : l'associé passe à `relire_et_verifier_revocations` et reçoit le port ; la
+     forme à cinq arguments est ensuite retirée.
+   - Option B : le noyau retire la forme à cinq arguments et adapte lui-même l'appel.
+   - Recommandation : A, par l'associé, à sa prochaine story ; le noyau n'a touché aux
+     fichiers de l'associé que pour la fusion (trois littéraux `Habilitation` de ses tests,
+     complétés par `emis_le` et `session: None`).

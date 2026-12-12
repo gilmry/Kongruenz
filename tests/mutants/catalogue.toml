@@ -212,8 +212,8 @@ tests = ["kongruenz-kernel::vocabulaire::tests"]
 id = "M-ADR-003-1"
 protege = "ADR-003"
 fichier = "apps/kongruenz-monolith/src/main.rs"
-avant = "const MODULES: [&str; 3] = [\"noyau\", \"bus\", associe_application::MODULE];\n"
-apres = "const MODULES: [&str; 3] = [\"noyau\", \"bus\", \"\"];\n"
+avant = "const MODULES: [&str; 4] = [\"noyau\", \"bus\", associe_application::MODULE, \"http\"];\n"
+apres = "const MODULES: [&str; 4] = [\"noyau\", \"bus\", \"\", \"http\"];\n"
 tests = ["kongruenz-monolith"]
 
 # Story 1.5 — bus idempotents et abonnés vérifiant l'audit (FR-002, DoD 2 et 5).
@@ -270,7 +270,7 @@ apres = "        (Some(\"23505\"), Some(\"audit_entrees_flux\")) => ErreurMagasi
 tests = ["kongruenz-postgres::tests"]
 
 [[mutant]]
-id = "M-DoD-5-1"
+id = "M-DoD-5-2"
 protege = "DoD-5"
 fichier = "crates/kongruenz-postgres/src/lib.rs"
 avant = "        (Some(\"23505\"), Some(\"messages_traites_message\" | \"audit_entrees_message\")) => {\n"
@@ -302,16 +302,16 @@ apres = "    if false {\n"
 tests = ["kongruenz-openbao::tests"]
 
 [[mutant]]
-id = "M-FR-004-4"
-protege = "FR-004"
+id = "M-DoD-1-2"
+protege = "DoD-1"
 fichier = "crates/kongruenz-memoire/src/cles.rs"
 avant = "        if existante == publique {\n"
 apres = "        if true {\n"
 tests = ["kongruenz-memoire::cles::tests"]
 
 [[mutant]]
-id = "M-FR-004-5"
-protege = "FR-004"
+id = "M-DoD-1-3"
+protege = "DoD-1"
 fichier = "crates/kongruenz-kernel/src/cles.rs"
 avant = "        dernier_hash: dernier_hash.unwrap_or(Hash32::GENESIS),\n"
 apres = "        dernier_hash: Hash32::GENESIS,\n"
@@ -424,3 +424,155 @@ fichier = "crates/kongruenz-keycloak/src/lib.rs"
 avant = "        if typ != Some(TYP_DECONNEXION) {\n"
 apres = "        if false {\n"
 tests = ["kongruenz-keycloak::essais"]
+
+# Story 2.1 — proposer, consentir, objecter (FR-010 à FR-012). Le refus d'agent existe à deux
+# étages (habilitation du noyau, domaine) : le mutant du domaine est jugé par les tests qui
+# appellent la décision du domaine directement.
+[[mutant]]
+id = "M-SEC-002-1"
+protege = "SEC-002"
+fichier = "modules/associe/associe-domain/src/lib.rs"
+avant = "        NatureActeur::Agent | NatureActeur::Service => Err(ErreurDomaine::ActeurNonHumain),\n"
+apres = "        NatureActeur::Agent | NatureActeur::Service => Ok(()),\n"
+tests = ["associe-domain"]
+
+[[mutant]]
+id = "M-FR-011-1"
+protege = "FR-011"
+fichier = "modules/associe/associe-domain/src/regles.rs"
+avant = "        Situation::AConsenti,\n        Acte::Consentir,\n        Effet::SansEffet,\n"
+apres = "        Situation::AConsenti,\n        Acte::Consentir,\n        Effet::Enregistrer,\n"
+tests = ["associe-application::second_consentement_du_meme_associe_sans_effet"]
+
+[[mutant]]
+id = "M-FR-012-1"
+protege = "FR-012"
+fichier = "modules/associe/associe-domain/src/regles.rs"
+avant = "        (Some(Position::Objection(m)), Some(r)) if m == r => Situation::AObjecteMemeMotif,\n"
+apres = "        (Some(Position::Objection(m)), Some(r)) if m != r => Situation::AObjecteMemeMotif,\n"
+tests = ["associe-domain"]
+
+[[mutant]]
+id = "M-DoD-5-1"
+protege = "DoD-5"
+fichier = "modules/associe/associe-application/src/service.rs"
+avant = "        if let Some(a) = self.journal.deja_traite(env.message_id()).await? {\n"
+apres = "        if let Some(a) = None::<Accuse> {\n"
+tests = ["associe-application::le_meme_message_rejoue_un_seul_effet"]
+
+# Story 2.2 — signaler un conflit, décider l'escalade (FR-013, FR-014, DoD 6).
+[[mutant]]
+id = "M-DoD-6-1"
+protege = "DoD-6"
+fichier = "modules/associe/associe-domain/src/proposition.rs"
+avant = "            && !cite.is_some_and(Conflit::est_escalade)\n"
+apres = "            && cite.is_none()\n"
+tests = ["associe-application::proposition_citant_un_conflit_non_escalade_refusee"]
+
+[[mutant]]
+id = "M-FR-014-1"
+protege = "FR-014"
+fichier = "modules/associe/associe-application/src/memoire.rs"
+avant = "        if entree.version() != derniere.next() {\n"
+apres = "        if false {\n"
+tests = ["associe-application::deux_decisions_concurrentes_une_seule_gagne"]
+
+[[mutant]]
+id = "M-FR-014-2"
+protege = "FR-014"
+fichier = "modules/associe/associe-domain/src/conflit.rs"
+avant = "        if c.etat == EtatConflit::Escalade {\n            return Err(ErreurDomaine::ObjetClos);\n"
+apres = "        if false {\n            return Err(ErreurDomaine::ObjetClos);\n"
+tests = ["associe-domain"]
+
+[[mutant]]
+id = "M-SEC-010-1"
+protege = "SEC-010"
+fichier = "modules/associe/associe-application/src/service.rs"
+avant = "        T::ConflitSignaler => Some(T::ConflitSignale),\n"
+apres = "        T::ConflitSignaler => Some(T::ConflitEscaladeDecidee),\n"
+tests = ["associe-application::aucun_abonne_ne_produit_de_fait_adcon_a_partir_d_un_signal"]
+
+# Story 3.1 — projection et lecture (FR-020, FR-004) ; registre de faits du cockpit (A9).
+[[mutant]]
+id = "M-SEC-012-1"
+protege = "SEC-012"
+fichier = "modules/associe/associe-application/src/lecture.rs"
+avant = "            .map_err(|_| RefusProjection::Signature)?;\n"
+apres = "            .ok();\n"
+tests = ["associe-application::la_projection_refuse_un_fait_non_verifie"]
+
+[[mutant]]
+id = "M-FR-020-1"
+protege = "FR-020"
+fichier = "harness/registre-faits.sh"
+avant = "[ \"$statut\" = 200 ] || rouge \"statut $statut reçu, 200 attendu ; ancien registre gardé.\"\n"
+apres = "true || rouge \"statut $statut reçu, 200 attendu ; ancien registre gardé.\"\n"
+tests = ["associe-http::un_echec_laisse_l_ancien_registre_intact"]
+
+[[mutant]]
+id = "M-FR-020-2"
+protege = "FR-020"
+fichier = "harness/registre-faits.sh"
+avant = "      --output \"$tmp\" --write-out"
+apres = "      --output \"$dest/registre-faits.json\" --write-out"
+tests = ["associe-http::un_echec_laisse_l_ancien_registre_intact"]
+
+[[mutant]]
+id = "M-FR-020-3"
+protege = "FR-020"
+fichier = "harness/registre-faits.sh"
+avant = "python3 -I - \"$tmp\" <<'PY' || rouge"
+apres = "true <<'PY' || rouge"
+tests = ["associe-http::un_echec_laisse_l_ancien_registre_intact"]
+
+# Story T.1 — documentation vivante : le test lié au flux 3 sait rougir quand la vérification
+# d'un flux ne rejoue plus la chaîne.
+[[mutant]]
+id = "M-FR-004-4"
+protege = "FR-004"
+fichier = "modules/associe/associe-application/src/lecture.rs"
+avant = "        let verdict = verifier_chaine(&flux, &entrees, &(self.trousseau)());\n"
+apres = "        let verdict = Verdict::Intacte { entrees: entrees.len() as u64, dernier_hash: None };\n"
+tests = ["associe-application::flux_3_retouche_en_base_rompt_la_chaine"]
+
+# Story 2.3 — adaptateur HTTP actix-web (contrat, ADR-013, ADR-016) ; story 3.1, écriture sur la vue.
+[[mutant]]
+id = "M-SEC-001-1"
+protege = "SEC-001"
+fichier = "modules/associe/associe-http/src/lib.rs"
+avant = "    a.jetons.verifier(jeton).await.map_err(|r| refus(r.code()))\n"
+apres = "    a.jetons.verifier(jeton).await.map_err(|_| refus(CodeRefus::JetonInvalide))\n"
+tests = ["associe-http::chaque_code_de_refus_atteint_sans_echo"]
+
+[[mutant]]
+id = "M-SEC-001-2"
+protege = "SEC-001"
+fichier = "modules/associe/associe-http/src/lib.rs"
+avant = "    if let Err(r) = authentifier(&a, &req).await {\n        return r;\n    }\n    let Ok(p) = web::Query"
+apres = "    let Ok(p) = web::Query"
+tests = ["associe-http::lecture_servie_selon_le_contrat"]
+
+[[mutant]]
+id = "M-SEC-003-1"
+protege = "SEC-003"
+fichier = "modules/associe/associe-http/src/lib.rs"
+avant = "        .app_data(web::PayloadConfig::new(BORNE_CORPS))\n"
+apres = "        .app_data(web::PayloadConfig::new(BORNE_CORPS * 4))\n"
+tests = ["associe-http::corps_vide_borne_et_autorisation_mal_formee"]
+
+[[mutant]]
+id = "M-FR-020-4"
+protege = "FR-020"
+fichier = "modules/associe/associe-http/src/lib.rs"
+avant = "        .service(web::resource(\"/v1/faits\").route(web::get().to(lire_faits)))\n"
+apres = "        .service(web::resource(\"/v1/faits\").route(web::route().to(lire_faits)))\n"
+tests = ["associe-http::ecrire_sur_faits_refuse_sans_effet"]
+
+[[mutant]]
+id = "M-ADR-013-3"
+protege = "ADR-013"
+fichier = "modules/associe/associe-http/src/lib.rs"
+avant = "        C::ConflitDeVersion => StatusCode::CONFLICT,\n"
+apres = "        C::ConflitDeVersion => StatusCode::BAD_REQUEST,\n"
+tests = ["associe-http::chaque_code_de_refus_atteint_sans_echo"]

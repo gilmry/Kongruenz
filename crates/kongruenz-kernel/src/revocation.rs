@@ -5,7 +5,7 @@
 //! sujet (`sub`) ou les deux. L'adaptateur le vérifie comme un jeton ([`VerificateurDeconnexion`])
 //! et en tire une [`Deconnexion`] ; [`recevoir_deconnexion`] l'inscrit au port [`Revocations`].
 //! Le gestionnaire interroge ce port après la revérification de l'habilitation
-//! ([`crate::habilitation::relire_et_verifier`]).
+//! ([`crate::habilitation::relire_et_verifier_revocations`]).
 //!
 //! Règle ([`revoque_par`]) :
 //! - **session** désignée : toute habilitation de cette session est révoquée (une session fermée
