@@ -451,3 +451,11 @@ fichier = "crates/kongruenz-contrat/src/lib.rs"
 avant = "#[serde(deny_unknown_fields)]\npub struct ChargeConstaterEchec {\n"
 apres = "pub struct ChargeConstaterEchec {\n"
 tests = ["kongruenz-contrat"]
+
+[[mutant]]
+id = "M-ADR-013-5"
+protege = "ADR-013"
+fichier = "docs/contrat/schemas/Commande.1.json"
+avant = "      \"enum\": [\n        \"revision_introuvable\",\n"
+apres = "      \"x-enum\": [\n        \"revision_introuvable\",\n"
+tests = ["kongruenz-contrat::exemples_et_contre_exemples"]

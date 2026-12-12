@@ -100,7 +100,7 @@ Ce que L.2 doit poser :
 - Les jetons machine avec portée (agent demandeur, exécutant) se déclarent dans Keycloak (ADR-019,
   conséquences) ; noms des claims : ADR-012 § 5.
 
-## L1-6 — Projection des faits de déploiement · pour L.2 et L.3
+## L1-6 — Flux au contrat, projection reportée · pour L.2 et L.3, [à confirmer] par le PO
 
 **Contexte.** `FluxType` reçoit `deploiement.demande` en v0.3.0 : sans lui, ni `Accuse` ni
 `Verification` ne décrivent une demande, et l'exécutant ne peut pas faire vérifier la chaîne de
@@ -110,9 +110,10 @@ n'ai étendu ni `Fait.etat` ni `Fait.role` : la vue d'un fait de déploiement (�
 associés) relève de la projection.
 
 - **Option 1 (appliquée)** : L.1 n'ajoute que le flux. La projection de l'associé refuse un fait de
-  déploiement (`Illisible`, compté). La route de vérification, qui ne fait que rejouer une chaîne,
-  reconnaît le flux ; tant qu'aucun cas d'usage n'écrit, elle rend une chaîne vide intacte
-  (attente-associe B-7).
+  déploiement (`Illisible`, compté ; non prouvé par un test, aucun fait de déploiement n'étant
+  écrit avant L.2). La vérification, qui ne fait que rejouer une chaîne, reconnaît le flux ; tant
+  qu'aucun cas d'usage n'écrit, elle rend une chaîne vide intacte (attente-associe B-7 ; test
+  `flux_de_deploiement_vide_et_intact`, au niveau du cas d'usage, pas de la route HTTP).
 - **Option 2** : ajouter dès L.1 les quatre états et deux rôles (`agent`, `executant`) à `Fait`. Cela
   fixe au contrat des noms de rôle qu'aucun ADR ne donne.
 
@@ -123,3 +124,15 @@ son vocabulaire (`Vocabulaire::est_commande`). Les quatre commandes, en `opcon.c
 par le bus de commandes ; les quatre faits, en `opcon.evenement`, par le bus d'événements. Le test
 `les_huit_types_du_deploiement_sont_opcon` le vérifie pour chacun, avec sa version (1) et son type
 parent (`kongruenz.opcon.Commande`, `kongruenz.opcon.Evenement`).
+
+## L1-8 — Nom du champ d'identifiant de la demande · [à confirmer] par le PO
+
+**Contexte.** La mission nomme le champ `demande`. Le modèle existant nomme l'identifiant d'un objet
+`<objet>_id` (`proposition_id`, `conflit_id`), et `Reference` ou `sujet` désignent ailleurs autre
+chose qu'un UUID. L'identifiant est choisi par celui qui dépose `Demander` (comme `proposition_id`
+par celui qui propose) ; il devient l'identifiant du flux `deploiement.demande`. Renommer après
+acceptation du contrat serait une rupture (ADR-013 § 5).
+
+- **Option 1 (appliquée)** : `demande_id`, sur le modèle de `proposition_id`.
+- **Option 2** : `demande`, le nom de la mission.
+

@@ -171,14 +171,16 @@ fédérations. Les points qui en dépendent restent marqués.
 | 121 | `docs/pilotage/attente-l1.md` | `## L1-3 — Le consentement répète la cible` | `Autoriser` porte la cible et `autorisation: autoriser` | toujours marqué | attente-l1 L1-3 ; ADR-019, précision 2 | PO |
 | 122 | `docs/pilotage/attente-l1.md` | `## L1-4 — Motifs d'échec` | six motifs d'échec fermés, dont `chaine_rompue` et `depot_non_conforme` | toujours marqué | attente-l1 L1-4 | PO |
 | 123 | `docs/pilotage/attente-l1.md` | `## L1-5 — Portées du registre d'habilitations` | noms et exigences des portées du déploiement, posés en L.2 | toujours marqué | attente-l1 L1-5 | PO, story L.2 |
+| 124 | `docs/pilotage/attente-l1.md` | `## L1-6 — Flux au contrat, projection reportée` | `FluxType` étendu à `deploiement.demande` ; `Fait.etat` et `Fait.role` inchangés | toujours marqué | attente-l1 L1-6 | PO, stories L.2 et L.3 |
+| 125 | `docs/pilotage/attente-l1.md` | `## L1-8 — Nom du champ d'identifiant de la demande` | l'identifiant s'appelle `demande_id` | toujours marqué | attente-l1 L1-8 | PO |
 
 ## Décompte
 
-124 marquages, 123 lignes (la ligne 45 du PRD en porte deux), recomptés le 2026-12-12 à la story L.1
-(n° 119 à 123) :
+126 marquages, 125 lignes (la ligne 45 du PRD en porte deux), recomptés le 2026-12-12 à la story L.1
+(n° 119 à 125) :
 
 - **confirmé** : 7 lignes (n° 5, 34, 41, 45, 51, 52, 59), sur trois sources (S1, S2, S5) ;
-- **toujours marqué** : 90 lignes, dont 6 « en partie » (n° 47, 48, 60, 74, 95, 98) ; S3 et S4
+- **toujours marqué** : 92 lignes, dont 6 « en partie » (n° 47, 48, 60, 74, 95, 98) ; S3 et S4
   ne lèvent les restaurations qu'en partie, partout où elles sont citées ;
 - **tranché par le PO** : 9 lignes (n° 2, 3, 32, 33, 39, 73, 93, 99, 119 : A6, A9, R1, ADR-018,
   décision du 2026-12-12 sur les applications déployables) ;
