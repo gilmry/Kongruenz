@@ -151,6 +151,8 @@ async fn flux_4_jeton_expire_hors_portee_ou_agent_refuse() {
                     .collect(),
                 niveau: Niveau(2),
                 expire_le: OccurredAt(b.maintenant.0),
+                emis_le: OccurredAt(b.maintenant.0 - chrono::Duration::seconds(300)),
+                session: None,
             },
         )
         .await

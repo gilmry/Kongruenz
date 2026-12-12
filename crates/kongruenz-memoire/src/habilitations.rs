@@ -94,6 +94,8 @@ mod tests {
             portees: [Portee::try_from("associe.rfc.consentir").unwrap()].into(),
             niveau: Niveau(niveau),
             expire_le: t(exp),
+            emis_le: t(exp - 300),
+            session: None,
         }
     }
 

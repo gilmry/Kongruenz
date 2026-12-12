@@ -1,37 +1,66 @@
-//! CQRS — chemin **écriture** (Commands).
+//! CQRS — chemin **écriture** (Commands), idempotent par `message_id` (FR-002).
 
-use crate::result::KernelResult;
 use async_trait::async_trait;
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
+
+use crate::enveloppe::Enveloppe;
+use crate::faits::ErreurMagasin;
 
 /// Marker d'une `Command`.
 ///
 /// Une commande exprime une **intention de changement** (`CreateMeeting`,
 /// `RegisterVote`). Toujours nommée à l'impératif. Toujours sérialisable
 /// pour autoriser un routage par broker en mode micro.
+///
+/// Son résultat est sérialisable : un message déjà traité renvoie **le même** résultat, relu,
+/// sans nouvel effet. Son erreur est typée et sait porter les erreurs du bus.
 pub trait Command: Serialize + for<'de> Deserialize<'de> + Send + Sync + 'static {
-    /// Type associé : retour utile du handler (souvent `()` ou un id créé).
-    type Output: Send + 'static;
+    /// Résultat de la commande, mémorisé avec son `message_id`.
+    type Output: Serialize + DeserializeOwned + Send + Sync + 'static;
+    /// Erreur typée du gestionnaire (ADR-005).
+    type Erreur: From<ErreurBus> + Send + 'static;
 
-    /// Nom canonique de la commande (`<module>.<Verb><Aggregate>`).
+    /// Nom canonique de la commande (routage, journaux).
     fn command_type(&self) -> &'static str;
 }
 
-/// Handler d'une commande spécifique.
-///
-/// L'`Application Service` se traduit le plus souvent en un
-/// `CommandHandler` qui : charge les agrégats via les ports, exécute la
-/// logique métier, persiste, publie les Application Events.
-#[async_trait]
-pub trait CommandHandler<C: Command>: Send + Sync {
-    async fn handle(&self, command: C) -> KernelResult<C::Output>;
+/// Erreur du bus lui-même, distincte des refus du gestionnaire.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+pub enum ErreurBus {
+    /// Aucun gestionnaire enregistré pour ce type de commande.
+    #[error("aucun gestionnaire pour {0}")]
+    SansGestionnaire(&'static str),
+    /// Résultat mémorisé illisible, ou résultat non sérialisable.
+    #[error("résultat mémorisé illisible")]
+    Resultat,
+    /// La mémoire des messages traités n'a pas répondu.
+    #[error(transparent)]
+    Traites(#[from] ErreurMagasin),
 }
 
-/// Bus de commandes.
-///
-/// L'implémentation concrète résout le handler à partir du `command_type`.
-/// Le contrat reste générique : route, exécute, retourne.
+/// Gestionnaire d'une commande : il reçoit l'enveloppe (acteur, `jti`, `message_id`, cause).
+#[async_trait]
+pub trait CommandHandler<C: Command>: Send + Sync {
+    /// Traite la commande.
+    ///
+    /// # Errors
+    /// L'erreur typée de la commande.
+    async fn handle(&self, enveloppe: &Enveloppe, command: C) -> Result<C::Output, C::Erreur>;
+}
+
+/// Bus de commandes : route vers le gestionnaire du type, une seule fois par `message_id`.
 #[async_trait]
 pub trait CommandBus: Send + Sync {
-    async fn dispatch<C: Command>(&self, command: C) -> KernelResult<C::Output>;
+    /// Envoie une commande. Un `message_id` déjà traité, ou en cours, rend le même résultat
+    /// sans nouvel effet ; une erreur n'est pas mémorisée (le message peut être rejoué).
+    ///
+    /// # Errors
+    /// [`ErreurBus`] converti, ou l'erreur du gestionnaire.
+    async fn dispatch<C: Command>(
+        &self,
+        enveloppe: Enveloppe,
+        command: C,
+    ) -> Result<C::Output, C::Erreur>;
 }

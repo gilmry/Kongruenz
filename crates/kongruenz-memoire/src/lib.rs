@@ -5,9 +5,29 @@
 //!   écrite, ni journalisée, ni montrée par `Debug`. Dans le cluster, OpenBao transit la remplace
 //!   derrière le même port (story 1.9).
 //! - [`HabilitationsMemoire`] : port `Habilitations` d'ADR-012, borné par l'expiration.
+//! - [`RevocationsMemoire`] : port `Revocations` (story 1.10), borné par la durée de vie maximale
+//!   des jetons.
+//! - [`MagasinAuditMemoire`] : magasin d'audit, ajout seul, entrée et message traité ensemble.
+//! - [`VerificateurFictif`] : port `VerificateurJeton`, table de jetons fictifs (tests).
+//! - [`BusCommandesMemoire`] : bus de commandes idempotent par `message_id` (FR-002).
+//! - [`RegistreClesMemoire`] et [`DepotAncreMemoire`] : registre des clés publiques en ajout seul
+//!   et dépôt d'ancres de zone 3 (la vérification ne dépend pas du signataire en ligne).
 
+mod bus_commandes;
+mod cles;
+#[cfg(test)]
+mod essai;
 mod habilitations;
+mod magasin;
+mod publication;
+mod revocations;
+mod verificateur;
+pub use bus_commandes::BusCommandesMemoire;
+pub use cles::{DepotAncreMemoire, RegistreClesMemoire};
 pub use habilitations::HabilitationsMemoire;
+pub use magasin::MagasinAuditMemoire;
+pub use revocations::RevocationsMemoire;
+pub use verificateur::VerificateurFictif;
 
 use std::io::Read;
 use std::sync::{Mutex, PoisonError};

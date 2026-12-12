@@ -5,6 +5,7 @@
 //! sérialisable, encapsulé dans une [`EventEnvelope`] qui transporte les
 //! métadonnées universelles (id, horodatage, version, agrégat source).
 
+use crate::faits::FaitAudite;
 use crate::ids::EventId;
 use crate::result::KernelResult;
 use crate::time::OccurredAt;
@@ -63,20 +64,21 @@ impl EventEnvelope {
     }
 }
 
-/// Subscriber : abonné à un type d'événement.
+/// Subscriber : abonné à un type de fait.
 ///
-/// Le `handle` reçoit une enveloppe et décide quoi en faire. Erreurs : le
-/// bus décide de la stratégie (retry, dead-letter, log) selon l'impl.
+/// Il reçoit un [`FaitAudite`] (v0.2, I-1) : jamais un fait brut, et il le revérifie avant de
+/// l'appliquer (voir [`crate::faits::AbonneLecteur`]). Erreurs : le bus décide de la stratégie
+/// (retry, dead-letter, log) selon l'impl.
 #[async_trait]
 pub trait EventSubscriber: Send + Sync {
-    /// Liste des `event_type` que ce subscriber consomme.
+    /// Liste des types consommés (noms qualifiés `module.agregat.Nom`).
     fn subscribed_to(&self) -> &[&'static str];
 
-    /// Gère un événement reçu.
-    async fn handle(&self, envelope: EventEnvelope) -> KernelResult<()>;
+    /// Gère un fait reçu.
+    async fn handle(&self, fait: &FaitAudite) -> KernelResult<()>;
 }
 
-/// Bus de publication d'événements.
+/// Bus de publication des faits audités.
 ///
 /// Deux implémentations canoniques :
 /// - `kongruenz-event-bus-inmemory` (mono) — synchrone, idéal en tests et
@@ -84,6 +86,6 @@ pub trait EventSubscriber: Send + Sync {
 /// - `kongruenz-event-bus-broker` (micro) — asynchrone via NATS/RabbitMQ/Redis.
 #[async_trait]
 pub trait EventBus: Send + Sync {
-    /// Publie une enveloppe ; le bus la route vers les subscribers concernés.
-    async fn publish(&self, envelope: EventEnvelope) -> KernelResult<()>;
+    /// Publie un fait audité ; le bus le route vers les abonnés de son type.
+    async fn publish(&self, fait: FaitAudite) -> KernelResult<()>;
 }

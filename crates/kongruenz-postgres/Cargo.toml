@@ -1,0 +1,29 @@
+[package]
+publish = false
+name = "kongruenz-postgres"
+description = "Adaptateur PostgreSQL du noyau Kongruenz : magasin d'audit en ajout seul et messages traités (ADR-011)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+
+[dependencies]
+kongruenz-kernel = { workspace = true }
+async-trait = { workspace = true }
+serde_json = { workspace = true }
+sqlx = { workspace = true }
+uuid = { workspace = true }
+
+[dev-dependencies]
+chrono = { workspace = true }
+kongruenz-contrat = { path = "../kongruenz-contrat" }
+kongruenz-memoire = { workspace = true }
+serde = { workspace = true }
+tokio = { workspace = true }
+
+[lints]
+workspace = true

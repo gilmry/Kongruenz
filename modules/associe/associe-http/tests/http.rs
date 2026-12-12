@@ -80,6 +80,8 @@ async fn emetteur_sur_mesure(b: &Banc, n: u8, niveau: u8, expire_le: OccurredAt)
                     .collect(),
                 niveau: Niveau(niveau),
                 expire_le,
+                emis_le: OccurredAt(expire_le.0 - chrono::Duration::seconds(300)),
+                session: None,
             },
         )
         .await

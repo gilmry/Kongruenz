@@ -121,6 +121,8 @@ impl Banc {
                         .collect(),
                     niveau: Niveau(2),
                     expire_le: OccurredAt(self.maintenant.0 + chrono::Duration::seconds(300)),
+                    emis_le: OccurredAt(self.maintenant.0),
+                    session: None,
                 },
             )
             .await

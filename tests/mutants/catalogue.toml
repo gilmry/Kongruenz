@@ -129,8 +129,8 @@ tests = ["kongruenz-kernel::audit::tests_verification"]
 id = "M-FR-004-2"
 protege = "FR-004"
 fichier = "crates/kongruenz-kernel/src/audit.rs"
-avant = "            Err(ErreurVerification::CleInconnue) => return rompue(RaisonRupture::CleInconnue),\n"
-apres = "            Err(ErreurVerification::CleInconnue) => return rompue(RaisonRupture::Signature),\n"
+avant = "        Err(ErreurVerification::CleInconnue) => Err(RaisonRupture::CleInconnue),\n"
+apres = "        Err(ErreurVerification::CleInconnue) => Err(RaisonRupture::Signature),\n"
 tests = ["kongruenz-kernel::audit::tests_verification"]
 
 [[mutant]]
@@ -216,6 +216,123 @@ avant = "const MODULES: [&str; 4] = [\"noyau\", \"bus\", associe_application::MO
 apres = "const MODULES: [&str; 4] = [\"noyau\", \"bus\", \"\", \"http\"];\n"
 tests = ["kongruenz-monolith"]
 
+# Story 1.5 — bus idempotents et abonnés vérifiant l'audit (FR-002, DoD 2 et 5).
+[[mutant]]
+id = "M-FR-002-1"
+protege = "FR-002"
+fichier = "crates/kongruenz-memoire/src/bus_commandes.rs"
+avant = "                .entry(id)\n"
+apres = "                .entry(MessageId::new())\n"
+tests = ["kongruenz-memoire::bus_commandes"]
+
+[[mutant]]
+id = "M-FR-002-2"
+protege = "FR-002"
+fichier = "crates/kongruenz-kernel/src/faits.rs"
+avant = "        if e.version() != courante.next() {\n"
+apres = "        if e.version() < courante.next() {\n"
+tests = ["kongruenz-kernel::faits::tests"]
+
+[[mutant]]
+id = "M-FR-002-3"
+protege = "FR-002"
+fichier = "crates/kongruenz-memoire/src/bus_commandes.rs"
+avant = "                    .deja_traite(id)\n"
+apres = "                    .deja_traite(MessageId::new())\n"
+tests = ["kongruenz-memoire::bus_commandes"]
+
+[[mutant]]
+id = "M-FR-002-4"
+protege = "FR-002"
+fichier = "crates/kongruenz-memoire/src/magasin.rs"
+avant = "        if c.traites.contains_key(&traite.message_id) {\n"
+apres = "        if false {\n"
+tests = ["kongruenz-memoire::magasin"]
+
+[[mutant]]
+id = "M-DoD-2-1"
+protege = "DoD-2"
+fichier = "crates/kongruenz-kernel/src/faits.rs"
+avant = "        if let Err(r) = verifier_entree(fait.entree(), &self.trousseau) {\n"
+apres = "        if let Err(r) = Ok::<(), RaisonRupture>(()) {\n"
+tests = ["kongruenz-kernel::faits::tests"]
+
+# --- Story 1.7 : magasin d'audit PostgreSQL. Mutants sur la logique pure de l'adaptateur
+# (classement des erreurs, conversion ligne ↔ entrée), tuables sans service : le gate `mutants`
+# tourne sans KZ_SERVICES.
+
+[[mutant]]
+id = "M-FR-003-4"
+protege = "FR-003"
+fichier = "crates/kongruenz-postgres/src/lib.rs"
+avant = "        (Some(\"23505\"), Some(\"audit_entrees_flux_version\")) => ErreurMagasin::ConflitDeVersion {\n"
+apres = "        (Some(\"23505\"), Some(\"audit_entrees_flux\")) => ErreurMagasin::ConflitDeVersion {\n"
+tests = ["kongruenz-postgres::tests"]
+
+[[mutant]]
+id = "M-DoD-5-2"
+protege = "DoD-5"
+fichier = "crates/kongruenz-postgres/src/lib.rs"
+avant = "        (Some(\"23505\"), Some(\"messages_traites_message\" | \"audit_entrees_message\")) => {\n"
+apres = "        (Some(\"23505\"), Some(\"messages_traites_message\")) => {\n"
+tests = ["kongruenz-postgres::tests"]
+
+[[mutant]]
+id = "M-ADR-011-4"
+protege = "ADR-011"
+fichier = "crates/kongruenz-postgres/src/lib.rs"
+avant = "        if coherente {\n"
+apres = "        if true {\n"
+tests = ["kongruenz-postgres::tests"]
+
+[[mutant]]
+id = "M-ADR-011-5"
+protege = "ADR-011"
+fichier = "crates/kongruenz-postgres/src/lib.rs"
+avant = "            charge: e.charge.clone(),\n"
+apres = "            charge: Vec::new(),\n"
+tests = ["kongruenz-postgres::tests"]
+
+[[mutant]]
+id = "M-FR-003-5"
+protege = "FR-003"
+fichier = "crates/kongruenz-openbao/src/lib.rs"
+avant = "    if t.data.exportable {\n"
+apres = "    if false {\n"
+tests = ["kongruenz-openbao::tests"]
+
+[[mutant]]
+id = "M-DoD-1-2"
+protege = "DoD-1"
+fichier = "crates/kongruenz-memoire/src/cles.rs"
+avant = "        if existante == publique {\n"
+apres = "        if true {\n"
+tests = ["kongruenz-memoire::cles::tests"]
+
+[[mutant]]
+id = "M-DoD-1-3"
+protege = "DoD-1"
+fichier = "crates/kongruenz-kernel/src/cles.rs"
+avant = "        dernier_hash: dernier_hash.unwrap_or(Hash32::GENESIS),\n"
+apres = "        dernier_hash: Hash32::GENESIS,\n"
+tests = ["kongruenz-memoire::cles::tests"]
+
+[[mutant]]
+id = "M-ADR-004-1"
+protege = "ADR-004"
+fichier = "crates/kongruenz-kernel/src/publication.rs"
+avant = "        let garde = verrou.lock().await;\n"
+apres = "        let garde = ();\n"
+tests = ["kongruenz-memoire::publication"]
+
+[[mutant]]
+id = "M-ADR-012-4"
+protege = "ADR-012"
+fichier = "crates/kongruenz-kernel/src/habilitation.rs"
+avant = "        Err(_) => Err(ErreurJeton::Invalide),\n"
+apres = "        Err(_) => Err(ErreurJeton::Indisponible),\n"
+tests = ["kongruenz-memoire::verificateur"]
+
 # Lettre de mission, point 5 : plancher « vulnérabilités des conteneurs » et « migrations
 # réversibles ». Règles du harnais, jugées par leur autotest (sélection `script:`).
 [[mutant]]
@@ -249,6 +366,64 @@ fichier = "harness/plancher-migrations.sh"
 avant = "    if ! cmp -s \"$T/avant\" \"$T/descendu\"; then\n"
 apres = "    if false; then\n"
 tests = ["script:harness/autotest-plancher.sh"]
+
+# Story 1.8 : vérificateur de jetons Keycloak (kongruenz-keycloak).
+[[mutant]]
+id = "M-FR-006-3"
+protege = "FR-006"
+fichier = "crates/kongruenz-keycloak/src/lib.rs"
+avant = "        if maintenant >= limite {\n"
+apres = "        if maintenant > limite {\n"
+tests = ["kongruenz-keycloak::essais"]
+
+[[mutant]]
+id = "M-FR-006-4"
+protege = "FR-006"
+fichier = "crates/kongruenz-keycloak/src/lib.rs"
+avant = "        if texte(claims, \"iss\") != Some(self.config.emetteur.as_str()) {\n"
+apres = "        if false {\n"
+tests = ["kongruenz-keycloak::essais"]
+
+[[mutant]]
+id = "M-FR-006-5"
+protege = "FR-006"
+fichier = "crates/kongruenz-keycloak/src/lib.rs"
+avant = "            && maintenant < d.0 + intervalle\n"
+apres = "            && false\n"
+tests = ["kongruenz-keycloak::essais"]
+
+[[mutant]]
+id = "M-DoD-2-2"
+protege = "DoD-2"
+fichier = "crates/kongruenz-keycloak/src/lib.rs"
+avant = "        if !audience_contient(claims.get(\"aud\"), &self.config.audience) {\n"
+apres = "        if false {\n"
+tests = ["kongruenz-keycloak::essais"]
+
+# Story 1.10 : port de révocation (noyau) et déconnexion back-channel (kongruenz-keycloak).
+[[mutant]]
+id = "M-ADR-012-5"
+protege = "ADR-012"
+fichier = "crates/kongruenz-kernel/src/revocation.rs"
+avant = "                && habilitation.emis_le.0 <= deconnexion.avant.0\n"
+apres = "                && habilitation.emis_le.0 < deconnexion.avant.0\n"
+tests = ["kongruenz-kernel::revocation"]
+
+[[mutant]]
+id = "M-DoD-2-3"
+protege = "DoD-2"
+fichier = "crates/kongruenz-kernel/src/habilitation.rs"
+avant = "        && revocations.est_revoque(h).await?\n"
+apres = "        && false\n"
+tests = ["kongruenz-kernel::habilitation"]
+
+[[mutant]]
+id = "M-DoD-2-4"
+protege = "DoD-2"
+fichier = "crates/kongruenz-keycloak/src/lib.rs"
+avant = "        if typ != Some(TYP_DECONNEXION) {\n"
+apres = "        if false {\n"
+tests = ["kongruenz-keycloak::essais"]
 
 # Story 2.1 — proposer, consentir, objecter (FR-010 à FR-012). Le refus d'agent existe à deux
 # étages (habilitation du noyau, domaine) : le mutant du domaine est jugé par les tests qui
