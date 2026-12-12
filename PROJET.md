@@ -203,8 +203,6 @@ kit-origine: —
   - **Options** : A marquer ADR-003 et ADR-008 « remplacés en partie » (par ADR-011 et l'inventaire) · B les laisser tels quels comme histoire du squelette.
 - **A9 · Critère « le cockpit l'affiche »** : la lettre et la RFC en font le critère de réussite et le lieu de l'escalade ; le côté cockpit est un produit Foyer où l'agent n'écrit pas. La lettre parle d'événements « fournis sous forme de registre », la proposition acceptée (3.2) d'une lecture HTTP de `/v1/faits`.
   - **Options** : A le PO applique la proposition dans Foyer avant la clôture (preuve réelle) · B la tranche fournit un registre de faits que le cockpit lit tel quel (fichier, forme fermée) et le PO branche la lecture ; dans les deux cas la preuve finale attend le geste humain.
-- **A10 · « Une branche dev assouplit les règles »** (RFC, phases E et F) : quelles règles ? Le socle Helm ne s'assouplit pas (lettre) ; ADR-015 n'a qu'un environnement `local`.
-  - **Options** : A dev assouplit seulement la cérémonie (acceptation, revue), jamais le socle ni les gates bloquants · B dev assouplit aussi des gates nommés (liste à fixer par le PO).
 
 ### ✅ Tranchés
 
@@ -215,6 +213,8 @@ kit-origine: —
 | R1 · proposition côté cockpit (story 3.2) | « proposition acceptée » : la colonne « Chaîne » du portefeuille, en lecture seule, est retenue ; son application dans Foyer reste un geste humain (les agents n'écrivent pas dans Foyer) | PO | 2026-12-12 | — |
 | A8 · espaces de noms | familles (confiance, donnees, os, applicatifs) en espaces de noms, chacune étiquetée de sa zone Sluis ; la zone est l'unité d'éclatement | PO | 2026-12-12 | ADR-018 |
 | ADR-018 · terrain fractal | signé tel qu'amendé le 2026-12-12 (motif de la RFC, sept étapes, familles par zone) | PO | 2026-12-12 | ADR-018 |
+| A10 · branche dev | « Branche `dev` avec règles assouplies (liste courte, écrite, bloquante à la promotion) et branche `staging` identique à la production » ; le socle ne s'assouplit jamais (lettre) | PO (synthèse du 2026-12-12, `docs/sources/`) | 2026-12-12 | ADR-015 à amender |
+| Type parent | « Types au format `module.agrégat.Nom`, avec version du type et type parent » : chaque type déclare son parent | PO (synthèse) | 2026-12-12 | story 1.2 |
 
 ## Journal (chronologie courte)
 
@@ -239,6 +239,7 @@ kit-origine: —
 - 2026-12-12 — PO : proposition cockpit acceptée (R1). Rien n'est écrit dans Foyer par un agent.
 - 2026-12-12 — Revue de conformité lettre et RFC contre le backlog : A8 (familles/zones), A9 (cockpit), A10 (branche dev) mis en attente ; écarts sans arbitrage consignés pour correction (motif fractal défini par la RFC, sept étapes d'échelle, dernier hachage hors zones 1 et 2, analyse des images et migrations réversibles au plancher).
 - 2026-12-12 — PO : A8 validé (familles étiquetées par zone), ADR-018 signé.
+- 2026-12-12 — Synthèse de la conversation du PO reçue (`docs/sources/2026-12-12-synthese-conversation.md`, avec la RFC de l'exosquelette) : elle tranche A10 et rend le type parent obligatoire (écart du contrat et de la story 1.2, transmis au noyau). Reste ouvert A9 (forme de la lecture du cockpit). Accès à la recherche web annoncé : il débloque T.3.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
