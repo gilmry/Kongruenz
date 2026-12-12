@@ -11,13 +11,14 @@ run() {
   "$@" || { local c=$?; echo ""; echo "ci: 🔴 gate « $nom » rouge (code $c)."; exit "$c"; }
 }
 run verify   bash "$ROOT/harness/verify.sh"        # formatage, pureté des domaines, fichiers de sécurité
-run plancher bash "$ROOT/harness/run-plancher.sh"  # secrets, cargo deny, SBOM
+run plancher bash "$ROOT/harness/run-plancher.sh"  # secrets, cargo deny, SBOM, images, migrations
 run lint     bash "$ROOT/harness/run-lint.sh"      # clippy -D warnings
 run unit     bash "$ROOT/harness/run-tests.sh"     # cargo test
 run contrat  bash "$ROOT/harness/run-contrat.sh"   # ADR-013 : schémas et types d'accord
 run mutants  bash "$ROOT/harness/run-mutants.sh"   # mutants déclarés
 run rendu    bash "$ROOT/harness/run-rendu.sh"     # terrain rendu sans grappe : garde-fous, plomberie
 run harnais  lourd bash "$ROOT/harness/autotest.sh" # les gates savent rougir
+run a-confirmer bash "$ROOT/harness/run-a-confirmer.sh" # T.2 : inventaire des points marqués à jour
 # Gate `services` : lève des conteneurs éphémères kz-test-*, donc derrière KZ_SERVICES=1.
 if [ -n "${KZ_SERVICES:-}" ]; then
   run services bash "$ROOT/harness/run-services.sh"   # adaptateurs contre de vrais services

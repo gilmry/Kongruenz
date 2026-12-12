@@ -332,3 +332,37 @@ fichier = "crates/kongruenz-kernel/src/habilitation.rs"
 avant = "        Err(_) => Err(ErreurJeton::Invalide),\n"
 apres = "        Err(_) => Err(ErreurJeton::Indisponible),\n"
 tests = ["kongruenz-memoire::verificateur"]
+
+# Lettre de mission, point 5 : plancher « vulnérabilités des conteneurs » et « migrations
+# réversibles ». Règles du harnais, jugées par leur autotest (sélection `script:`).
+[[mutant]]
+id = "M-R-LETTRE-5-1"
+protege = "R-LETTRE-5"
+fichier = "harness/juge-images.py"
+avant = "GRAVES = (\"CRITICAL\", \"HIGH\")\n"
+apres = "GRAVES = (\"CRITICAL\",)\n"
+tests = ["script:harness/autotest-plancher.sh"]
+
+[[mutant]]
+id = "M-R-LETTRE-5-2"
+protege = "R-LETTRE-5"
+fichier = "harness/juge-images.py"
+avant = "        if echeance < aujourdhui:\n"
+apres = "        if False:\n"
+tests = ["script:harness/autotest-plancher.sh"]
+
+[[mutant]]
+id = "M-R-LETTRE-5-3"
+protege = "R-LETTRE-5"
+fichier = "harness/plancher-migrations.sh"
+avant = "    *.up.sql)   [ -f \"$KZ_RACINE/${f%.up.sql}.down.sql\" ] ||"
+apres = "    *.up.sql)   true ||"
+tests = ["script:harness/autotest-plancher.sh"]
+
+[[mutant]]
+id = "M-R-LETTRE-5-4"
+protege = "R-LETTRE-5"
+fichier = "harness/plancher-migrations.sh"
+avant = "    if ! cmp -s \"$T/avant\" \"$T/descendu\"; then\n"
+apres = "    if false; then\n"
+tests = ["script:harness/autotest-plancher.sh"]
