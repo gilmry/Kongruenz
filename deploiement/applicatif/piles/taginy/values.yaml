@@ -1,0 +1,4 @@
+# Valeurs de la pile : chaque chart sous sa clé. Une clé inconnue du socle échoue au rendu.
+taginy-api: {}
+taginy-site: {}
+taginy-redis: {}

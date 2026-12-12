@@ -1,0 +1,24 @@
+# Base de carnet (story D.1) : une instance CNPG dans l'espace de l'application, même image et mêmes
+# bornes que la base de l'OS (applicatif/briques/zone-1/os-pg.yaml). CNPG écrit le Secret
+# `carnet-pg-app` (clé `uri`), que lit l'application. Sans archive vers Garage dans cet essai
+# (attente-d1 D-7) : des données fictives, perdues avec la grappe.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: carnet-pg
+  namespace: carnet
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:d8fa1853a8fa8f124d1396b410ab1f94ba5d143dc631ce8b017e32122225e4b3
+  storage:
+    size: 1Gi
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 384Mi }
+  affinity:
+    nodeSelector:
+      kongruenz.coop/zone-1: oui
+  bootstrap:
+    initdb:
+      database: carnet
+      owner: carnet

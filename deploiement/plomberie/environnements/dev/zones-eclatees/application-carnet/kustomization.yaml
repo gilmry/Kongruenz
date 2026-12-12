@@ -1,0 +1,12 @@
+# Instance zones-eclatees × dev de l'application carnet (story D.1) : son espace, son refus par défaut,
+# son DNS, son plafond et ses ouvertures. Générée par generer-ouvertures.py.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../../../../applications/carnet
+components:
+- ../../../../composants/ouvertures-application-carnet
+labels:
+- pairs:
+    kongruenz.coop/environnement: dev
+    kongruenz.coop/substrat: zones-eclatees

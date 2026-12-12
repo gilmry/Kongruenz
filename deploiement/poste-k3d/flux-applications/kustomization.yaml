@@ -1,0 +1,9 @@
+# Amorce Flux des applications d'essai (story D.1), à côté de celle des zones (flux-dev) : leur propre
+# artefact OCI (le dossier deploiement/ de la branche qui les livre, plus leurs secrets chiffrés et
+# leurs empreintes d'images) et leur propre registre de charts. Elles ne touchent ni à l'artefact ni
+# aux Kustomizations des zones : livrer ou retirer une application ne change rien d'autre.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- sources.yaml
+- applications.yaml

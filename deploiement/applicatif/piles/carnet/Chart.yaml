@@ -1,0 +1,11 @@
+apiVersion: v2
+name: pile-carnet
+description: >-
+  Niveau 2 (ADR-018 § 2) : la pile de l'application d'essai carnet (story D.1), qui assemble ses charts.
+  Aucun gabarit propre ; les valeurs par substrat et par environnement (niveau 3) arrivent par -f.
+type: application
+version: 0.1.0
+dependencies:
+- name: carnet
+  version: 0.1.0
+  repository: file://../../applications/carnet/serveur

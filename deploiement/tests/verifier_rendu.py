@@ -6,9 +6,14 @@ Modes :
   helm <rendu.yaml>                                 garde-fous d'un OS (architecture § 5)
   plomberie <rendu.yaml> --flux F --substrat S --zone N
                                                     refus par défaut, DNS, ouvertures déclarées
+  plomberie <rendu.yaml> --flux F --substrat S --application A
+                                                    même jugement pour l'instance d'une application
+                                                    (story D.1) : son espace, et ses seules ouvertures
   source <chart>...                                 un OS n'écrit que des appels au socle
   autotest <rendu-helm> <rendu-plomberie> --flux F --substrat S --zone N
                                                     chaque règle, mutée une à une, doit rougir
+  autotest-application <rendu-plomberie> --flux F --substrat S --application A
+                                                    idem, règles de plomberie, instance d'application
 
 Sortie : une ligne `REFUS <code> <ressource> : <motif>` par écart ; code de sortie 1 s'il y en a,
 0 sinon, 2 sur erreur d'usage. Python 3 et PyYAML seulement.
@@ -203,20 +208,36 @@ def bout(decl, ref, sens):
             return None, {"ipBlock": {"cidr": decl["origines"][ref["origine"]]["cidr"]}}
         return None, {"ipBlock": {"cidr": decl["cibles"][ref["cible"]]["cidr"]}}
     p = decl["pods"][ref]
-    z = decl["espaces"][p["espace"]]["zone"] if p["espace"] in decl["espaces"] else None
+    apps = decl.get("applications") or {}
+    z = (decl["espaces"][p["espace"]]["zone"] if p["espace"] in decl["espaces"]
+         else apps[p["espace"]]["zone"] if p["espace"] in apps else None)
     if z is None and p["espace"] not in (decl.get("espaces_techniques") or {}):
         raise SystemExit(f"flux.yaml : le pod {ref} vit dans un espace inconnu ({p['espace']})")
     return z, {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": p["espace"]}},
                "podSelector": {"matchLabels": p["etiquettes"]}}
 
 
-def attendues(decl, substrat, zone):
+def application_du_flux(decl, f):
+    """L'application que touche un flux (story D.1), ou None. Un flux entre deux applications n'est
+    pas prévu : refusé à la lecture de la déclaration."""
+    apps = decl.get("applications") or {}
+    a = {decl["pods"][b]["espace"] for b in (f["de"], f["vers"]) if not isinstance(b, dict)} & set(apps)
+    if len(a) > 1:
+        raise SystemExit(f"flux.yaml : le flux {f['id']} relie deux applications ({sorted(a)}), non prévu")
+    return a.pop() if a else None
+
+
+def attendues(decl, substrat, zone, application=None):
     """Politiques d'ouverture attendues pour une zone d'une instance, recalculées depuis flux.yaml
-    sans passer par le générateur. Renvoie ({(espace, nom): (id, spec)}, [flux non rendus])."""
+    sans passer par le générateur. Renvoie ({(espace, nom): (id, spec)}, [flux non rendus]).
+    Sans `application` : les flux qui ne touchent aucune application, côtés de la zone seulement.
+    Avec : les seuls flux de cette application, des deux côtés quelle que soit la zone (story D.1)."""
     pods = decl["pods"]
     att, non_rendus = {}, []
     for f in decl["flux"]:
         i = f["id"]
+        if application_du_flux(decl, f) != application:
+            continue
         ports = [{"protocol": p["protocole"], "port": p["port"]} for p in f["ports"]]
         zs, pair_src = bout(decl, f["de"], "de")
         zv, pair_dst = bout(decl, f["vers"], "vers")
@@ -224,12 +245,14 @@ def attendues(decl, substrat, zone):
             if zone in (zs, zv):
                 non_rendus.append(i)
             continue
-        if zv == zone:
+        if application is not None:  # les deux côtés de chaque flux de l'application
+            zone = None
+        if zv is not None and (zone is None or zv == zone):
             v = pods[f["vers"]]
             att[(v["espace"], f"{i}-entree")] = (i, {"podSelector": {"matchLabels": v["etiquettes"]},
                                                      "policyTypes": ["Ingress"],
                                                      "ingress": [{"from": [pair_src], "ports": ports}]})
-        if zs == zone:
+        if zs is not None and (zone is None or zs == zone):
             s = pods[f["de"]]
             att[(s["espace"], f"{i}-sortie")] = (i, {"podSelector": {"matchLabels": s["etiquettes"]},
                                                      "policyTypes": ["Egress"],
@@ -244,10 +267,19 @@ DNS_SORTANT = {"podSelector": {}, "policyTypes": ["Egress"],
                            "ports": [{"protocol": "UDP", "port": 53}, {"protocol": "TCP", "port": 53}]}]}
 
 
-def verifier_plomberie(docs, decl, substrat, zone):
+def verifier_plomberie(docs, decl, substrat, zone, application=None):
+    """Plomberie d'une zone, ou d'une application (story D.1) : son seul espace, plus ses
+    ouvertures posées côté brique dans l'espace d'une famille, et rien d'autre dans ces espaces-là."""
     out = []
     r = lambda code, ref, motif: out.append((code, ref, motif))
-    espaces = sorted(e for e, v in decl["espaces"].items() if v["zone"] == zone)
+    if application is not None:
+        apps = decl.get("applications") or {}
+        if application not in apps:
+            raise SystemExit(f"flux.yaml : application inconnue « {application} »")
+        zone = apps[application]["zone"]
+        espaces = [application]
+    else:
+        espaces = sorted(e for e, v in decl["espaces"].items() if v["zone"] == zone)
     index = {}
     for d in docs:
         if d.get("kind") not in GENRES_PLOMBERIE:
@@ -267,12 +299,15 @@ def verifier_plomberie(docs, decl, substrat, zone):
             r("dns-sortant", f"NetworkPolicy/{e}/dns-sortant", "absente ou différente de la seule sortie DNS vers kube-dns, 53")
         if ("ResourceQuota", e, "plafond") not in index or ("LimitRange", e, "defauts") not in index:
             r("plafond", f"Namespace/{e}", "ResourceQuota « plafond » ou LimitRange « defauts » absent")
+    att, non_rendus = attendues(decl, substrat, zone, application)
     for (k, ns, n) in index:
         if k in ("Namespace",) and n not in espaces:
             r("espace", f"Namespace/{n}", "espace de noms hors de la zone déclarée")
-        if k != "Namespace" and ns not in espaces:
+        # Une application pose aussi le côté brique de ses ouvertures (ex. Garage, espace `donnees`) :
+        # seulement ces politiques-là, jugées ci-dessous comme les autres.
+        cote_brique = application is not None and k == "NetworkPolicy" and (ns, n) in att
+        if k != "Namespace" and ns not in espaces and not cote_brique:
             r("espace", f"{k}/{ns}/{n}", "ressource hors des espaces de la zone")
-    att, non_rendus = attendues(decl, substrat, zone)
     for (k, ns, n), d in index.items():
         if k != "NetworkPolicy" or n in ("refus-par-defaut", "dns-sortant"):
             continue
@@ -506,6 +541,56 @@ def autotest(helm_docs, plb_docs, decl, substrat, zone):
     return 1 if echecs else 0
 
 
+def autotest_application(plb_docs, decl, substrat, application):
+    """Chaque règle de plomberie, mutée seule sur l'instance conforme d'une application, rougit."""
+    v = lambda d: verifier_plomberie(d, decl, substrat, None, application)[0]
+    if v(plb_docs):
+        print("AUTOTEST ÉCHEC : le rendu de plomberie de référence de l'application n'est pas conforme", file=sys.stderr)
+        return 1
+    techniques = set(decl.get("espaces_techniques") or {})
+    autre = next((e for e in decl["espaces"]), "os")
+
+    def glisser_hors_espace(d):  # une politique de l'application posée dans un autre espace, non déclarée
+        x = copy.deepcopy(_premiere_ouverture(d))
+        x["metadata"] = {**x["metadata"], "namespace": autre, "name": "glissee"}
+        d.append(x)
+
+    def quota_cote_brique(d):  # autre chose qu'une ouverture déclarée dans l'espace d'une brique
+        q = copy.deepcopy(next(x for x in d if x["kind"] == "ResourceQuota"))
+        q["metadata"] = {**q["metadata"], "namespace": autre}
+        d.append(q)
+    def raccourci_dans_l_espace(d):  # une ouverture de plus, dans l'espace de l'application
+        x = copy.deepcopy(next(y for y in d if y["kind"] == "NetworkPolicy" and ANNOT_FLUX in annotations(y)
+                               and y["metadata"]["namespace"] == application))
+        x["metadata"] = {**x["metadata"], "name": "raccourci"}
+        d.append(x)
+    generiques = [m for m in MUTATIONS_PLOMBERIE if m[0] != "ouverture non déclarée"]
+    mutations = generiques + mutations_bouts(techniques) + [
+        ("ouverture non déclarée dans l'espace de l'application", {"ouverture-non-declaree"}, raccourci_dans_l_espace),
+        ("politique glissée dans l'espace d'une famille", {"espace", "ouverture-non-declaree"}, glisser_hors_espace),
+        ("autre ressource dans l'espace d'une famille", {"espace"}, quota_cote_brique),
+        ("espace de l'application mal zoné", {"espace"},
+         lambda d: next(x for x in d if x["kind"] == "Namespace")["metadata"]["labels"].update({"kongruenz.coop/zone": "z2"})),
+    ]
+    echecs = total = 0
+    for libelle, attendus, muter, *present in mutations:
+        if present and not present[0](plb_docs):
+            print(f"AUTOTEST ÉCHEC [application] {libelle} : sans objet pour {application}", file=sys.stderr)
+            echecs += 1
+            continue
+        total += 1
+        d = copy.deepcopy(plb_docs)
+        muter(d)
+        codes = {c for c, _, _ in v(d)}
+        if codes != attendus:
+            echecs += 1
+            print(f"AUTOTEST ÉCHEC [application] {libelle} : attendu {sorted(attendus)}, obtenu {sorted(codes)}", file=sys.stderr)
+        else:
+            print(f"autotest [application] {libelle} : rouge comme attendu {sorted(codes)}")
+    print(f"autotest {application} : {total - echecs}/{total} mutations rougissent avec leur code")
+    return 1 if echecs else 0
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__, file=sys.stderr)
@@ -525,11 +610,15 @@ def main(argv):
         resultats = verifier_helm(charger(pos[0]))
     elif mode == "plomberie":
         decl = yaml.safe_load(open(opts["flux"], encoding="utf-8"))
-        resultats, non_rendus = verifier_plomberie(charger(pos[0]), decl, opts["substrat"], int(opts["zone"]))
+        zone = int(opts["zone"]) if "zone" in opts else None
+        resultats, non_rendus = verifier_plomberie(charger(pos[0]), decl, opts["substrat"], zone, opts.get("application"))
         for n in non_rendus:
             print(f"NON RENDU {n} : flux entre zones sur grappes éclatées (arrêt A-3)")
     elif mode == "source":
         resultats = verifier_source(pos)
+    elif mode == "autotest-application":
+        decl = yaml.safe_load(open(opts["flux"], encoding="utf-8"))
+        return autotest_application(charger(pos[0]), decl, opts["substrat"], opts["application"])
     elif mode == "autotest":
         decl = yaml.safe_load(open(opts["flux"], encoding="utf-8"))
         return autotest(charger(pos[0]), charger(pos[1]), decl, opts["substrat"], int(opts["zone"]))

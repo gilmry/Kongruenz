@@ -1,0 +1,8 @@
+# Ouvertures de l'application carnet : chaque flux qui la touche, des deux côtés (story D.1).
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+- ../ouvertures/carnet-pg-vers-api-grappe/sortie
+- ../ouvertures/carnet-vers-postgresql/entree
+- ../ouvertures/carnet-vers-postgresql/sortie
+- ../ouvertures/cnpg-operateur-vers-carnet-pg/entree

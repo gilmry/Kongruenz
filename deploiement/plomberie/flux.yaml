@@ -22,6 +22,18 @@ espaces:
 # `flux-system` (contrôleurs Flux) est aussi hors zones ; il ne parle qu'à l'API et au registre local,
 # il n'a donc aucun flux vers une zone (la ligne « Flux → registre local » de la matrice § 8 ne touche
 # aucun espace de zone).
+# Applications d'essai (story D.1 ; liste fermée de la story L.1, décision du PO : `kongruenz-tranche`,
+# `taginy`, `carnet` ; la première est la pile de l'OS, plus haut). Une application = un espace de noms
+# à son nom, étiqueté de sa zone, et UNE Kustomization Flux qui porte toute sa plomberie : son espace,
+# son refus par défaut, son DNS, son plafond et chacune de ses ouvertures, y compris le côté posé chez
+# une brique qu'elle utilise (Garage). Les flux qui touchent une application ne sont donc pas rendus
+# par la plomberie de la zone mais par celle de l'application (plomberie/applications/,
+# composants/ouvertures-application-*), et le gate `rendu` les juge à part (verifier_rendu.py,
+# `--application`). Retirer l'application retire tout cela avec elle (Sluis Lite, ADR-019).
+applications:
+  taginy: { zone: 1, role: "Taginy, essai de déploiement en données fictives (D.1)" }
+  carnet: { zone: 1, role: "Carnet, essai de déploiement en mode démonstration (D.1)" }
+
 espaces_techniques:
   cnpg-system: { role: "opérateur CloudNativePG (chart officiel)" }
 
@@ -41,6 +53,14 @@ pods:
   # Instance et Jobs d'amorçage (initdb) d'un cluster CNPG portent tous `cnpg.io/cluster`.
   keycloak-pg:        { espace: confiance,   etiquettes: { cnpg.io/cluster: keycloak-pg } }
   cnpg-operateur:     { espace: cnpg-system, etiquettes: { app.kubernetes.io/name: cloudnative-pg } }
+  # Applications (D.1) : étiquettes posées par le socle (`app.kubernetes.io/name` = nom du chart) et
+  # par CNPG (`cnpg.io/cluster`), comme pour l'OS et ses bases.
+  taginy-site:        { espace: taginy,      etiquettes: { app.kubernetes.io/name: taginy-site } }
+  taginy-api:         { espace: taginy,      etiquettes: { app.kubernetes.io/name: taginy-api } }
+  taginy-redis:       { espace: taginy,      etiquettes: { app.kubernetes.io/name: taginy-redis } }
+  taginy-pg:          { espace: taginy,      etiquettes: { cnpg.io/cluster: taginy-pg } }
+  carnet:             { espace: carnet,      etiquettes: { app.kubernetes.io/name: carnet } }
+  carnet-pg:          { espace: carnet,      etiquettes: { cnpg.io/cluster: carnet-pg } }
 
 # Origine hors grappe : le poste de l'associé (port local k3d). Sur poste-k3d, le poste arrive par
 # le mandataire de Docker : la source vue est la passerelle du réseau Docker fixé (172.28.0.1),
@@ -141,4 +161,52 @@ flux:
     matrice: "opérateur CNPG → instance de l'OS, état 8000 (A-2)"
     de: cnpg-operateur
     vers: os-pg
+    ports: [{ protocole: TCP, port: 8000 }]
+  # Applications d'essai (D.1). Aucune origine « poste » : l'associé les joint par un port-forward de
+  # kubectl (chemin du kubelet, hors politiques réseau, comme l'administration de Garage au gate
+  # `terrain`) ; aucune sortie vers Internet (paiement, courriel, IA restent coupés en essai).
+  - id: taginy-site-vers-api
+    matrice: "site de Taginy (nginx) → API de Taginy, HTTP 8000 (relais /api, D.1)"
+    de: taginy-site
+    vers: taginy-api
+    ports: [{ protocole: TCP, port: 8000 }]
+  - id: taginy-api-vers-postgresql
+    matrice: "API de Taginy → sa base (CNPG), 5432 (D.1)"
+    de: taginy-api
+    vers: taginy-pg
+    ports: [{ protocole: TCP, port: 5432 }]
+  - id: taginy-api-vers-redis
+    matrice: "API de Taginy → son Redis, 6379 (D.1)"
+    de: taginy-api
+    vers: taginy-redis
+    ports: [{ protocole: TCP, port: 6379 }]
+  - id: taginy-api-vers-garage
+    matrice: "API de Taginy → Garage, S3 3900, bucket dédié (D.1)"
+    de: taginy-api
+    vers: garage
+    ports: [{ protocole: TCP, port: 3900 }]
+  - id: taginy-pg-vers-api-grappe
+    matrice: "instance CNPG de Taginy → API de la grappe, 6443 (comme A-2, D.1)"
+    de: taginy-pg
+    vers: { cible: api }
+    ports: [{ protocole: TCP, port: 6443 }]
+  - id: cnpg-operateur-vers-taginy-pg
+    matrice: "opérateur CNPG → instance de Taginy, état 8000 (comme A-2, D.1)"
+    de: cnpg-operateur
+    vers: taginy-pg
+    ports: [{ protocole: TCP, port: 8000 }]
+  - id: carnet-vers-postgresql
+    matrice: "Carnet → sa base (CNPG), 5432 (D.1)"
+    de: carnet
+    vers: carnet-pg
+    ports: [{ protocole: TCP, port: 5432 }]
+  - id: carnet-pg-vers-api-grappe
+    matrice: "instance CNPG de Carnet → API de la grappe, 6443 (comme A-2, D.1)"
+    de: carnet-pg
+    vers: { cible: api }
+    ports: [{ protocole: TCP, port: 6443 }]
+  - id: cnpg-operateur-vers-carnet-pg
+    matrice: "opérateur CNPG → instance de Carnet, état 8000 (comme A-2, D.1)"
+    de: cnpg-operateur
+    vers: carnet-pg
     ports: [{ protocole: TCP, port: 8000 }]

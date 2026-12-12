@@ -172,6 +172,11 @@ mini
 printf 'FROM scratch\n' > "$T/d/mini-domain/Containerfile"
 s="$("${P[@]}" bash "$T/d/harness/run-plancher.sh" 2>&1)"; c=$?
 if [ "$c" -ne 0 ] && grep -q "images" <<<"$s"; then ok "plancher : Containerfile sans analyse d'image → rouge « images »"; else ko "plancher : Containerfile non analysé non vu (code $c)"; fi
+# Story D.1 : un Containerfile qui se déclare analysé par une variable absente de versions.env reste rouge.
+mini
+printf '# plancher: FICTIVE_IMAGE\nFROM scratch\n' > "$T/d/mini-domain/Containerfile"
+s="$("${P[@]}" bash "$T/d/harness/run-plancher.sh" 2>&1)"; c=$?
+if [ "$c" -ne 0 ] && grep -q "images" <<<"$s"; then ok "plancher : Containerfile déclaré par une variable absente → rouge « images »"; else ko "plancher : Containerfile déclaré sans image épinglée non vu (code $c)"; fi
 
 # --- verify : domaine impur ---
 mini

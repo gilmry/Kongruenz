@@ -1,0 +1,9 @@
+# Valeurs de l'instance poste-k3d × dev de Taginy (story D.1) : les adresses vues par le navigateur,
+# celles du port-forward du poste (harness/livrer-applications.sh). Jugées par le gate `rendu` avec
+# la pile, le substrat et l'environnement.
+taginy-api:
+  env:
+    BASE_URL: http://127.0.0.1:31090
+    FRONTEND_URL: http://127.0.0.1:31090
+    UPLOAD_BASE_URL: http://127.0.0.1:31090/uploads
+    S3_PUBLIC_URL: http://127.0.0.1:31090/uploads

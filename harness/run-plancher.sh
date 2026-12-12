@@ -53,6 +53,11 @@ images=()
 [ -f "$VERSIONS" ] && mapfile -t images < <(sed -n -E 's/^[A-Z0-9_]+_IMAGES?=//p' "$VERSIONS" | tr -d "\"'" | tr ' ' '\n' | sed '/^$/d' | sort -u)
 for f in Containerfile Dockerfile; do
   while IFS= read -r c; do
+    # Story D.1 : un Containerfile qui déclare en première ligne `# plancher: <VARIABLE>` est accepté
+    # si cette variable de versions.env épingle son image par empreinte : elle est analysée plus bas
+    # comme les autres. Sinon, ou si la variable manque, rouge.
+    v="$(sed -n -E '1s/^# plancher: ([A-Z0-9_]+_IMAGE)$/\1/p' "$c")"
+    if [ -n "$v" ] && grep -qE "^$v=[^ ]+@sha256:[0-9a-f]{64}$" "$VERSIONS" 2>/dev/null; then continue; fi
     rouge "images : $c existe mais son image n'est pas analysée par le plancher ; la brancher ici (story 4.5)."
   done < <(find . \( -path ./target -o -path ./.git \) -prune -o -type f -name "$f*" -print)
 done

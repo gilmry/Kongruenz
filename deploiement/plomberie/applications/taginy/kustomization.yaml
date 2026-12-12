@@ -1,0 +1,8 @@
+# Plomberie de l'application taginy (story D.1), même forme que celle d'une famille : l'espace, puis ce que
+# chaque espace reçoit (refus par défaut, DNS, plafond). Ses ouvertures arrivent par le composant
+# ouvertures-application-taginy, posé par l'instance (environnements/<env>/<substrat>/application-taginy).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- espace.yaml
+- commun

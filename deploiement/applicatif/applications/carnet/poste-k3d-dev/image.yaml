@@ -1,0 +1,7 @@
+# Images de l'instance : dépôt du registre local, étiquette (commit de carnet) et EMPREINTE. Elles ne
+# sont connues qu'après la construction et la poussée (harness/image-applications.sh, puis
+# harness/livrer-applications.sh, qui réécrit ce fichier DANS L'ARTEFACT poussé, jamais dans le
+# dépôt). Valeur volontairement invalide ici : appliqué tel quel, ce fichier ne tire aucune image.
+carnet:
+  image:
+    empreinte: "sha256:non-construite"

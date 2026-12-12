@@ -1,0 +1,27 @@
+# Ouverture nommée d'après la matrice de l'architecture § 8, déclarée dans plomberie/flux.yaml.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: taginy-site-vers-api-sortie
+  namespace: taginy
+  annotations:
+    kongruenz.coop/flux: taginy-site-vers-api
+    kongruenz.coop/matrice: site de Taginy (nginx) → API de Taginy, HTTP 8000 (relais
+      /api, D.1)
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: taginy-site
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: taginy
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: taginy-api
+    ports:
+    - protocol: TCP
+      port: 8000

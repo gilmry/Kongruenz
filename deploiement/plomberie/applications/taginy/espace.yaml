@@ -1,0 +1,11 @@
+# Espace de noms de l'application taginy (story D.1) : sa zone de Sluis et Pod Security « restricted »,
+# comme les espaces des familles (base/zone-1/espaces.yaml).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: taginy
+  labels:
+    kongruenz.coop/zone: z1
+    kongruenz.coop/application: taginy
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest

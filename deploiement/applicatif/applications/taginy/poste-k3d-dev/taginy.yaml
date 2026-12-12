@@ -1,0 +1,33 @@
+# taginy par Flux (story D.1) : la pile `pile-taginy` depuis le registre local de charts de l'instance,
+# valeurs du substrat, de l'environnement, de l'instance (adresses) et des images (empreintes).
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: taginy
+  namespace: taginy
+spec:
+  interval: 10m
+  timeout: 10m
+  chart:
+    spec:
+      chart: pile-taginy
+      version: 0.1.0
+      sourceRef:
+        kind: HelmRepository
+        name: charts-applications
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  valuesFrom:
+  - kind: ConfigMap
+    name: taginy-valeurs-substrat
+  - kind: ConfigMap
+    name: taginy-valeurs-environnement
+  - kind: ConfigMap
+    name: taginy-valeurs-instance
+  - kind: ConfigMap
+    name: taginy-valeurs-image

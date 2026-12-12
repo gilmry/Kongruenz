@@ -1,0 +1,26 @@
+# Sources des applications : l'artefact `kongruenz/applications` et les charts des piles
+# d'application, au registre local de l'instance (`k3d-kongruenz-registre`, port 5000 dans le réseau
+# de la grappe ; le nom est remplacé par celui du registre de l'instance à l'amorce). HTTP : `insecure`
+# ne vaut que pour ce registre local.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: applications
+  namespace: flux-system
+spec:
+  interval: 1m
+  url: oci://k3d-kongruenz-registre:5000/kongruenz/applications
+  ref:
+    tag: dev
+  insecure: true
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: charts-applications
+  namespace: flux-system
+spec:
+  type: oci
+  interval: 10m
+  url: oci://k3d-kongruenz-registre:5000/applications/charts
+  insecure: true

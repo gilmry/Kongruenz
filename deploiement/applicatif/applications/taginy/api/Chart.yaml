@@ -1,0 +1,12 @@
+apiVersion: v2
+name: taginy-api
+description: >-
+  Niveau 1 (ADR-018 § 2), application d'essai (story D.1). Taginy : l'API (backend/Dockerfile de Taginy, au commit courant). Il n'écrit aucune ressource
+  lui-même : il appelle les gabarits du socle, comme un OS ; le gate `rendu` refuse toute autre écriture.
+type: application
+version: 0.1.0
+appVersion: "essai"
+dependencies:
+- name: socle
+  version: 0.1.0
+  repository: file://../../../socle

@@ -1,0 +1,60 @@
+# Valeurs de l'API de Taginy (story D.1). Les seules clés permises sont celles du socle. L'image
+# (dépôt, étiquette = commit de Taginy, empreinte) est posée par l'instance (image.yaml).
+nom: taginy-api
+image:
+  depot: k3d-kongruenz-registre:5000/applications/taginy-api
+  etiquette: "non-construite"
+  empreinte: ""
+port: 8000
+repliques: 1
+securite:
+  # Utilisateur `taginy` du Dockerfile de Taginy (useradd -u 1000).
+  utilisateur: 1000
+  groupe: 1000
+ressources:
+  requetes:
+    cpu: 50m
+    memoire: 64Mi
+  limites:
+    cpu: 500m
+    memoire: 384Mi
+env:
+  RUST_LOG: info
+  # Pool réduit pour le poste (défaut de Taginy : 50 connexions).
+  DATABASE_MAX_CONNECTIONS: "10"
+  DATABASE_MIN_CONNECTIONS: "1"
+  REDIS_URL: redis://taginy-redis:6379
+  # Bucket Garage dédié (clé propre, née hors de Garage, chiffrée par SOPS ; story D.1).
+  S3_ENDPOINT: http://garage.donnees.svc.cluster.local:3900
+  S3_BUCKET: taginy-fichiers
+  S3_REGION: garage
+  # Compte d'administration créé au démarrage par Taginy : adresse fictive, mot de passe en Secret.
+  ADMIN_EMAIL: admin@taginy.exemple
+  # Le relais nginx du site est dans le réseau des pods.
+  TRUSTED_PROXIES: 10.42.0.0/16
+  # Adresses vues par le navigateur : celles de l'instance (valeurs de l'instance, image.yaml).
+  BASE_URL: http://127.0.0.1:8000
+  FRONTEND_URL: http://127.0.0.1:8000
+  UPLOAD_BASE_URL: http://127.0.0.1:8000/uploads
+  S3_PUBLIC_URL: http://127.0.0.1:8000/uploads
+# Clés secrètes : toujours une référence à un Secret, jamais une valeur. `taginy-pg-app` est écrit par
+# CNPG ; `taginy-secrets` et `taginy-s3` sont tirés à la livraison et chiffrés par SOPS.
+secrets:
+  DATABASE_URL:
+    secret: taginy-pg-app
+    cle: uri
+  JWT_SECRET:
+    secret: taginy-secrets
+    cle: JWT_SECRET
+  ADMIN_PASSWORD:
+    secret: taginy-secrets
+    cle: ADMIN_PASSWORD
+  S3_ACCESS_KEY:
+    secret: taginy-s3
+    cle: ACCESS_KEY_ID
+  S3_SECRET_KEY:
+    secret: taginy-s3
+    cle: ACCESS_SECRET_KEY
+sondes:
+  sante: /health
+  pret: /health
