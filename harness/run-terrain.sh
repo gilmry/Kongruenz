@@ -16,7 +16,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/commun.sh"
 # Le gate se verrouille lui-même (verrou commun, priorité basse) : ne pas l'envelopper dans `lourd`.
 if [ -z "${KZ_TERRAIN_VERROUILLE:-}" ]; then
   export KZ_TERRAIN_VERROUILLE=1; mkdir -p "$(dirname "$KZ_VERROU")"
-  exec flock -o "$KZ_VERROU" nice -n 19 bash "${BASH_SOURCE[0]}" "$@"
+  verrouille nice -n 19 bash "${BASH_SOURCE[0]}" "$@"; exit $?
 fi
 D="$KZ_RACINE/deploiement"; P="$D/plomberie"; FLUX="$P/flux.yaml"; S="$D/poste-k3d/sondes.py"
 source "$D/versions.env"
