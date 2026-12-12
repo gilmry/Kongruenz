@@ -132,3 +132,13 @@ flux:
     de: cnpg-operateur
     vers: keycloak-pg
     ports: [{ protocole: TCP, port: 8000 }]
+  - id: os-pg-vers-api
+    matrice: "instance CNPG de l'OS → API de la grappe, 6443 (A-2)"
+    de: os-pg
+    vers: { cible: api }
+    ports: [{ protocole: TCP, port: 6443 }]
+  - id: cnpg-operateur-vers-os-pg
+    matrice: "opérateur CNPG → instance de l'OS, état 8000 (A-2)"
+    de: cnpg-operateur
+    vers: os-pg
+    ports: [{ protocole: TCP, port: 8000 }]

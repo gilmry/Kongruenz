@@ -176,8 +176,8 @@ Prometheus, Grafana et Loki sont dans la RFC mais **aucun lot ne les exige** : h
 | cockpit → OS | HTTP 8080 `GET /v1/faits` | projection | non en local | R1 |
 | import du royaume (Job de l'opérateur Keycloak) → PostgreSQL de Keycloak *(4.3)* | 5432 | royaume de test | non en local | A-2 |
 | opérateur Keycloak → API de la grappe *(4.3)* | 6443 (nœud serveur, après traduction) | ressources Keycloak | TLS | A-2 |
-| instance CNPG → API de la grappe *(4.3)* | 6443 (idem) | état de l'instance | TLS | A-2 |
-| opérateur CNPG (`cnpg-system`) → instance CNPG *(4.3)* | 8000 | état de l'instance | TLS | A-2 |
+| instance CNPG → API de la grappe *(4.3 : `keycloak-pg` ; 4.4 : `os-pg`)* | 6443 (idem) | état de l'instance | TLS | A-2 |
+| opérateur CNPG (`cnpg-system`) → instance CNPG *(4.3 : `keycloak-pg` ; 4.4 : `os-pg`)* | 8000 | état de l'instance | TLS | A-2 |
 
 Chaque ligne est déclarée dans `deploiement/plomberie/flux.yaml`, seule source des politiques rendues et du test réseau (gate `terrain`). Les espaces techniques (`cnpg-system`, `flux-system`) sont hors zones et sans refus par défaut ; seul le côté zone d'un flux qui les touche est une politique.
 

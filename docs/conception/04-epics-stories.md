@@ -180,6 +180,18 @@ Ordre : **Sprint 0**, puis épopées 1 → 2 → 3, l'épopée 4 en parallèle d
 - **Gherkin** : `Flux installe CNPG (un cluster PostgreSQL, archive continue) et Garage (quatre buckets séparés) ; la base archive vers son bucket.`
 - **Classes** : `@happy` archive présente dans Garage · `@negative` identifiants d'archive faux → échec explicite · `@edge` Garage redémarré pendant l'archivage · `@security` identifiants d'archive venus d'OpenBao ou de SOPS ; un bucket n'est pas lisible avec les identifiants d'un autre.
 - **Prérequis à confirmer** : verrouillage d'objets de Garage (R4), procédure d'archive de CNPG vers S3.
+- **Fait (2026-12-12, gate `terrain`)** : Garage v2.6.0 (chart pris dans les sources de l'étiquette,
+  empreinte vérifiée) et la base de l'OS `os-pg` (CNPG 1.31) par la Kustomization Flux `briques-zone-1`,
+  secrets de la zone 1 chiffrés par SOPS vers sa clé age de test. Quatre buckets (`archives-base`,
+  `fichiers`, `sauvegardes-confiance`, `preuves`), une clé par bucket née hors de Garage puis importée ;
+  `@security` : la clé d'un bucket est refusée (403) sur un autre, acceptée (200) sur le sien ;
+  `@happy` : segments WAL dans `archives-base` et sauvegarde de base terminée ; `@edge` : Garage arrêté,
+  la tentative d'archive échoue (comptée), le segment est archivé à son retour sans intervention ; `@negative` : identifiants faux →
+  `pg_stat_archiver` compte l'échec et le journal porte `AccessDenied`, puis Flux rétablit le secret et
+  l'archive reprend. L'instantané d'OpenBao (pris en 4.3) est déposé dans `sauvegardes-confiance`, sans
+  aucune part de déverrouillage. Archive par l'interface native (A-8, option 1, provisoire). Non fait :
+  écriture du dernier hachage d'audit dans `preuves` (côté noyau), verrouillage d'objets de Garage
+  `[à confirmer]`, restauration (4.6).
 - **Zone 3** (ADR-018 § 0, 2026-12-12) : le bucket Garage des preuves représente la zone 3 hors ligne, en ajout seul, et reçoit aussi la **copie du dernier hachage de la chaîne d'audit** (RFC : « copié hors de portée des zones 1 et 2 »). Cette story crée le bucket et ses identifiants séparés ; l'écriture du hachage côté noyau vient plus tard.
 - **Couche** : IaC · **Taille** : L · **Tours** : 5
 

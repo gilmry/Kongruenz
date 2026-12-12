@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Secrets d'amorçage de dev (story 4.3), tirés au hasard à chaque levée, jamais versionnés.
+"""Secrets d'amorçage de dev (stories 4.3 et 4.4), tirés au hasard à chaque levée, jamais versionnés.
 
 Usage : secrets-dev.py <dossier clair> <empreintes.txt>
 Écrit un Secret par fichier dans <dossier clair>/zone-N/ (droits 600) ; le gate `terrain` les chiffre
@@ -14,12 +14,29 @@ import sys
 
 import yaml
 
+def cle_garage():
+    """Clé d'accès au format de Garage : identifiant GK + 24 hexadécimaux, secret de 64."""
+    return "GK" + secrets.token_hex(12), secrets.token_hex(32)
+
+
 def tirer():
+    archives, fichiers, sauvegardes, preuves = (cle_garage() for _ in range(4))
     return {
         (2, "confiance", "keycloak-admin-amorce"): {"username": "admin-amorce", "password": secrets.token_urlsafe(24)},
         (2, "confiance", "royaume-essai"): {"mot-de-passe-personne-1": secrets.token_urlsafe(24),
                                             "mot-de-passe-personne-2": secrets.token_urlsafe(24),
                                             "secret-agent": secrets.token_urlsafe(24)},
+        # Sauvegardes de la confiance (instantanés d'OpenBao) : identifiants de la zone 2.
+        (2, "confiance", "garage-sauvegardes-confiance"): {"ACCESS_KEY_ID": sauvegardes[0], "ACCESS_SECRET_KEY": sauvegardes[1]},
+        (1, "donnees", "garage-admin"): {"jeton": secrets.token_urlsafe(32)},
+        # Secret RPC entre nœuds de Garage : 32 octets en hexadécimal (format attendu par Garage).
+        (1, "donnees", "garage-rpc"): {"rpcSecret": secrets.token_hex(32)},
+        # Archive de la base de l'OS : identifiants propres au bucket `archives-base`.
+        (1, "donnees", "os-pg-archive"): {"ACCESS_KEY_ID": archives[0], "ACCESS_SECRET_KEY": archives[1], "REGION": "garage"},
+        # Fichiers et preuves : consommés par l'OS (story 4.5) ; la copie du dernier hachage de la
+        # chaîne d'audit va dans `preuves` (écriture côté noyau à venir).
+        (1, "donnees", "garage-fichiers"): {"ACCESS_KEY_ID": fichiers[0], "ACCESS_SECRET_KEY": fichiers[1]},
+        (1, "donnees", "garage-preuves"): {"ACCESS_KEY_ID": preuves[0], "ACCESS_SECRET_KEY": preuves[1]},
     }
 
 

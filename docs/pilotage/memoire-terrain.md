@@ -52,3 +52,28 @@ tranche : CNPG de l'OS et Garage (4.4), l'OS (4.5) `[à confirmer]`.
 Même passage rejoué sur `rancher/k3s:v1.35.11-k3s1` (par empreinte, 2026-12-12) : gate `terrain`
 vert de bout en bout, mêmes adresses (API 172.28.0.4, poste 172.28.0.1), total des conteneurs
 1 372 Mio.
+
+## 2026-12-12 — story 4.4 : Garage et base de l'OS en plus (k3s v1.35.11)
+
+Fin du gate `terrain`, toutes les briques de la tranche hors OS levées (working set, `crictl stats`) :
+
+| Conteneur | Working set |
+|---|---|
+| `confiance/keycloak` | 584 Mio |
+| `confiance/keycloak-operator` | 225 Mio |
+| `confiance/keycloak-pg` (postgres) | 106 Mio |
+| `flux-system/kustomize-controller` | 96 Mio |
+| `flux-system/source-controller` | 74 Mio |
+| `donnees/os-pg` (postgres, base de l'OS) | 54 Mio |
+| `flux-system/helm-controller` | 51 Mio |
+| `confiance/openbao` | 49 Mio |
+| `kube-system/coredns` | 45 Mio |
+| `cnpg-system/cnpg` (opérateur) | 28 Mio |
+| `kube-system/local-path-provisioner` | 28 Mio |
+| `donnees/garage` | 15 Mio |
+| **Total des conteneurs** | **1 356 Mio** |
+
+Garage (15 Mio) et la base de l'OS (54 Mio) ajoutent moins de 100 Mio ; le total reste dans le bruit
+de mesure du passage 4.3 (Keycloak varie de ≈ 50 Mio d'un passage à l'autre). Le terrain complet
+hors OS tient donc sur le poste de 7 Go, contrairement à l'hypothèse de l'architecture § 5
+(« terrain réduit, sans Keycloak ou sans Garage ») ; l'OS (4.5) reste à mesurer `[à confirmer]`.

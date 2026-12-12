@@ -120,7 +120,7 @@ echo "▶ briques tierces (story 4.3) : manifestes officiels intacts, rendus, au
 if ( cd "$D/applicatif/briques/keycloak-operateur/officiel" && sha256sum --quiet -c SHA256SUMS ) >/dev/null 2>&1; then
   ok "opérateur Keycloak : manifestes officiels conformes à leurs empreintes"
 else ko "opérateur Keycloak : manifestes officiels modifiés (officiel/SHA256SUMS)"; fi
-for k in applicatif/briques/techniques applicatif/briques/zone-2 poste-k3d/flux-dev; do
+for k in applicatif/briques/techniques applicatif/briques/zone-1 applicatif/briques/zone-2 poste-k3d/flux-dev; do
   if kustomize build "$D/$k" >"$T/b.yaml" 2>"$T/err"; then ok "kustomize build $k"; else ko "kustomize build $k : $(tail -1 "$T/err")"; fi
 done
 # Un Secret ne s'écrit jamais dans deploiement/ : les secrets d'amorçage sont tirés et chiffrés par

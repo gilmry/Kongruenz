@@ -1,0 +1,37 @@
+# Base de l'OS (story 4.4) : une instance, archive continue (WAL et sauvegardes de base) vers le
+# bucket Garage `archives-base`, avec des identifiants propres à ce bucket, chiffrés par SOPS
+# (secret `os-pg-archive`, généré par le gate, jamais versionné).
+# Archive par l'interface native `barmanObjectStore` : dépréciée depuis CNPG 1.26 au profit du greffon
+# Barman Cloud, et 1.31 (épinglée) est la dernière mineure qui la porte. Le greffon demande
+# cert-manager (ou des certificats fournis à la main) : nouvelle brique, non tranchée (arrêt A-8).
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: os-pg
+  namespace: donnees
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:d8fa1853a8fa8f124d1396b410ab1f94ba5d143dc631ce8b017e32122225e4b3
+  storage:
+    size: 1Gi
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 384Mi }
+  affinity:
+    nodeSelector:
+      kongruenz.coop/zone-1: oui
+  bootstrap:
+    initdb:
+      database: kongruenz
+      owner: kongruenz
+  backup:
+    retentionPolicy: "7d"
+    barmanObjectStore:
+      destinationPath: s3://archives-base/
+      endpointURL: http://garage.donnees.svc.cluster.local:3900
+      s3Credentials:
+        accessKeyId: { name: os-pg-archive, key: ACCESS_KEY_ID }
+        secretAccessKey: { name: os-pg-archive, key: ACCESS_SECRET_KEY }
+        region: { name: os-pg-archive, key: REGION }
+      wal:
+        compression: gzip

@@ -135,7 +135,10 @@ Le travail qui n'en dépend pas a continué.
 - **Option 2.** Greffon Barman Cloud dès la tranche, avec cert-manager (brique de plus, mémoire) ou
   des certificats faits main (procédure de plus à tenir).
 - **Recommandation.** Option 1 pour la tranche, la migration tracée comme dette datée ; l'option 2
-  décidée par un ADR avant 1.32. *Ce choix ne m'appartient pas : la story 4.4 l'écrit en option 1
+  décidée par un ADR avant 1.32.
+- **Appliqué provisoirement (2026-12-12, story 4.4)** : option 1, la seule qui n'ajoute aucune brique ;
+  réversible. CNPG l'annonce à chaque sauvegarde (« deprecated and will be completely removed in
+  CloudNativePG 1.32.0 »). La décision reste au PO. *Ce choix ne m'appartient pas : la story 4.4 l'écrit en option 1
   parce qu'elle n'ajoute aucune brique, réversible à la montée de version.*
 
 ## A-9 — OpenBao scellé : ce que fait Kongruenz (story 4.3, consigne du PO)
@@ -149,6 +152,18 @@ Le travail qui n'en dépend pas a continué.
 
 ## Écarts relevés, sans décision demandée
 
+- **Identifiants d'archive lus au démarrage de l'instance (4.4)** : un secret `os-pg-archive` changé à
+  chaud ne change pas l'archive tant que le pod n'est pas redémarré (constaté : de faux identifiants
+  posés à chaud, l'archive continue de réussir ; après redémarrage, `AccessDenied`). Une rotation des
+  identifiants d'archive demande donc un redémarrage de l'instance ; mécanisme de rechargement de
+  CNPG non lu dans sa documentation `[à confirmer]`. Le gate redémarre l'instance après chaque
+  changement.
+- **Garage (4.4)** : pas de dépôt Helm publié, le chart est pris dans l'archive des sources de
+  l'étiquette v2.6.0 (empreinte dans `versions.env`). Secret RPC fourni par SOPS (`existingRpcSecret`)
+  pour que le chart n'en tire pas un lui-même. Verrouillage d'objets (ajout seul, R4) non trouvé dans
+  la documentation de la v2.6.0 `[à confirmer]` : le bucket `preuves` n'est pas en ajout seul.
+- **Bucket `preuves` (4.4)** : créé avec sa clé propre ; la copie du dernier hachage de la chaîne
+  d'audit y sera écrite côté noyau (hors de cette branche).
 - **Opérateur Keycloak et politique réseau (4.3)** : l'opérateur pose d'office une NetworkPolicy
   `keycloak-network-policy` qui ouvre 8080 et 9000 à tout espace de noms (constaté). Coupée par
   `spec.networkPolicy.enabled: false` (champ du CRD vendu) ; le gate `terrain` refuse désormais toute

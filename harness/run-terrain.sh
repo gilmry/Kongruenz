@@ -36,6 +36,7 @@ T="$(mktemp -d)"; export KUBECONFIG="$T/kubeconfig"
 for o in k3d kubectl kustomize docker python3 flux helm sops age age-keygen curl nc; do command -v "$o" >/dev/null || { echo "terrain: 🔴 $o absent"; exit 1; }; done
 
 menage() {
+  rm -rf "$T/clair"  # valeurs de test en clair : jamais gardées, même grappe gardée pour l'enquête
   if [ -n "${KZ_TERRAIN_GARDER:-}" ]; then echo "grappe gardée : KUBECONFIG=$KUBECONFIG"; return; fi
   k3d cluster delete "$GRAPPE" >/dev/null 2>&1
   k3d registry delete "k3d-$REGISTRE" >/dev/null 2>&1
@@ -229,6 +230,17 @@ pousser_chart() {  # <dépôt> <nom> <version> <sha256>
 }
 pousser_chart https://openbao.github.io/openbao-helm openbao "$OPENBAO_CHART_VERSION" "$OPENBAO_CHART_SHA256"
 pousser_chart https://cloudnative-pg.github.io/charts cloudnative-pg "$CNPG_CHART_VERSION" "$CNPG_CHART_SHA256"
+# Garage ne publie pas de dépôt Helm : le chart officiel est pris dans l'archive des sources de
+# l'étiquette, après vérification de son empreinte, puis empaqueté et poussé.
+tar_garage="$CACHE/garage-$GARAGE_VERSION.tar.gz"
+[ -f "$tar_garage" ] || timeout 300 curl -sfL -o "$tar_garage" "$GARAGE_SOURCES_URL" || echec "tirage des sources de Garage"
+[ "$(sha256sum "$tar_garage" | cut -d' ' -f1)" = "$GARAGE_SOURCES_SHA256" ] || echec "empreinte des sources de Garage différente de versions.env"
+mkdir -p "$T/garage-sources"
+tar -xzf "$tar_garage" -C "$T/garage-sources" garage/script/helm/garage || echec "extraction du chart de Garage"
+grep -qx "version: $GARAGE_CHART_VERSION" "$T/garage-sources/garage/script/helm/garage/Chart.yaml" || echec "version du chart de Garage ≠ $GARAGE_CHART_VERSION"
+helm package "$T/garage-sources/garage/script/helm/garage" -d "$T" >/dev/null || echec "empaquetage du chart de Garage"
+timeout 120 helm push "$T/garage-$GARAGE_CHART_VERSION.tgz" oci://127.0.0.1:5111/charts --plain-http >/dev/null 2>&1 || echec "poussée du chart garage"
+echo "  garage $GARAGE_CHART_VERSION : sources $GARAGE_VERSION d'empreinte conforme, empaqueté, poussé"
 
 etape "amorce Flux : une Kustomization par zone, secrets déchiffrés par Flux"
 kubectl apply -k "$D/poste-k3d/flux-dev" >/dev/null || echec "amorce Flux"
@@ -237,7 +249,7 @@ attendre_ks() {  # <délai> <kustomization…>
   kubectl -n flux-system wait kustomization "$@" --for=condition=Ready --timeout="$delai" >/dev/null \
     || { kubectl -n flux-system get kustomization,helmrelease -A; echec "Kustomization non prête : $*"; }
 }
-attendre_ks 600s plomberie-zone-1 plomberie-zone-2 techniques secrets-zone-2
+attendre_ks 600s plomberie-zone-1 plomberie-zone-2 techniques secrets-zone-1 secrets-zone-2
 # Flux a déchiffré : la valeur du secret dans la grappe a l'empreinte de la valeur tirée.
 while read -r ns nom cle emp; do
   v="$(kubectl -n "$ns" get secret "$nom" -o jsonpath="{.data.$cle}" | base64 -d | sha256sum | cut -d' ' -f1)"
@@ -277,7 +289,7 @@ bao_racine "bao operator raft snapshot save /tmp/instantane.snap" >/dev/null || 
 kubectl -n confiance exec openbao-0 -- cat /tmp/instantane.snap >"$T/instantane-openbao.snap"
 kubectl -n confiance exec openbao-0 -- rm -f /tmp/instantane.snap
 [ -s "$T/instantane-openbao.snap" ] || echec "instantané vide"
-echo "  instantané : $(stat -c %s "$T/instantane-openbao.snap") octets (vers le bucket « sauvegardes de la confiance » en 4.4 ; restauration : story 4.6)"
+echo "  instantané : $(stat -c %s "$T/instantane-openbao.snap") octets (déposé plus bas dans le bucket « sauvegardes de la confiance » ; restauration : story 4.6)"
 
 etape "OpenBao : redémarrage → scellé → déverrouillé par script → la clé de transit a survécu"
 kubectl -n confiance delete pod openbao-0 --wait=true --timeout=120s >/dev/null
@@ -310,6 +322,138 @@ d3="$(jeton os-agent -d grant_type=client_credentials -d client_secret=faux)"
 echo "  durée de vie mesurée (exp − iat) : personne ${d1} s ; agent ${d2} s ; agent au faux secret : ${d3}" | tee "$R/jetons.txt"
 [ "$d1" = 300 ] && [ "$d2" = 300 ] || echec "durée de vie des jetons ≠ 300 s"
 [ "$d3" = ECHEC ] || echec "un faux secret d'agent obtient un jeton"
+
+# ------------------------------------------------------------------------------------------------
+# Story 4.4 : briques de données, Garage (quatre buckets séparés) et archive continue de la base.
+# ------------------------------------------------------------------------------------------------
+etape "Garage et base de l'OS par Flux (zone 1)"
+attendre_ks 1200s secrets-zone-1 briques-zone-1
+kubectl -n donnees rollout status statefulset/garage --timeout=300s >/dev/null || echec "Garage non prêt"
+kubectl -n donnees wait cluster/os-pg --for=condition=Ready --timeout=900s >/dev/null || echec "os-pg non prête"
+echo "  Garage prêt ; os-pg prête"
+# Accès depuis le poste par port-forward (le chemin kubelet, pas le réseau des pods) ; jetons et clés
+# lus dans les secrets déchiffrés par Flux, passés par fichiers de configuration curl (droits 600),
+# jamais en argument.
+kubectl -n donnees port-forward pod/garage-0 13903:3903 13900:3900 >"$T/pf-garage.log" 2>&1 & PF_GARAGE=$!
+trap 'kill $PF_GARAGE 2>/dev/null; menage' EXIT
+timeout 30 bash -c 'until nc -z 127.0.0.1 13903 2>/dev/null; do sleep 1; done' || echec "port-forward de Garage"
+sec() { kubectl -n "$1" get secret "$2" -o jsonpath="{.data.$3}" | base64 -d; }
+( umask 077; printf 'header = "Authorization: Bearer %s"\n' "$(sec donnees garage-admin jeton)" >"$T/garage-admin.curl" )
+admin() {  # <point d'API v2> [corps JSON sur l'entrée standard]
+  curl -s -f --max-time 20 -K "$T/garage-admin.curl" -H 'Content-Type: application/json' "http://127.0.0.1:13903/v2/$1" "${@:2}"
+}
+admin GetClusterStatus | python3 -c 'import json,sys; d=json.load(sys.stdin); n=d["nodes"]; assert len(n)==1 and n[0]["isUp"], d; print("  Garage : un nœud, en ligne, disposition", d["layoutVersion"])' \
+  || echec "état de Garage"
+# bucket ← (espace, secret) : une clé par bucket, importée depuis les secrets SOPS (Garage ne crée pas
+# les identifiants : ils naissent chiffrés, hors de Garage).
+BUCKETS="archives-base:donnees/os-pg-archive fichiers:donnees/garage-fichiers sauvegardes-confiance:confiance/garage-sauvegardes-confiance preuves:donnees/garage-preuves"
+for b in $BUCKETS; do
+  nom="${b%%:*}"; ref="${b#*:}"; ns="${ref%%/*}"; s="${ref#*/}"
+  { sec "$ns" "$s" ACCESS_KEY_ID; echo; sec "$ns" "$s" ACCESS_SECRET_KEY; echo; } \
+    | python3 -c 'import json,sys; i,k=sys.stdin.read().split(); print(json.dumps({"accessKeyId":i,"secretAccessKey":k,"name":sys.argv[1]}))' "cle-$nom" \
+    | admin ImportKey --data-binary @- >/dev/null || echec "import de la clé du bucket $nom"
+  bid="$(printf '{"globalAlias":"%s"}' "$nom" | admin CreateBucket --data-binary @- | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')" \
+    || echec "création du bucket $nom"
+  printf '{"bucketId":"%s","accessKeyId":"%s","permissions":{"read":true,"write":true,"owner":false}}' "$bid" "$(sec "$ns" "$s" ACCESS_KEY_ID)" \
+    | admin AllowBucketKey --data-binary @- >/dev/null || echec "droit de la clé sur $nom"
+  ( umask 077; printf 'user = "%s:%s"\n' "$(sec "$ns" "$s" ACCESS_KEY_ID)" "$(sec "$ns" "$s" ACCESS_SECRET_KEY)" >"$T/s3-$nom.curl" )
+  echo "  bucket $nom : clé propre ($ns/$s)"
+done
+s3() {  # <bucket dont on prend la clé> <méthode> <chemin> [options curl] → code HTTP
+  curl -s -o "$T/s3.out" -w '%{http_code}' --max-time 20 -K "$T/s3-$1.curl" --aws-sigv4 "aws:amz:garage:s3" -X "$2" "http://127.0.0.1:13900/$3" "${@:4}"
+}
+
+etape "@security : un bucket n'est pas lisible avec les identifiants d'un autre"
+for paire in "fichiers archives-base" "archives-base preuves" "preuves sauvegardes-confiance" "sauvegardes-confiance fichiers"; do
+  set -- $paire
+  c="$(s3 "$1" GET "$2?list-type=2")"; [ "$c" = 403 ] || echec "la clé de $1 lit le bucket $2 (HTTP $c)"
+  c="$(s3 "$2" GET "$2?list-type=2")"; [ "$c" = 200 ] || echec "la clé de $2 ne lit pas son propre bucket (HTTP $c)"
+  echo "  clé de $1 sur $2 : refusée (403) ; clé de $2 sur $2 : 200"
+done
+
+etape "@happy : la base archive vers son bucket"
+psql_os() { kubectl -n donnees exec os-pg-1 -c postgres -- psql -U postgres -d kongruenz -tAc "$1"; }
+archive_ok() {  # attend qu'un segment donné (ou plus récent) soit archivé, sans échec plus récent
+  timeout "$2" bash -c "until [ \"\$(kubectl -n donnees exec os-pg-1 -c postgres -- psql -U postgres -tAc \"select coalesce(last_archived_wal,'') >= '$1' from pg_stat_archiver\")\" = t ]; do sleep 5; done"
+}
+psql_os "create table if not exists essai_archive (n int); insert into essai_archive select generate_series(1,1000);" >/dev/null
+w="$(psql_os "select pg_walfile_name(pg_current_wal_lsn())")"; psql_os "select pg_switch_wal()" >/dev/null
+archive_ok "$w" 300 || { psql_os "select * from pg_stat_archiver"; echec "le segment $w n'est pas archivé"; }
+n="$(s3 archives-base GET "archives-base?list-type=2&prefix=os-pg/wals/")"; [ "$n" = 200 ] || echec "liste de l'archive (HTTP $n)"
+grep -q "<Key>os-pg/wals/" "$T/s3.out" || echec "aucun segment dans le bucket archives-base"
+echo "  segment $w archivé ; $(grep -o '<Key>os-pg/wals/[^<]*' "$T/s3.out" | wc -l) objet(s) sous os-pg/wals/ dans archives-base"
+kubectl apply -f - >/dev/null <<'BK' || echec "sauvegarde de base"
+apiVersion: postgresql.cnpg.io/v1
+kind: Backup
+metadata:
+  name: os-pg-essai
+  namespace: donnees
+spec:
+  cluster:
+    name: os-pg
+  method: barmanObjectStore
+BK
+timeout 600 bash -c 'while :; do
+  ph="$(kubectl -n donnees get backup os-pg-essai -o jsonpath="{.status.phase}")"
+  case "$ph" in completed) exit 0 ;; failed) exit 1 ;; esac; sleep 5
+done' \
+  || { kubectl -n donnees get backup os-pg-essai -o yaml | tail -20; echec "sauvegarde de base non terminée"; }
+echo "  sauvegarde de base : terminée"
+
+etape "@edge : Garage arrêté pendant l'archivage, puis revenu"
+# Garage arrêté (zéro réplique) le temps qu'une tentative d'archive échoue réellement ; un simple
+# redémarrage du pod peut revenir avant la tentative et ne prouverait rien (constaté).
+avant="$(psql_os "select failed_count from pg_stat_archiver")"
+kubectl -n donnees scale statefulset garage --replicas=0 >/dev/null || echec "arrêt de Garage"
+kubectl -n donnees wait --for=delete pod/garage-0 --timeout=120s >/dev/null || echec "Garage ne s'arrête pas"
+psql_os "insert into essai_archive select generate_series(1,1000);" >/dev/null
+w="$(psql_os "select pg_walfile_name(pg_current_wal_lsn())")"; psql_os "select pg_switch_wal()" >/dev/null
+timeout 180 bash -c "until [ \"\$(kubectl -n donnees exec os-pg-1 -c postgres -- psql -U postgres -tAc \"select failed_count > $avant from pg_stat_archiver\")\" = t ]; do sleep 5; done" \
+  || echec "Garage arrêté, aucune tentative d'archive n'a échoué : le test ne prouverait rien"
+echo "  segment $w basculé, Garage arrêté : $(psql_os "select failed_count - $avant from pg_stat_archiver") tentative(s) échouée(s)"
+kubectl -n donnees scale statefulset garage --replicas=1 >/dev/null || echec "retour de Garage"
+kubectl -n donnees rollout status statefulset/garage --timeout=300s >/dev/null || echec "Garage ne revient pas"
+kill $PF_GARAGE 2>/dev/null
+kubectl -n donnees port-forward pod/garage-0 13903:3903 13900:3900 >"$T/pf-garage.log" 2>&1 & PF_GARAGE=$!
+timeout 30 bash -c 'until nc -z 127.0.0.1 13900 2>/dev/null; do sleep 1; done' || echec "port-forward de Garage"
+archive_ok "$w" 600 || { psql_os "select * from pg_stat_archiver"; echec "après le redémarrage de Garage, $w n'est pas archivé"; }
+echo "  Garage revenu : $w archivé, reprise par PostgreSQL sans intervention"
+
+etape "@negative : identifiants d'archive faux → échec explicite"
+# Constaté (2026-12-12) : l'instance garde les identifiants lus à son démarrage ; un secret changé
+# à chaud ne change rien à l'archive tant que le pod n'est pas redémarré. Le test redémarre donc
+# l'instance après le changement, et de même au rétablissement.
+redemarrer_os_pg() {
+  kubectl -n donnees delete pod os-pg-1 >/dev/null
+  timeout 300 bash -c 'until kubectl -n donnees wait cluster/os-pg --for=condition=Ready --timeout=10s >/dev/null 2>&1 \
+    && kubectl -n donnees exec os-pg-1 -c postgres -- true 2>/dev/null; do sleep 5; done' || echec "os-pg ne revient pas"
+}
+flux suspend kustomization secrets-zone-1 >/dev/null 2>&1 || echec "suspension de secrets-zone-1"
+kubectl -n donnees patch secret os-pg-archive --type merge -p '{"stringData":{"ACCESS_SECRET_KEY":"0000000000000000000000000000000000000000000000000000000000000000"}}' >/dev/null
+redemarrer_os_pg
+avant="$(psql_os "select failed_count from pg_stat_archiver")"
+psql_os "insert into essai_archive select generate_series(1,1000);" >/dev/null
+w="$(psql_os "select pg_walfile_name(pg_current_wal_lsn())")"; psql_os "select pg_switch_wal()" >/dev/null
+timeout 300 bash -c "until [ \"\$(kubectl -n donnees exec os-pg-1 -c postgres -- psql -U postgres -tAc \"select failed_count > $avant and last_failed_wal is not null from pg_stat_archiver\")\" = t ]; do sleep 5; done" \
+  || { psql_os "select * from pg_stat_archiver"; echec "des identifiants faux n'ont pas fait échouer l'archive"; }
+motif="$(kubectl -n donnees logs os-pg-1 -c postgres --since=5m 2>/dev/null | grep -o -E 'InvalidAccessKeyId|SignatureDoesNotMatch|AccessDenied|Forbidden' | head -1 || true)"
+[ -n "$motif" ] || echec "échec d'archive sans motif d'accès refusé dans le journal"
+echo "  archive refusée (pg_stat_archiver : $(psql_os "select failed_count - $avant from pg_stat_archiver") échec(s), dernier $(psql_os "select last_failed_wal from pg_stat_archiver")) ; motif journalisé : $motif"
+flux resume kustomization secrets-zone-1 >/dev/null 2>&1 || echec "reprise de secrets-zone-1"
+attendre_ks 300s secrets-zone-1
+redemarrer_os_pg
+archive_ok "$w" 600 || echec "identifiants rendus par Flux : $w toujours pas archivé"
+echo "  identifiants rétablis par Flux, instance redémarrée : $w archivé"
+
+etape "instantané d'OpenBao vers le bucket « sauvegardes de la confiance » (jamais avec les parts)"
+c="$(s3 sauvegardes-confiance PUT "sauvegardes-confiance/openbao/instantane-cle-transit.snap" --data-binary @"$T/instantane-openbao.snap")"
+[ "$c" = 200 ] || echec "dépôt de l'instantané (HTTP $c)"
+c="$(s3 sauvegardes-confiance GET "sauvegardes-confiance?list-type=2")"
+grep -q 'openbao/instantane-cle-transit.snap' "$T/s3.out" || echec "instantané absent du bucket"
+if grep -q -i 'parts' "$T/s3.out"; then echec "des parts de déverrouillage dans le bucket des sauvegardes"; fi
+echo "  instantané déposé ; aucune part de déverrouillage dans le bucket (elles restent locales, chiffrées)"
+echo "  bucket preuves : créé, clé propre ; la copie du dernier hachage de la chaîne d'audit y sera écrite côté noyau (plus tard)"
+kill $PF_GARAGE 2>/dev/null
 
 etape "aucune politique réseau hors déclaration dans les zones (une brique n'ouvre rien d'elle-même)"
 hors="$(kubectl get netpol -A -o json | python3 -c 'import json,sys,yaml
@@ -369,8 +513,8 @@ for k in plomberie-zone-1 plomberie-zone-2 techniques secrets-zone-2 briques-zon
 done
 kubectl -n flux-system delete kustomization essai-invalide >/dev/null
 
-etape "mémoire (briques de confiance levées)"
-{ echo "# $(date -Iseconds) — poste-k3d × dev, Flux + OpenBao + Keycloak (opérateur, base, royaume)"; free -m
+etape "mémoire (briques de confiance et de données levées)"
+{ echo "# $(date -Iseconds) — poste-k3d × dev, Flux + OpenBao + Keycloak (opérateur, base, royaume) + Garage + base de l'OS"; free -m
   docker stats --no-stream --format '{{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}' $(docker ps --format '{{.Names}}' | grep -E "^k3d-($GRAPPE|$REGISTRE)")
   echo "# par conteneur (crictl, working set)"
   docker exec "k3d-$GRAPPE-server-0" crictl stats -o json 2>/dev/null | python3 -c 'import json,sys
@@ -383,4 +527,4 @@ for s in sorted(d, key=m, reverse=True):
 print(f"{sum(map(m, d)):7.0f} Mio  total")'; } | tee "$R/memoire-briques.txt"
 
 echo ""
-echo "terrain: 🟢 refus par défaut prouvé entre espaces de noms et depuis le poste sur poste-k3d × dev ; OpenBao (transit, redémarrage, déverrouillage) et Keycloak (royaume, jetons de 300 s) levés par Flux ; exposition au poste par Services et politiques déclarés (rapports : $R)."
+echo "terrain: 🟢 refus par défaut prouvé entre espaces de noms et depuis le poste sur poste-k3d × dev ; OpenBao (transit, redémarrage, déverrouillage) et Keycloak (royaume, jetons de 300 s), Garage (quatre buckets cloisonnés) et base de l'OS (archive continue, sauvegarde de base) levés par Flux ; exposition au poste par Services et politiques déclarés (rapports : $R)."
