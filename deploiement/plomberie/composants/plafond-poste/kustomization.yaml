@@ -1,5 +1,8 @@
-# Plafond resserré pour le poste de 7 Go (décision du PO du 2026-12-12, ADR-018 § 7) : chaque
-# espace de noms tient sous 1,5 Gi de limites ; les quatre ensemble restent sous la mémoire du poste.
+# Plafond resserré pour le poste de 7 Go (décision du PO du 2026-12-12, ADR-018 § 7). La somme des
+# limites des quatre espaces reste 6 Gi, comme en 4.2, mais répartie selon la mémoire mesurée des
+# briques (docs/pilotage/memoire-terrain.md, story 4.3) : `confiance` porte OpenBao, l'opérateur
+# Keycloak (450 Mi imposés par son manifeste officiel), Keycloak et sa base ; `applicatifs` est vide
+# dans la tranche.
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 patches:
@@ -15,3 +18,29 @@ patches:
         requests.memory: 1Gi
         limits.cpu: "2"
         limits.memory: 1536Mi
+- target:
+    kind: ResourceQuota
+    name: plafond
+    namespace: confiance
+  patch: |-
+    - op: replace
+      path: /spec/hard
+      value:
+        pods: "10"
+        requests.cpu: "1"
+        requests.memory: 1536Mi
+        limits.cpu: "4"
+        limits.memory: 2560Mi
+- target:
+    kind: ResourceQuota
+    name: plafond
+    namespace: applicatifs
+  patch: |-
+    - op: replace
+      path: /spec/hard
+      value:
+        pods: "4"
+        requests.cpu: 250m
+        requests.memory: 256Mi
+        limits.cpu: "1"
+        limits.memory: 512Mi

@@ -1,10 +1,12 @@
-# Ouvertures de la zone 1, zones éclatées et fédération : seuls les flux internes à la zone et ceux du poste ; les flux entre zones ne sont pas rendus (arrêt A-3).
+# Ouvertures de la zone 1, zones éclatées et fédération : seuls les flux internes à la zone, ceux du poste, des espaces techniques et vers l'API ; les flux entre zones ne sont pas rendus (arrêt A-3).
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 resources:
 - ../ouvertures/associe-vers-os/entree
+- ../ouvertures/cnpg-operateur-vers-os-pg/entree
 - ../ouvertures/cnpg-vers-garage/entree
 - ../ouvertures/cnpg-vers-garage/sortie
 - ../ouvertures/cockpit-vers-os/entree
+- ../ouvertures/os-pg-vers-api/sortie
 - ../ouvertures/os-vers-postgresql/entree
 - ../ouvertures/os-vers-postgresql/sortie

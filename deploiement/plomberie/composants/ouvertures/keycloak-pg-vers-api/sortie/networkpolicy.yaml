@@ -1,0 +1,22 @@
+# Ouverture nommée d'après la matrice de l'architecture § 8, déclarée dans plomberie/flux.yaml.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: keycloak-pg-vers-api-sortie
+  namespace: confiance
+  annotations:
+    kongruenz.coop/flux: keycloak-pg-vers-api
+    kongruenz.coop/matrice: instance CNPG de Keycloak → API de la grappe, 6443 (A-2)
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: keycloak-pg
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - ipBlock:
+        cidr: 172.28.0.4/32
+    ports:
+    - protocol: TCP
+      port: 6443

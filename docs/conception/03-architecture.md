@@ -170,10 +170,16 @@ Prometheus, Grafana et Loki sont dans la RFC mais **aucun lot ne les exige** : h
 | OS → OpenBao | HTTP 8200 | hachage à signer, signature | non en local `[hypothèse à valider : TLS d'OpenBao activé dès la tranche ?]` | ADR-011 |
 | OS → PostgreSQL (CNPG) | 5432 | entrées d'audit | TLS (CNPG le fournit par défaut `[à confirmer]`) | ADR-011 |
 | Keycloak → OS *(v0.2)* | HTTP 8080 `POST /v1/revocations` | `logout_token` (sujet ou session) | non en local | ADR-012 amendé |
-| Keycloak → PostgreSQL | 5432 | comptes | TLS `[à confirmer]` | ADR-014 |
+| Keycloak → PostgreSQL (`keycloak-pg`, base propre dans `confiance`, A-1) | 5432 | comptes | TLS `[à confirmer]` | ADR-014 |
 | CNPG → Garage | S3 3900 | archive de base | non en local | ADR-014 |
 | Flux → registre local | OCI | manifestes | non en local | ADR-014 |
 | cockpit → OS | HTTP 8080 `GET /v1/faits` | projection | non en local | R1 |
+| import du royaume (Job de l'opérateur Keycloak) → PostgreSQL de Keycloak *(4.3)* | 5432 | royaume de test | non en local | A-2 |
+| opérateur Keycloak → API de la grappe *(4.3)* | 6443 (nœud serveur, après traduction) | ressources Keycloak | TLS | A-2 |
+| instance CNPG → API de la grappe *(4.3 : `keycloak-pg` ; 4.4 : `os-pg`)* | 6443 (idem) | état de l'instance | TLS | A-2 |
+| opérateur CNPG (`cnpg-system`) → instance CNPG *(4.3 : `keycloak-pg` ; 4.4 : `os-pg`)* | 8000 | état de l'instance | TLS | A-2 |
+
+Chaque ligne est déclarée dans `deploiement/plomberie/flux.yaml`, seule source des politiques rendues et du test réseau (gate `terrain`). Les espaces techniques (`cnpg-system`, `flux-system`) sont hors zones et sans refus par défaut ; seul le côté zone d'un flux qui les touche est une politique.
 
 **Flux externes** : aucun à l'exécution. Au montage seulement : téléchargement des images et des charts (registres publics), sortant, HTTPS. `[à lister à la première levée : registres exacts]`
 

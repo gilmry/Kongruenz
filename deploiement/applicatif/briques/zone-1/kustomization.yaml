@@ -1,0 +1,9 @@
+# Briques de la zone 1 (espace `donnees`), instance poste-k3d × dev : Garage (stockage objet, quatre
+# buckets séparés) et la base de l'OS (CNPG, archive continue vers Garage). Appliquées par la
+# Kustomization Flux `briques-zone-1`, après la plomberie de la zone, l'opérateur CNPG et les secrets
+# d'amorçage de la zone 1 (chiffrés par SOPS vers la clé age de test de la zone 1).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- garage.yaml
+- os-pg.yaml

@@ -195,37 +195,45 @@ def normaliser(spec):
 SUBSTRATS_ECLATES = {"zones-eclatees", "federation"}
 
 
+def bout(decl, ref, sens):
+    """(zone ou None, règle de pair) d'un bout de flux. Zone None : origine hors grappe, pod d'un
+    espace technique, ou cible hors pods ; aucune politique n'est attendue de ce côté-là."""
+    if isinstance(ref, dict):
+        if sens == "de":
+            return None, {"ipBlock": {"cidr": decl["origines"][ref["origine"]]["cidr"]}}
+        return None, {"ipBlock": {"cidr": decl["cibles"][ref["cible"]]["cidr"]}}
+    p = decl["pods"][ref]
+    z = decl["espaces"][p["espace"]]["zone"] if p["espace"] in decl["espaces"] else None
+    if z is None and p["espace"] not in (decl.get("espaces_techniques") or {}):
+        raise SystemExit(f"flux.yaml : le pod {ref} vit dans un espace inconnu ({p['espace']})")
+    return z, {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": p["espace"]}},
+               "podSelector": {"matchLabels": p["etiquettes"]}}
+
+
 def attendues(decl, substrat, zone):
     """Politiques d'ouverture attendues pour une zone d'une instance, recalculées depuis flux.yaml
     sans passer par le générateur. Renvoie ({(espace, nom): (id, spec)}, [flux non rendus])."""
-    esp, pods = decl["espaces"], decl["pods"]
+    pods = decl["pods"]
     att, non_rendus = {}, []
     for f in decl["flux"]:
-        i, v = f["id"], pods[f["vers"]]
+        i = f["id"]
         ports = [{"protocol": p["protocole"], "port": p["port"]} for p in f["ports"]]
-        zv = esp[v["espace"]]["zone"]
-        if "origine" in f["de"]:
-            s, zs = None, None
-            pair = {"ipBlock": {"cidr": decl["origines"][f["de"]["origine"]]["cidr"]}}
-        else:
-            s = pods[f["de"]]
-            zs = esp[s["espace"]]["zone"]
-            pair = {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": s["espace"]}},
-                    "podSelector": {"matchLabels": s["etiquettes"]}}
-        if substrat in SUBSTRATS_ECLATES and zs is not None and zs != zv:
+        zs, pair_src = bout(decl, f["de"], "de")
+        zv, pair_dst = bout(decl, f["vers"], "vers")
+        if substrat in SUBSTRATS_ECLATES and zs is not None and zv is not None and zs != zv:
             if zone in (zs, zv):
                 non_rendus.append(i)
             continue
         if zv == zone:
+            v = pods[f["vers"]]
             att[(v["espace"], f"{i}-entree")] = (i, {"podSelector": {"matchLabels": v["etiquettes"]},
                                                      "policyTypes": ["Ingress"],
-                                                     "ingress": [{"from": [pair], "ports": ports}]})
-        if s is not None and zs == zone:
+                                                     "ingress": [{"from": [pair_src], "ports": ports}]})
+        if zs == zone:
+            s = pods[f["de"]]
             att[(s["espace"], f"{i}-sortie")] = (i, {"podSelector": {"matchLabels": s["etiquettes"]},
                                                      "policyTypes": ["Egress"],
-                                                     "egress": [{"to": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": v["espace"]}},
-                                                                         "podSelector": {"matchLabels": v["etiquettes"]}}],
-                                                                 "ports": ports}]})
+                                                     "egress": [{"to": [pair_dst], "ports": ports}]})
     return att, sorted(set(non_rendus))
 
 
@@ -432,8 +440,38 @@ MUTATIONS_PLOMBERIE = [
     ("Pod Security relâché", {"espace"},
      lambda d: next(x for x in d if x["kind"] == "Namespace")["metadata"]["labels"].update({"pod-security.kubernetes.io/enforce": "privileged"})),
     ("charge glissée dans la plomberie", {"genre-non-permis"},
-     _ajouter({"apiVersion": "apps/v1", "kind": "Deployment", "metadata": {"name": "x", "namespace": "os"}})),
+     lambda d: d.append({"apiVersion": "apps/v1", "kind": "Deployment",
+                         "metadata": {"name": "x", "namespace": next(x for x in d if x["kind"] == "Namespace")["metadata"]["name"]}})),
 ]
+
+
+def _ouverture_ou_rien(d, predicat):
+    return next((x for x in d if x["kind"] == "NetworkPolicy" and ANNOT_FLUX in annotations(x) and predicat(x)), None)
+
+
+def _vers_cible(x):
+    return any("ipBlock" in t for r_ in (x["spec"].get("egress") or []) for t in r_.get("to") or [])
+
+
+def _depuis_technique(x, techniques):
+    return any(((t.get("namespaceSelector") or {}).get("matchLabels") or {}).get("kubernetes.io/metadata.name") in techniques
+               for r_ in (x["spec"].get("ingress") or []) for t in r_.get("from") or [])
+
+
+def mutations_bouts(techniques):
+    """Mutations des bouts ajoutés en 4.3 (cibles hors pods, espaces techniques) : sans objet dans
+    une zone qui n'en a pas (la zone 1 de la tranche), présentes dans la zone 2."""
+    def elargir_cible(d):
+        x = _ouverture_ou_rien(d, _vers_cible)
+        x["spec"]["egress"][0]["to"][0]["ipBlock"]["cidr"] = "172.28.0.0/16"
+    def oublier_espace_technique(d):
+        x = _ouverture_ou_rien(d, lambda y: _depuis_technique(y, techniques))
+        x["spec"]["ingress"][0]["from"][0].pop("namespaceSelector")
+    return [
+        ("ouverture vers l'API élargie au réseau", {"ouverture-differente"}, elargir_cible, lambda d: _ouverture_ou_rien(d, _vers_cible)),
+        ("espace technique oublié (tout espace)", {"ouverture-differente"}, oublier_espace_technique,
+         lambda d: _ouverture_ou_rien(d, lambda y: _depuis_technique(y, techniques))),
+    ]
 
 
 def autotest(helm_docs, plb_docs, decl, substrat, zone):
@@ -444,11 +482,16 @@ def autotest(helm_docs, plb_docs, decl, substrat, zone):
     if verifier_plomberie(plb_docs, decl, substrat, zone)[0]:
         print("AUTOTEST ÉCHEC : le rendu de plomberie de référence n'est pas conforme", file=sys.stderr)
         return 1
+    techniques = set(decl.get("espaces_techniques") or {})
     jeux = [("helm", helm_docs, MUTATIONS_HELM, lambda d: verifier_helm(d)),
-            ("plomberie", plb_docs, MUTATIONS_PLOMBERIE, lambda d: verifier_plomberie(d, decl, substrat, zone)[0])]
+            ("plomberie", plb_docs, MUTATIONS_PLOMBERIE, lambda d: verifier_plomberie(d, decl, substrat, zone)[0]),
+            ("bouts", plb_docs, mutations_bouts(techniques), lambda d: verifier_plomberie(d, decl, substrat, zone)[0])]
     total = 0
     for genre, ref, mutations, verifier in jeux:
-        for libelle, attendus, muter in mutations:
+        for libelle, attendus, muter, *present in mutations:
+            if present and not present[0](ref):
+                print(f"autotest [{genre}] {libelle} : sans objet dans la zone {zone}")
+                continue
             total += 1
             d = copy.deepcopy(ref)
             muter(d)
@@ -458,7 +501,7 @@ def autotest(helm_docs, plb_docs, decl, substrat, zone):
                 print(f"AUTOTEST ÉCHEC [{genre}] {libelle} : attendu {sorted(attendus)}, obtenu {sorted(codes)}", file=sys.stderr)
             else:
                 print(f"autotest [{genre}] {libelle} : rouge comme attendu {sorted(codes)}")
-    codes_couverts = {c for _, a, _ in MUTATIONS_HELM + MUTATIONS_PLOMBERIE for c in a}
+    codes_couverts = {c for _, a, *_ in MUTATIONS_HELM + MUTATIONS_PLOMBERIE for c in a}
     print(f"autotest : {total - echecs}/{total} mutations rougissent avec leur code ; {len(codes_couverts)} codes couverts")
     return 1 if echecs else 0
 

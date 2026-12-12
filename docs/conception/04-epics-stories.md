@@ -163,12 +163,35 @@ Ordre : **Sprint 0**, puis épopées 1 → 2 → 3, l'épopée 4 en parallèle d
 ### Story 4.3 — Briques de confiance : OpenBao et Keycloak par Flux (FR-032)
 - **Gherkin** : `Flux, depuis un OCIRepository du registre local, installe OpenBao (transit, clé ed25519 non exportable) et Keycloak (royaume de test versionné, comptes fictifs, clients personne et agent, jetons d'accès de 5 minutes [hypothèse à valider], déconnexion back-channel vers l'OS).`
 - **Classes** : `@happy` réconciliation verte · `@negative` manifeste invalide bloque sa Kustomization seulement · `@edge` premier démarrage à vide (initialisation et descellement de test) · `@security` secrets d'amorçage chiffrés par SOPS avec une clé age de test ; aucun secret en clair dans `deploiement/`.
+- **Fait (2026-12-12, gate `terrain`)** : Flux depuis l'OCIRepository du registre local ; OpenBao en raft
+  persistant (pas de mode dev), initialisé et descellé au premier démarrage, redémarré puis déverrouillé
+  par `harness/deverrouiller-openbao.sh`, la signature d'avant le redémarrage se vérifie encore ;
+  instantané pris après la création de la clé ; Keycloak par l'opérateur sur sa base propre (CNPG entre
+  donc en 4.3, A-1), royaume importé, jetons mesurés à 300 s, faux secret refusé ; secrets d'amorçage
+  tirés au hasard, chiffrés par SOPS vers une clé age de test par zone (la clé de la zone 1 ne déchiffre
+  pas la zone 2), déchiffrés par Flux et comparés ; manifeste invalide : sa Kustomization seule échoue ;
+  aucune politique réseau hors `flux.yaml` (celle que l'opérateur Keycloak pose d'office est coupée) ;
+  depuis le poste, seul Keycloak répond, et ne répond plus sans son ouverture déclarée (A-7 levé).
+  Rendu seulement : déconnexion back-channel (l'OS arrive en 4.5). Consigné pour 4.5 : refus d'écrire
+  pendant qu'OpenBao est scellé (A-9). Mémoire : `docs/pilotage/memoire-terrain.md`.
 - **Couche** : IaC · **Taille** : L · **Tours** : 5
 
 ### Story 4.4 — Briques de données : CloudNativePG et Garage par Flux (FR-032)
 - **Gherkin** : `Flux installe CNPG (un cluster PostgreSQL, archive continue) et Garage (quatre buckets séparés) ; la base archive vers son bucket.`
 - **Classes** : `@happy` archive présente dans Garage · `@negative` identifiants d'archive faux → échec explicite · `@edge` Garage redémarré pendant l'archivage · `@security` identifiants d'archive venus d'OpenBao ou de SOPS ; un bucket n'est pas lisible avec les identifiants d'un autre.
 - **Prérequis à confirmer** : verrouillage d'objets de Garage (R4), procédure d'archive de CNPG vers S3.
+- **Fait (2026-12-12, gate `terrain`)** : Garage v2.6.0 (chart pris dans les sources de l'étiquette,
+  empreinte vérifiée) et la base de l'OS `os-pg` (CNPG 1.31) par la Kustomization Flux `briques-zone-1`,
+  secrets de la zone 1 chiffrés par SOPS vers sa clé age de test. Quatre buckets (`archives-base`,
+  `fichiers`, `sauvegardes-confiance`, `preuves`), une clé par bucket née hors de Garage puis importée ;
+  `@security` : la clé d'un bucket est refusée (403) sur un autre, acceptée (200) sur le sien ;
+  `@happy` : segments WAL dans `archives-base` et sauvegarde de base terminée ; `@edge` : Garage arrêté,
+  la tentative d'archive échoue (comptée), le segment est archivé à son retour sans intervention ; `@negative` : identifiants faux →
+  `pg_stat_archiver` compte l'échec et le journal porte `AccessDenied`, puis Flux rétablit le secret et
+  l'archive reprend. L'instantané d'OpenBao (pris en 4.3) est déposé dans `sauvegardes-confiance`, sans
+  aucune part de déverrouillage. Archive par l'interface native (A-8, option 1, provisoire). Non fait :
+  écriture du dernier hachage d'audit dans `preuves` (côté noyau), verrouillage d'objets de Garage
+  `[à confirmer]`, restauration (4.6).
 - **Zone 3** (ADR-018 § 0, 2026-12-12) : le bucket Garage des preuves représente la zone 3 hors ligne, en ajout seul, et reçoit aussi la **copie du dernier hachage de la chaîne d'audit** (RFC : « copié hors de portée des zones 1 et 2 »). Cette story crée le bucket et ses identifiants séparés ; l'écriture du hachage côté noyau vient plus tard.
 - **Couche** : IaC · **Taille** : L · **Tours** : 5
 

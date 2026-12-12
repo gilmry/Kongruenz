@@ -1,0 +1,78 @@
+# Garage, chart officiel des sources v2.6.0 (script/helm/garage, version 0.10.7), empaqueté et poussé
+# au registre local par le gate `terrain` après vérification de l'empreinte des sources.
+# Un nœud (`--single-node` : le chart pose replication_factor = 1 et la disposition initiale).
+# Configuration complète écrite ici, sans découverte Kubernetes : Garage n'a alors aucun besoin de
+# l'API de la grappe (aucun flux à ouvrir). Jeton d'administration et secret RPC lus dans des secrets
+# chiffrés par SOPS (`garage-admin`, `garage-rpc`), jamais dans la configuration. Image d'amorce (copie de la configuration) : la même
+# busybox que les sondes, par empreinte, au lieu de `busybox:stable`.
+# Verrouillage d'objets (ajout seul) : non trouvé dans la documentation de la v2.6.0 [à confirmer].
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: garage
+  namespace: donnees
+spec:
+  interval: 10m
+  timeout: 5m
+  chart:
+    spec:
+      chart: garage
+      version: 0.10.7
+      sourceRef:
+        kind: HelmRepository
+        name: charts
+        namespace: flux-system
+  values:
+    garage:
+      singleNode: true
+      # Secret RPC tiré par le gate et chiffré par SOPS (sinon le chart le tire lui-même dans un Secret
+      # hors de toute déclaration).
+      existingRpcSecret: garage-rpc
+      garageTomlString: |
+        metadata_dir = "/mnt/meta"
+        data_dir = "/mnt/data"
+        db_engine = "sqlite"
+        replication_factor = 1
+        consistency_mode = "consistent"
+        compression_level = 1
+        rpc_bind_addr = "[::]:3901"
+        rpc_secret = "__RPC_SECRET_REPLACE__"
+        bootstrap_peers = []
+
+        [s3_api]
+        s3_region = "garage"
+        api_bind_addr = "[::]:3900"
+        root_domain = ".s3.garage.localhost"
+
+        [admin]
+        api_bind_addr = "[::]:3903"
+    environment:
+    - name: GARAGE_ADMIN_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: garage-admin
+          key: jeton
+    image:
+      tag: "v2.6.0@sha256:353a3f29291482faa51ef34de76508e0df448d37842eeeef5f0b69a5f9274eb3"
+    initImage:
+      repository: busybox
+      tag: "1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec"
+    nodeSelector:
+      kongruenz.coop/zone-1: oui
+    podSecurityContext:
+      runAsUser: 1000
+      runAsGroup: 1000
+      fsGroup: 1000
+      fsGroupChangePolicy: OnRootMismatch
+      runAsNonRoot: true
+      seccompProfile: { type: RuntimeDefault }
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities: { drop: [ALL] }
+      readOnlyRootFilesystem: true
+    persistence:
+      meta: { size: 100Mi }
+      data: { size: 1Gi }
+    resources:
+      requests: { cpu: 50m, memory: 64Mi }
+      limits: { cpu: 500m, memory: 256Mi }

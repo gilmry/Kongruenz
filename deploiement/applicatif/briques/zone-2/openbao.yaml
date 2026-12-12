@@ -1,0 +1,80 @@
+# OpenBao, chart officiel (versions.env : OPENBAO_CHART_VERSION, image par empreinte). Pas de mode
+# dev : un mode dev vit en mémoire et un redémarrage perdrait la clé de transit, donc la signature de
+# l'audit. Stockage intégré (raft) sur un volume persistant, un seul nœud : c'est le stockage dont la
+# documentation officielle décrit l'instantané (`bao operator raft snapshot save`). Au redémarrage,
+# OpenBao est scellé : sur poste-k3d, sans KMS, on le déverrouille par harness/deverrouiller-openbao.sh
+# (parts chiffrées par age vers la clé de test, hors du dépôt). En production, Sluis prévoit un
+# déverrouillage automatique par le KMS d'OVHcloud (Sluis ADR-017 § 7) : écart de substrat.
+# Sans `service_registration "kubernetes"` (le chart l'ajoute par défaut en mode raft) : OpenBao n'a
+# alors aucun besoin de l'API de la grappe, donc aucun flux à ouvrir.
+# L'installation n'attend pas que le pod soit prêt : scellé, il ne l'est jamais avant le déverrouillage.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: openbao
+  namespace: confiance
+spec:
+  interval: 10m
+  timeout: 5m
+  chart:
+    spec:
+      chart: openbao
+      version: 0.30.8
+      sourceRef:
+        kind: HelmRepository
+        name: charts
+        namespace: flux-system
+  install:
+    disableWait: true
+  upgrade:
+    disableWait: true
+  values:
+    global:
+      enabled: true
+    injector:
+      enabled: false
+    csi:
+      enabled: false
+    ui:
+      enabled: false
+    server:
+      image:
+        tag: "2.7.3@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9"
+      nodeSelector:
+        kongruenz.coop/zone-2: oui
+      resources:
+        requests: { cpu: 50m, memory: 64Mi }
+        limits: { cpu: 500m, memory: 256Mi }
+      dataStorage:
+        enabled: true
+        size: 1Gi
+      statefulSet:
+        securityContext:
+          pod:
+            runAsNonRoot: true
+            runAsUser: 100
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile: { type: RuntimeDefault }
+          container:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+      standalone:
+        enabled: false
+      ha:
+        enabled: true
+        replicas: 1
+        raft:
+          enabled: true
+          setNodeId: true
+          config: |
+            ui = false
+            disable_mlock = true
+            listener "tcp" {
+              tls_disable = 1
+              address = "[::]:8200"
+              cluster_address = "[::]:8201"
+            }
+            storage "raft" {
+              path = "/openbao/data"
+            }

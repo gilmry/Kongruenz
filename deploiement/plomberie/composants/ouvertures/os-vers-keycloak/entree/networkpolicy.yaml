@@ -10,7 +10,8 @@ metadata:
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: keycloak
+      app: keycloak
+      app.kubernetes.io/managed-by: keycloak-operator
   policyTypes:
   - Ingress
   ingress:

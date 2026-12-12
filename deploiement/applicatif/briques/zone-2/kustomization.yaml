@@ -1,0 +1,14 @@
+# Briques de la zone 2 (espace `confiance`), instance poste-k3d × dev : OpenBao, l'opérateur Keycloak,
+# Keycloak et sa base propre, le royaume de test. Appliquées par la Kustomization Flux
+# `briques-zone-2` (deploiement/poste-k3d/flux-dev/), après la plomberie de la zone, l'opérateur CNPG
+# et les secrets d'amorçage chiffrés par SOPS (générés et chiffrés par le gate `terrain`, jamais
+# versionnés). Les autres instances ne sont pas encore écrites (rendu seulement de la plomberie).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../keycloak-operateur
+- openbao.yaml
+- keycloak-pg.yaml
+- keycloak.yaml
+- royaume-essai.yaml
+- keycloak-poste.yaml
