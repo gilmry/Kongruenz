@@ -206,3 +206,12 @@ fichier = "crates/kongruenz-kernel/src/vocabulaire.rs"
 avant = "            .find(|p| p.nom() == nom)\n"
 apres = "            .find(|p| p.nom().eq_ignore_ascii_case(nom))\n"
 tests = ["kongruenz-kernel::vocabulaire::tests"]
+# Story 0.3 : le binaire de la tranche annonce exactement ce qu'il monte ; l'associé retiré
+# de la liste doit rougir le test de démarrage.
+[[mutant]]
+id = "M-ADR-003-1"
+protege = "ADR-003"
+fichier = "apps/kongruenz-monolith/src/main.rs"
+avant = "const MODULES: [&str; 3] = [\"noyau\", \"bus\", associe_application::MODULE];\n"
+apres = "const MODULES: [&str; 3] = [\"noyau\", \"bus\", \"\"];\n"
+tests = ["kongruenz-monolith"]

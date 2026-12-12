@@ -14,7 +14,7 @@ yanked = "deny"
 # aucune n'est une vulnérabilité ; les remplacer ajoute une dépendance (arrêt, lettre de mission).
 # Arbitrage en attente au registre (PROJET.md). Elles ressortiront si l'ignorance est retirée.
 ignore = [
-    { id = "RUSTSEC-2026-0543", reason = "chrono non maintenu : remplacement (jiff ou time) = nouvelle dépendance, arbitrage du PO" },
+    { id = "RUSTSEC-2026-0543", reason = "chrono non maintenu : gardé par décision du PO du 2026-12-12 (A4) jusqu'à une alerte de vulnérabilité réelle" },
 ]
 
 [licenses]

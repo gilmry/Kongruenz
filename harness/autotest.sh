@@ -5,7 +5,9 @@
 #            orphelin (2), sélection vide (3), mutant qui ne compile pas (3), catalogue mal formé (4) ;
 #   lint     un avertissement clippy semé → rouge, nommé « lint » ;
 #   plancher une licence refusée → rouge « deny » ; un secret semé → rouge « secrets » ;
-#   verify   un domaine qui dépend d'un crate non permis → rouge « V2 » ;
+#   verify   un domaine qui dépend d'un crate non permis → rouge « V2 » ; un binaire de tranche qui
+#            lie un autre module → rouge « V5 » ; un lien versionné hors du dépôt → rouge « V6 » ;
+#   doc-vivante un scénario non lié, un test renommé, un jeton dans un scénario → rouge ;
 #   verrou   un gate lourd attend qu'un autre rende le verrou commun, il ne joue pas en double.
 set -uo pipefail
 H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -154,6 +156,37 @@ printf '[package]\nname = "mini-adaptateur"\nversion = "0.1.0"\nedition = "2024"
 sed -i 's/members = \["mini-domain"\]/members = ["mini-domain", "mini-adaptateur"]/' "$T/d/Cargo.toml"
 s="$(KZ_RACINE="$T/d" bash "$T/d/harness/verify.sh" 2>&1)"; c=$?
 if [ "$c" -ne 0 ] && grep -q "V2" <<<"$s"; then ok "verify : domaine impur → rouge « V2 »"; else ko "verify : domaine impur non vu (code $c) $s"; fi
+
+# --- verify : binaire de tranche qui lie un autre module ---
+mini
+for c in kongruenz-monolith intrus-domain; do
+  mkdir -p "$T/d/$c/src"; echo "//! Crate de l'autotest." > "$T/d/$c/src/lib.rs"
+  printf '[package]\nname = "%s"\nversion = "0.1.0"\nedition = "2024"\nlicense = "AGPL-3.0-or-later"\npublish = false\n' "$c" > "$T/d/$c/Cargo.toml"
+done
+printf '[dependencies]\nintrus-domain = { path = "../intrus-domain" }\n' >> "$T/d/kongruenz-monolith/Cargo.toml"
+sed -i 's/members = \["mini-domain"\]/members = ["mini-domain", "kongruenz-monolith", "intrus-domain"]/' "$T/d/Cargo.toml"
+s="$(KZ_RACINE="$T/d" bash "$T/d/harness/verify.sh" 2>&1)"; c=$?
+if [ "$c" -ne 0 ] && grep -q "V5" <<<"$s"; then ok "verify : tranche qui lie un autre module → rouge « V5 »"; else ko "verify : tranche non bornée (code $c) $s"; fi
+
+# --- verify : lien versionné qui sort du dépôt ---
+mini
+( cd "$T/d" && git init -q && ln -s ../../foyer-voisin hors && git add -A && git -c user.name=t -c user.email=t@t commit -qm t )
+s="$(KZ_RACINE="$T/d" bash "$T/d/harness/verify.sh" 2>&1)"; c=$?
+if [ "$c" -ne 0 ] && grep -q "V6" <<<"$s"; then ok "verify : lien hors du dépôt → rouge « V6 »"; else ko "verify : lien hors du dépôt non vu (code $c) $s"; fi
+
+# --- doc-vivante : lien absent, test renommé, secret ---
+mini
+cp "$H/run-doc-vivante.sh" "$T/d/harness/"; mkdir -p "$T/d/docs/vivante"
+dv() { printf 'Fonctionnalité: x\n  %s\n  Scénario: s\n    Alors %s\n' "$1" "$2" > "$T/d/docs/vivante/a.feature"
+       KZ_RACINE="$T/d" bash "$T/d/harness/run-doc-vivante.sh" 2>&1; }
+s="$(dv @test:a-lier ok)"; c=$?
+if [ "$c" -ne 0 ] && grep -q "lien" <<<"$s"; then ok "doc-vivante : scénario sans test → rouge"; else ko "doc-vivante : scénario sans test non vu (code $c)"; fi
+s="$(dv @test:mini-domain/src/lib.rs::renomme ok)"; c=$?
+if [ "$c" -ne 0 ] && grep -q "cible" <<<"$s"; then ok "doc-vivante : test renommé → rouge"; else ko "doc-vivante : test renommé non vu (code $c)"; fi
+s="$(dv @test:mini-domain/src/lib.rs::mineur_refuse 'hvs.ABCDEFGHIJKL passe')"; c=$?
+if [ "$c" -ne 0 ] && grep -q "secret" <<<"$s"; then ok "doc-vivante : jeton dans un scénario → rouge"; else ko "doc-vivante : jeton non vu (code $c)"; fi
+s="$(dv @test:mini-domain/src/lib.rs::mineur_refuse ok)"; c=$?
+if [ "$c" -eq 0 ]; then ok "doc-vivante : scénario lié → vert"; else ko "doc-vivante : scénario lié refusé (code $c) $s"; fi
 
 # --- verrou commun : un second gate lourd attend ---
 ( flock -o "$KZ_VERROU" sleep 3 ) &
