@@ -7,6 +7,7 @@ members = [
     "crates/kongruenz-test-support",
     "crates/kongruenz-contrat",
     "crates/kongruenz-memoire",
+    "crates/kongruenz-postgres",
 
     # OS d'associé : story 0.3 (modules/associe)
 
@@ -30,6 +31,7 @@ kongruenz-kernel = { path = "crates/kongruenz-kernel" }
 kongruenz-event-bus-inmemory = { path = "crates/kongruenz-event-bus-inmemory" }
 kongruenz-test-support = { path = "crates/kongruenz-test-support" }
 kongruenz-memoire = { path = "crates/kongruenz-memoire" }
+kongruenz-postgres = { path = "crates/kongruenz-postgres" }
 
 # Frugal external dependencies — kernel-allowed only
 async-trait = "0.1"

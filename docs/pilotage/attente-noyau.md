@@ -173,3 +173,45 @@ ADR-004 ne figeait pas ces signatures. Quatre points restent à arbitrer ou à n
    - Limite : la table `en_cours` du bus en mémoire n'est jamais purgée. Elle croît d'une entrée
      par message dans la vie du processus. Elle est acceptable en développement ; la purge est à
      prévoir dans l'adaptateur de production.
+
+## A-9 — Schéma PostgreSQL de l'audit (story 1.7) · point irréversible proposé, non tranché
+
+**Contexte.** ADR-011 § 3 fixe l'essentiel : table `audit_entrees` en ajout seul, rôle applicatif
+sans `UPDATE`, `DELETE` ni `TRUNCATE`, `UNIQUE(flux_type, flux_id, version)` et
+`UNIQUE(message_id)`. Le reste est une proposition : `crates/kongruenz-postgres/migrations/0001_audit.*.sql`
+n'est appliquée qu'à des bases de test éphémères (conteneurs `kz-test-pg-*`), jamais à une base
+persistante. Un schéma appliqué en production devient irréversible : à valider avant.
+
+1. **Encodage des colonnes.** L'enveloppe est gardée en octets JSON (`BYTEA`), la charge en
+   octets fermés (`BYTEA`), les hachages en `BYTEA` de 32 octets (contrainte `CHECK`). Les
+   colonnes d'index (`flux_type`, `flux_id`, `version`, `message_id`) redisent l'enveloppe ; une
+   ligne qui les contredit est refusée à la relecture (`ErreurMagasin::Illisible`).
+   - **Option 1** (faite) : `BYTEA` partout. La relecture rend des octets égaux, la date garde la
+     nanoseconde, l'ordre des clés de la charge est intact (testé).
+   - **Option 2** : `JSONB` pour l'enveloppe et la charge, interrogeable en SQL, mais `JSONB`
+     réécrit les octets (ordre des clés, espaces) : il faudrait re-sérialiser de façon
+     canonique avant de vérifier.
+   **Recommandation** : option 1 ; une vue de lecture en `JSONB` peut s'ajouter sans toucher à la
+   table.
+2. **Forme de `messages_traites` et refus métier (suite de A-8.2).** La table n'a que
+   `message_id` (clé primaire) et `resultat`. Un refus métier n'y est pas écrit.
+   - **Option 1** (faite) : pas d'état « refusé » ; un rejeu d'un message refusé est retraité.
+   - **Option 2** : une colonne `issue` (`accepte` / `refuse`) et le refus mémorisé.
+   **Recommandation** : option 1 tant que le PO n'a pas tranché A-8.2 ; l'option 2 ajoute une
+   colonne, migration simple.
+3. **Nom du rôle applicatif `[à confirmer]`.** `kongruenz_app`, créé par le harness de test
+   (`LOGIN`, mot de passe tiré au lancement). En production, la création du rôle et ses
+   identifiants relèvent de l'IaC (CNPG, secrets dans OpenBao), hors de cette story.
+4. **`auditer` recharge tout le flux.** Pour sceller une entrée, le noyau relit le flux entier
+   (`LectureAudit::charger`) afin d'en prendre le dernier hachage. Correct, mais linéaire en la
+   longueur du flux.
+   - **Option 1** (faite) : tout relire.
+   - **Option 2** : un port `derniere(flux)` (une ligne, `ORDER BY version DESC LIMIT 1`).
+   **Recommandation** : option 2 à la première mesure de lenteur ; elle ne change pas le schéma.
+5. **Image de test.** Les tests jouent sur `postgres:18-alpine` ; le cluster vise l'image CNPG
+   `postgresql:19.0` `[à confirmer]`. Le schéma n'emploie rien de propre à une version ;
+   `KZ_PG_IMAGE` permet de rejouer sur l'image du cluster.
+6. **Trou de version.** En plus de la contrainte d'unicité, `ajouter` lit `max(version)` dans la
+   transaction et refuse une version qui ne suit pas (`ConflitDeVersion`). Sous concurrence,
+   deux transactions peuvent lire le même maximum : c'est alors la contrainte d'unicité qui
+   tranche (testé : une seule gagne, l'autre reçoit `ConflitDeVersion`).

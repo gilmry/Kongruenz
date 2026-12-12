@@ -26,7 +26,8 @@ Les gates lourds attendent le verrou commun du poste (`~/.cache/gates-lourds.loc
 | `contrat` (ADR-013 : schémas de `docs/contrat/schemas/` sans dérive d'`openapi.yaml`, exemples et contre-exemples jugés pareil par schéma et types Rust, aucun texte libre) | `bash harness/run-contrat.sh` | python3, PyYAML |
 | `mutants` (mutants déclarés de `tests/mutants/catalogue.toml`, sur une copie ; `MUTANTS_BASE=<commit>` pour les seuls fichiers changés) | `bash harness/run-mutants.sh` | rsync |
 | `harnais` (les gates savent rougir : mutants, avertissement, licence, secret, domaine impur, verrou) | `bash harness/autotest.sh` | — |
-| **tous** | `bash harness/ci.sh` | — |
+| `services` (adaptateurs contre de vrais services en conteneurs éphémères `kz-test-*` : PostgreSQL ; tests `#[ignore]` joués avec `--ignored`, rouge si aucun n'a tourné ; lève des conteneurs, donc joué par `ci.sh` seulement avec `KZ_SERVICES=1`) | `bash harness/run-services.sh` | docker, image `postgres:18-alpine` (`KZ_PG_IMAGE`) |
+| **tous** | `bash harness/ci.sh` (`KZ_SERVICES=1 bash harness/ci.sh` pour y ajouter `services`) | — |
 
 Crates que les gates ne jugent pas encore : `harness/hors-tranche.txt`, chacun avec sa raison ; on
 n'y entre que par arbitrage du PO.

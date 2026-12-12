@@ -17,4 +17,10 @@ run unit     bash "$ROOT/harness/run-tests.sh"     # cargo test
 run contrat  bash "$ROOT/harness/run-contrat.sh"   # ADR-013 : schémas et types d'accord
 run mutants  bash "$ROOT/harness/run-mutants.sh"   # mutants déclarés
 run harnais  lourd bash "$ROOT/harness/autotest.sh" # les gates savent rougir
+# Gate `services` : lève des conteneurs éphémères kz-test-*, donc derrière KZ_SERVICES=1.
+if [ -n "${KZ_SERVICES:-}" ]; then
+  run services bash "$ROOT/harness/run-services.sh"   # adaptateurs contre de vrais services
+else
+  echo ""; echo "▷ services : non joué (KZ_SERVICES absent ; bash harness/run-services.sh)"
+fi
 echo ""; echo "ci: 🟢 tous les gates bloquants sont verts."

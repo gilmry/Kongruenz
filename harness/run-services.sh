@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Gate `services` : les adaptateurs contre de vrais services, en conteneurs Docker éphémères.
+#
+# - Conteneurs `kz-test-<service>-<pid>`, publiés sur 127.0.0.1 à un port tiré par Docker,
+#   mémoire plafonnée, lancés un à un. Le trap n'arrête QUE les conteneurs lancés ici.
+# - Mots de passe tirés au lancement (jamais écrits dans le dépôt), passés aux tests par
+#   l'environnement (KZ_SERVICES=1, KZ_PG_ADMIN, KZ_PG_APP).
+# - Tests `#[ignore]` joués avec `--ignored` ; le gate échoue si aucun test n'a tourné.
+# - Le verrou commun n'est tenu que pendant cargo (lourd), pas pendant la vie des conteneurs.
+#
+# Hors `ci.sh` par défaut (il lève des conteneurs) : `KZ_SERVICES=1 bash harness/ci.sh` l'ajoute.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/commun.sh"
+cd "$KZ_RACINE"
+
+KZ_PG_IMAGE="${KZ_PG_IMAGE:-postgres:18-alpine}"
+LANCES=()
+nettoyer() {
+  local c
+  for c in "${LANCES[@]}"; do docker rm -f "$c" >/dev/null 2>&1 || true; done
+}
+mot_de_passe() { head -c 18 /dev/urandom | base64 | tr -dc 'A-Za-z0-9'; }
+
+# attendre <marqueur> <secondes> <commande…> : rejoue la commande jusqu'au succès ou au délai.
+attendre() {
+  local marqueur="$1" delai="$2"; shift 2
+  local fin=$((SECONDS + delai))
+  until "$@" >/dev/null 2>&1; do
+    if [ "$SECONDS" -ge "$fin" ]; then echo "services: 🔴 délai dépassé : $marqueur"; return 1; fi
+    sleep 1
+  done
+  echo "  ✓ $marqueur"
+}
+
+compter() { # compter <journal> : somme des « N passed » des lignes « test result »
+  sed -n 's/^test result: [a-zA-Z]*\. \([0-9]*\) passed.*/\1/p' "$1" | awk '{s+=$1} END {print s+0}'
+}
+
+journal="$(mktemp)"
+trap 'nettoyer; rm -f "$journal"' EXIT
+
+# --- PostgreSQL (story 1.7) ---------------------------------------------------------------
+pg="kz-test-pg-$$"
+admin="$(mot_de_passe)"; app="$(mot_de_passe)"
+docker run -d --rm --name "$pg" --memory 512m -e POSTGRES_PASSWORD="$admin" \
+  -p 127.0.0.1::5432 "$KZ_PG_IMAGE" >/dev/null
+LANCES+=("$pg")
+# Pendant l'initialisation, le serveur provisoire n'écoute que sur la socket : la sonde TCP
+# ne répond qu'au serveur définitif.
+attendre "postgres prêt ($pg)" 90 docker exec "$pg" pg_isready -h 127.0.0.1 -U postgres
+port="$(docker port "$pg" 5432/tcp | head -1 | sed 's/.*://')"
+docker exec -i "$pg" psql -q -U postgres -v ON_ERROR_STOP=1 \
+  -c "CREATE ROLE kongruenz_app LOGIN PASSWORD '$app'" >/dev/null
+docker exec -i "$pg" psql -q -U postgres -v ON_ERROR_STOP=1 \
+  < crates/kongruenz-postgres/migrations/0001_audit.up.sql >/dev/null
+echo "  ✓ migration 0001 et rôle applicatif"
+
+export KZ_SERVICES=1
+export KZ_PG_ADMIN="postgres://postgres:$admin@127.0.0.1:$port/postgres"
+export KZ_PG_APP="postgres://kongruenz_app:$app@127.0.0.1:$port/postgres"
+
+lourd cargo test --quiet -p kongruenz-postgres --test services -- --ignored --test-threads=1 \
+  2>&1 | tee "$journal" || { echo "services: 🔴 un test échoue (voir ci-dessus)."; exit 1; }
+
+n="$(compter "$journal")"
+[ "$n" -gt 0 ] || { echo "services: 🔴 aucun test n'a tourné."; exit 1; }
+echo "services: 🟢 $n test(s) contre de vrais services."

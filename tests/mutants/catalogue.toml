@@ -247,3 +247,39 @@ fichier = "crates/kongruenz-kernel/src/faits.rs"
 avant = "        if let Err(r) = verifier_entree(fait.entree(), &self.trousseau) {\n"
 apres = "        if let Err(r) = Ok::<(), RaisonRupture>(()) {\n"
 tests = ["kongruenz-kernel::faits::tests"]
+
+# --- Story 1.7 : magasin d'audit PostgreSQL. Mutants sur la logique pure de l'adaptateur
+# (classement des erreurs, conversion ligne ↔ entrée), tuables sans service : le gate `mutants`
+# tourne sans KZ_SERVICES.
+
+[[mutant]]
+id = "M-FR-003-4"
+protege = "FR-003"
+fichier = "crates/kongruenz-postgres/src/lib.rs"
+avant = "        (Some(\"23505\"), Some(\"audit_entrees_flux_version\")) => ErreurMagasin::ConflitDeVersion {\n"
+apres = "        (Some(\"23505\"), Some(\"audit_entrees_flux\")) => ErreurMagasin::ConflitDeVersion {\n"
+tests = ["kongruenz-postgres::tests"]
+
+[[mutant]]
+id = "M-DoD-5-1"
+protege = "DoD-5"
+fichier = "crates/kongruenz-postgres/src/lib.rs"
+avant = "        (Some(\"23505\"), Some(\"messages_traites_message\" | \"audit_entrees_message\")) => {\n"
+apres = "        (Some(\"23505\"), Some(\"messages_traites_message\")) => {\n"
+tests = ["kongruenz-postgres::tests"]
+
+[[mutant]]
+id = "M-ADR-011-4"
+protege = "ADR-011"
+fichier = "crates/kongruenz-postgres/src/lib.rs"
+avant = "        if coherente {\n"
+apres = "        if true {\n"
+tests = ["kongruenz-postgres::tests"]
+
+[[mutant]]
+id = "M-ADR-011-5"
+protege = "ADR-011"
+fichier = "crates/kongruenz-postgres/src/lib.rs"
+avant = "            charge: e.charge.clone(),\n"
+apres = "            charge: Vec::new(),\n"
+tests = ["kongruenz-postgres::tests"]

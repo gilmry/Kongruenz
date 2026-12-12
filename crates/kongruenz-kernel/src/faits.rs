@@ -46,6 +46,9 @@ pub enum ErreurMagasin {
     DejaTraite,
     #[error("magasin d'audit indisponible")]
     Indisponible,
+    /// Une ligne stockée ne se relit pas en entrée (forme cassée) : rien n'est rendu.
+    #[error("entrée d'audit illisible")]
+    Illisible,
 }
 
 /// Lecture de l'audit : ce qu'un abonné lecteur peut faire, et rien d'autre.
