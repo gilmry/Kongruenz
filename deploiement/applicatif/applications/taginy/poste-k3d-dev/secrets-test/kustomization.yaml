@@ -1,0 +1,6 @@
+# Secrets de test de taginy : tirés à la livraison, chiffrés par SOPS vers la clé age de test de la
+# zone 1, posés ICI DANS L'ARTEFACT seulement (harness/livrer-applications.sh). Jamais versionnés,
+# même chiffrés : le gate `rendu` refuse tout Secret écrit dans deploiement/.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: []

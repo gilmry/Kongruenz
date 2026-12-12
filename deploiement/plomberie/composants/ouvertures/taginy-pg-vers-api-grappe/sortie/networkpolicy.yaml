@@ -1,0 +1,23 @@
+# Ouverture nommée d'après la matrice de l'architecture § 8, déclarée dans plomberie/flux.yaml.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: taginy-pg-vers-api-grappe-sortie
+  namespace: taginy
+  annotations:
+    kongruenz.coop/flux: taginy-pg-vers-api-grappe
+    kongruenz.coop/matrice: instance CNPG de Taginy → API de la grappe, 6443 (comme
+      A-2, D.1)
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: taginy-pg
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - ipBlock:
+        cidr: 172.28.0.4/32
+    ports:
+    - protocol: TCP
+      port: 6443

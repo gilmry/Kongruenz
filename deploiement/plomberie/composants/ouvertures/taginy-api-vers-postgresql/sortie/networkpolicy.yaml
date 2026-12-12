@@ -1,0 +1,26 @@
+# Ouverture nommée d'après la matrice de l'architecture § 8, déclarée dans plomberie/flux.yaml.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: taginy-api-vers-postgresql-sortie
+  namespace: taginy
+  annotations:
+    kongruenz.coop/flux: taginy-api-vers-postgresql
+    kongruenz.coop/matrice: API de Taginy → sa base (CNPG), 5432 (D.1)
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: taginy-api
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: taginy
+      podSelector:
+        matchLabels:
+          cnpg.io/cluster: taginy-pg
+    ports:
+    - protocol: TCP
+      port: 5432

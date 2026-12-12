@@ -1,0 +1,14 @@
+# Ouvertures de l'application taginy : chaque flux qui la touche, des deux côtés (story D.1).
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+- ../ouvertures/cnpg-operateur-vers-taginy-pg/entree
+- ../ouvertures/taginy-api-vers-garage/entree
+- ../ouvertures/taginy-api-vers-garage/sortie
+- ../ouvertures/taginy-api-vers-postgresql/entree
+- ../ouvertures/taginy-api-vers-postgresql/sortie
+- ../ouvertures/taginy-api-vers-redis/entree
+- ../ouvertures/taginy-api-vers-redis/sortie
+- ../ouvertures/taginy-pg-vers-api-grappe/sortie
+- ../ouvertures/taginy-site-vers-api/entree
+- ../ouvertures/taginy-site-vers-api/sortie

@@ -34,8 +34,17 @@ NODEPORT_BASE = 30080
 
 
 def decl(chemin):
+    """La déclaration, sans les applications d'essai (story D.1) : le gate `terrain` lève les zones,
+    pas les applications ; leurs flux sont jugés au rendu (`--application`) et au smoke de leur
+    livraison (harness/livrer-applications.sh)."""
     with open(chemin, encoding="utf-8") as f:
-        return yaml.safe_load(f)
+        d = yaml.safe_load(f)
+    apps = set(d.get("applications") or {})
+    hors = {n for n, p in d["pods"].items() if p["espace"] in apps}
+    d["pods"] = {n: p for n, p in d["pods"].items() if n not in hors}
+    bout_app = lambda b: not isinstance(b, dict) and b in hors
+    d["flux"] = [f for f in d["flux"] if not (bout_app(f["de"]) or bout_app(f["vers"]))]
+    return d
 
 
 def ports_de(d):

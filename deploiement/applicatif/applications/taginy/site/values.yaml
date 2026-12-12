@@ -1,0 +1,22 @@
+# Valeurs du site de Taginy (story D.1) : deploiement/images/taginy-site/Containerfile.
+nom: taginy-site
+image:
+  depot: k3d-kongruenz-registre:5000/applications/taginy-site
+  etiquette: "non-construite"
+  empreinte: ""
+port: 8080
+repliques: 1
+securite:
+  # Utilisateur de nginxinc/nginx-unprivileged (101).
+  utilisateur: 101
+  groupe: 101
+ressources:
+  requetes:
+    cpu: 10m
+    memoire: 16Mi
+  limites:
+    cpu: 200m
+    memoire: 64Mi
+sondes:
+  sante: /
+  pret: /

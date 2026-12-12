@@ -1,0 +1,33 @@
+# carnet par Flux (story D.1) : la pile `pile-carnet` depuis le registre local de charts de l'instance,
+# valeurs du substrat, de l'environnement, de l'instance (adresses) et des images (empreintes).
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: carnet
+  namespace: carnet
+spec:
+  interval: 10m
+  timeout: 10m
+  chart:
+    spec:
+      chart: pile-carnet
+      version: 0.1.0
+      sourceRef:
+        kind: HelmRepository
+        name: charts-applications
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  valuesFrom:
+  - kind: ConfigMap
+    name: carnet-valeurs-substrat
+  - kind: ConfigMap
+    name: carnet-valeurs-environnement
+  - kind: ConfigMap
+    name: carnet-valeurs-instance
+  - kind: ConfigMap
+    name: carnet-valeurs-image

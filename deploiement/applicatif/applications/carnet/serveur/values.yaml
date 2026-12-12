@@ -1,0 +1,49 @@
+# Valeurs de Carnet (story D.1), en mode démonstration : données fictives, paiement simulé, aucun
+# courriel envoyé (boîte d'envoi en base), isolation « sans rôle » (ADR-023 de Carnet : le login CNPG
+# n'est ni superutilisateur ni BYPASSRLS). Ni assistant ni antivirus dans cet essai (attente-d1 D-3, D-4).
+nom: carnet
+image:
+  depot: k3d-kongruenz-registre:5000/applications/carnet
+  etiquette: "non-construite"
+  empreinte: ""
+port: 8080
+repliques: 1
+securite:
+  # Utilisateur `carnet` du Dockerfile de Carnet (useradd --uid 10001).
+  utilisateur: 10001
+  groupe: 10001
+ressources:
+  requetes:
+    cpu: 50m
+    memoire: 64Mi
+  limites:
+    cpu: 500m
+    memoire: 512Mi
+env:
+  RMM_MIGRER: "1"
+  RMM_ISOLATION: sans-role
+  RMM_PAIEMENT_SIMULE: "1"
+  RMM_COOKIE_SECURE: "0"
+  # Racine en lecture seule : les médias déposés vont dans /tmp (volume du socle, perdu au redémarrage).
+  RMM_MEDIAS_DIR: /tmp/medias
+  # Adresse vue par le navigateur : celle de l'instance (image.yaml de l'instance).
+  RMM_URL_PUBLIQUE: http://127.0.0.1:8080
+secrets:
+  DATABASE_URL:
+    secret: carnet-pg-app
+    cle: uri
+  RMM_CLE_CHIFFREMENT:
+    secret: carnet-secrets
+    cle: RMM_CLE_CHIFFREMENT
+  RMM_SUPERVISEUR_JETON:
+    secret: carnet-secrets
+    cle: RMM_SUPERVISEUR_JETON
+  RMM_PAIEMENT_CLE_SIGNATURE:
+    secret: carnet-secrets
+    cle: RMM_PAIEMENT_CLE_SIGNATURE
+  RMM_CONSTRUCTEUR_JETON:
+    secret: carnet-secrets
+    cle: RMM_CONSTRUCTEUR_JETON
+sondes:
+  sante: /api/v1/sante
+  pret: /api/v1/sante

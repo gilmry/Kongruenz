@@ -1,0 +1,5 @@
+# Valeurs de l'instance poste-k3d × dev de Carnet (story D.1) : l'adresse vue par le navigateur,
+# celle du port-forward du poste (harness/livrer-applications.sh).
+carnet:
+  env:
+    RMM_URL_PUBLIQUE: http://127.0.0.1:31091

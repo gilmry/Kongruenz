@@ -1,0 +1,26 @@
+# plancher: TAGINY_SITE_IMAGE
+# Site de Taginy pour la grappe (story D.1, attente-d1 D-2) : le site statique construit par le
+# frontend/Dockerfile de Taginy, au commit courant (image `taginy-frontend`, harness/image-applications.sh),
+# servi par nginx NON PRIVILÉGIÉ. L'image d'origine (nginx:alpine) tourne en racine et écrit dans
+# /var/cache/nginx et /var/run : refusée par Pod Security « restricted » et par le socle (racine en
+# lecture seule). Seul le serveur change : mêmes fichiers servis, même configuration de Taginy, port
+# 8080, plus le relais de l'API (ce que Traefik faisait dans le docker-compose de Taginy).
+# Image analysée par le plancher (deploiement/versions.env, TAGINY_SITE_IMAGE).
+ARG TAGINY_FRONTEND
+FROM ${TAGINY_FRONTEND} AS taginy
+
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
+USER root
+RUN apk upgrade --no-cache
+COPY --from=taginy /usr/share/nginx/html /usr/share/nginx/html
+COPY --from=taginy /usr/share/doc/taginy-frontend /usr/share/doc/taginy-frontend
+COPY --from=taginy /etc/nginx/conf.d/default.conf /etc/nginx/conf.d/default.conf
+COPY mandataire.conf /etc/nginx/mandataire.conf
+# La configuration de Taginy, telle quelle, sauf le port (8080, non privilégié) et le relais inclus en
+# tête du bloc server (ses emplacements passent avant les expressions régulières de Taginy).
+RUN sed -i -e 's/listen 80;/listen 8080;/' -e 's|server_name _;|server_name _;\n    include /etc/nginx/mandataire.conf;|' \
+      /etc/nginx/conf.d/default.conf \
+ && grep -q 'listen 8080;' /etc/nginx/conf.d/default.conf \
+ && grep -q 'include /etc/nginx/mandataire.conf;' /etc/nginx/conf.d/default.conf
+USER 101
+EXPOSE 8080

@@ -1,0 +1,12 @@
+# Instance grappe-k3s × production de l'application taginy (story D.1) : son espace, son refus par défaut,
+# son DNS, son plafond et ses ouvertures. Générée par generer-ouvertures.py.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../../../../applications/taginy
+components:
+- ../../../../composants/ouvertures-application-taginy
+labels:
+- pairs:
+    kongruenz.coop/environnement: production
+    kongruenz.coop/substrat: grappe-k3s

@@ -1,0 +1,26 @@
+# Ouverture nommée d'après la matrice de l'architecture § 8, déclarée dans plomberie/flux.yaml.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: carnet-vers-postgresql-sortie
+  namespace: carnet
+  annotations:
+    kongruenz.coop/flux: carnet-vers-postgresql
+    kongruenz.coop/matrice: Carnet → sa base (CNPG), 5432 (D.1)
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: carnet
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: carnet
+      podSelector:
+        matchLabels:
+          cnpg.io/cluster: carnet-pg
+    ports:
+    - protocol: TCP
+      port: 5432

@@ -1,0 +1,34 @@
+# Application carnet, instance poste-k3d × dev (story D.1), appliquée par UNE Kustomization Flux
+# (`application-carnet`, poste-k3d/flux-applications/applications.yaml) : sa plomberie (espace, refus par
+# défaut, DNS, plafond, ouvertures, celles du côté de Garage comprises), sa base, ses secrets de test
+# et sa pile Helm. Pas de champ `namespace` : il déplacerait les ouvertures posées chez une brique.
+# Les fichiers de valeurs sont lus là où le gate `rendu` les juge (Flux construit sans restriction
+# de chargement ; le gate, avec `--load-restrictor LoadRestrictionsNone`).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../../../../plomberie/environnements/dev/poste-k3d/application-carnet
+- base.yaml
+- carnet.yaml
+- secrets-test
+generatorOptions:
+  disableNameSuffixHash: true
+  labels:
+    reconcile.fluxcd.io/watch: Enabled
+configMapGenerator:
+- name: carnet-valeurs-substrat
+  namespace: carnet
+  files:
+  - values.yaml=../../../substrats/poste-k3d.yaml
+- name: carnet-valeurs-environnement
+  namespace: carnet
+  files:
+  - values.yaml=../../../environnements/dev.yaml
+- name: carnet-valeurs-instance
+  namespace: carnet
+  files:
+  - values.yaml=instance.yaml
+- name: carnet-valeurs-image
+  namespace: carnet
+  files:
+  - values.yaml=image.yaml

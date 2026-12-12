@@ -63,151 +63,151 @@ fédérations. Les points qui en dépendent restent marqués.
 | 13 | `crates/kongruenz-contrat/src/vocabulaires.rs` | `code dédié au contrat ?` | version inconnue codée `type_inconnu` | toujours marqué | — | PO (contrat, ADR-013) |
 | 14 | `crates/kongruenz-kernel/src/vocabulaire.rs` | `hypothèse` | noms des types parents (noyau) | toujours marqué | comme n° 12 | PO |
 | 15 | `deploiement/applicatif/environnements/production.yaml` | `image par empreinte exigée en production` | image par empreinte en production | toujours marqué | le gate `rendu` exige une étiquette fixe ou une empreinte, pas l'empreinte | PO, story 4.5 |
-| 17 | `deploiement/applicatif/substrats/federation.yaml` | `l'OS tient à plusieurs répliques` | l'OS tient à plusieurs répliques | toujours marqué | table `messages_traites` de la story 1.7 lue sur `story/1-noyau`, pas sur cette branche ; plusieurs répliques non prouvées | noyau, story 1.7 ; terrain |
-| 18 | `deploiement/applicatif/substrats/grappe-k3s.yaml` | `l'OS tient à plusieurs répliques` | idem | toujours marqué | idem | idem |
-| 19 | `deploiement/applicatif/substrats/zones-eclatees.yaml` | `l'OS tient à plusieurs répliques` | idem | toujours marqué | idem | idem |
-| 20 | `deploiement/plomberie/flux.yaml` | `Celles de l'OS restent [à confirmer] à la story 4.5` | étiquettes des pods de l'OS (briques tierces constatées en 4.3 et 4.4) | confirmé : `app.kubernetes.io/name: os-associe` sur le pod déployé par Flux ; les ouvertures déclarées l'atteignent et, retirées, ne l'atteignent plus | gate `terrain` du 2026-12-12 (story 4.5, constat sur la grappe) | terrain (le texte marqué reste au propriétaire) |
-| 21 | `deploiement/poste-k3d/sondes.py` | `INTERNET = "1.1.1.1"` | toute adresse publique convient au témoin | toujours marqué | — | terrain |
-| 22 | `deploiement/tests/os-conformes/os-durci/values.yaml` | `nom du registre k3d` | nom du registre (copie de gabarit) | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | terrain, story 4.5 |
-| 23 | `deploiement/tests/os-fautifs/limite-retiree/values.yaml` | `nom du registre k3d` | idem | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | idem |
-| 24 | `deploiement/tests/os-fautifs/racine/values.yaml` | `nom du registre k3d` | idem | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | idem |
-| 25 | `deploiement/tests/os-fautifs/ressource-a-la-main/values.yaml` | `nom du registre k3d` | idem | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | idem |
-| 26 | `deploiement/tests/os-fautifs/secret-en-valeur/values.yaml` | `nom du registre k3d` | idem | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | idem |
-| 27 | `deploiement/tests/os-fautifs/socle-en-plage/values.yaml` | `nom du registre k3d` | idem | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | idem |
-| 28 | `deploiement/tests/os-fautifs/socle-sans-version/values.yaml` | `nom du registre k3d` | idem | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | idem |
-| 29 | `deploiement/tests/os-fautifs/sortie-ouverte/values.yaml` | `nom du registre k3d` | idem | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | idem |
-| 30 | `deploiement/tests/os-fautifs/surcharge-imbriquee/values.yaml` | `nom du registre k3d` | idem | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | idem |
-| 31 | `docs/adr/ADR-012-droits-par-identifiant-de-jeton.md` | `Mécanisme Keycloak` | déconnexion back-channel de Keycloak | toujours marqué (en partie) | mécanisme observé sur Keycloak 26.8.2 (sonde du 2026-12-12, gate services de la story 1.10) ; écarts consignés en A-14 (`aud`, URL par client de connexion) | noyau, story 1.10 (arrêt prévu s'il diffère) |
-| 32 | `docs/adr/ADR-018-terrain-fractal-helm-kustomize.md` | `en est une mise en forme, **à confirmer par le PO**` | lecture « base, composants, instance » | tranché par le PO | ADR-018 signé (registre, ligne ADR-018) | — |
-| 33 | `docs/adr/ADR-018-terrain-fractal-helm-kustomize.md` | `**Lecture du motif fractal**` | idem | tranché par le PO | ADR-018 signé | — |
-| 34 | `docs/adr/ADR-018-terrain-fractal-helm-kustomize.md` | `verrouillage d'objets de Garage` | le bucket des preuves est en ajout seul | confirmé : Garage **ne** verrouille **pas** (page datée de 2022, sans version) | S1 (à relire contre la version épinglée en 4.4) ; l'ajout seul ne peut venir du verrouillage d'objets ; proposition P-6 | PO (amendement d'ADR) |
-| 35 | `docs/conception/01-product-brief.md` | `Les affirmations non vérifiées sont marquées « à confirmer »` | convention du brief | règle | — | — |
-| 36 | `docs/conception/01-product-brief.md` | `Les termes juridiques (associé, SCOP, CAE, assemblée, conseil)` | termes juridiques du glossaire | toujours marqué | A12 ne les valide pas | juriste ou fédération |
-| 37 | `docs/conception/01-product-brief.md` | `sens juridique à confirmer` | sens juridique du rôle d'associé | toujours marqué | — | juriste ou fédération |
-| 38 | `docs/conception/01-product-brief.md` | `sens de gouvernance à confirmer` | sens de « consentement » | toujours marqué | — | PO (RFC de gouvernance) |
-| 39 | `docs/conception/01-product-brief.md` | `n'y est peut-être pas jouable` | reconstruction sur 7 Go | tranché par le PO | A6 | — |
-| 40 | `docs/conception/01-product-brief.md` | `Restauration d'OpenBao et de CNPG mal connue` | restauration d'OpenBao et de CNPG | toujours marqué | S3 et S4 en partie | terrain, story 4.6 |
-| 41 | `docs/conception/01-product-brief.md` | `Garage ne verrouille pas les objets (object lock)` | Garage ne verrouille pas les objets | confirmé (page datée de 2022, sans version) | S1 (à relire contre la version épinglée en 4.4) | PO |
-| 42 | `docs/conception/01-product-brief.md` | `confirmés ou toujours marqués (revue du registre)` | critère 9 | règle | — | — |
-| 43 | `docs/conception/02-prd.md` | `ses termes juridiques restent à confirmer en phase B` | termes juridiques | toujours marqué | A12 | juriste ou fédération |
-| 44 | `docs/conception/02-prd.md` | `mécanisme Keycloak` | déconnexion back-channel | toujours marqué (en partie) | comme n° 31 | noyau, story 1.10 |
-| 45 | `docs/conception/02-prd.md` | `k3s embarque un contrôleur de politiques réseau` | k3s applique les politiques réseau sous k3d (deux marquages sur la ligne) | confirmé | S2 et gate `terrain` | PO (mise à jour du PRD) |
-| 46 | `docs/conception/02-prd.md` | `la procédure de restauration d'OpenBao (instantané) et de CloudNativePG` | procédures de restauration | toujours marqué | S3 et S4 en partie | terrain, story 4.6 |
-| 47 | `docs/conception/02-prd.md` | `Les rattachements ADCON/OPCON` | rattachements ADCON/OPCON, consentement, objection, termes juridiques | toujours marqué (en partie) | A5 tranche le sens d'ADCON et d'OPCON ; le reste ouvert | PO ; juriste |
-| 48 | `docs/conception/02-prd.md` | `Points « à confirmer » ouverts (registre)` | liste des points ouverts | toujours marqué (en partie) | Kustomize/Helm tranché (ADR-018) ; Garage confirmé (S1) ; CNI confirmé (S2) ; 16 Go tranché (A6) ; restaurations marquées | PO |
-| 49 | `docs/conception/03-architecture.md` | `back-channel logout et contenu du logout_token` | déconnexion back-channel | toujours marqué (en partie) | comme n° 31 | noyau, story 1.10 |
-| 50 | `docs/conception/03-architecture.md` | `type de clé ed25519 et méthode d'authentification kubernetes` | transit ed25519 et authentification Kubernetes d'OpenBao | toujours marqué | documentation non lue dans cette session | noyau, story 1.9 |
-| 51 | `docs/conception/03-architecture.md` | `k3s embarque un contrôleur de politiques réseau actif par défaut` | idem n° 45 | confirmé | S2 et gate `terrain` | PO |
-| 52 | `docs/conception/03-architecture.md` | `TLS (CNPG le fournit par défaut` | CNPG fournit le TLS par défaut | confirmé | S5 | PO |
-| 53 | `docs/conception/03-architecture.md` | `Keycloak → PostgreSQL` | TLS entre Keycloak et PostgreSQL | toujours marqué | S5 dit le serveur TLS ; l'usage par Keycloak dépend de sa configuration, non lue | terrain, story 4.3 |
-| 54 | `docs/conception/03b-plan-vulnerabilites.md` | `un second associé` | suppléant du responsable des vulnérabilités | toujours marqué | — | PO |
-| 55 | `docs/conception/03b-plan-vulnerabilites.md` | `[à confirmer par un juriste]` | CRA non applicable à la tranche | toujours marqué | — | juriste |
-| 56 | `docs/conception/04-epics-stories.md` | `aucun point « à confirmer » supposé vrai` | DoD commune | règle | — | — |
-| 57 | `docs/conception/04-epics-stories.md` | `type de clé ed25519 et authentification Kubernetes` | comme n° 50 | toujours marqué | — | noyau, story 1.9 |
-| 58 | `docs/conception/04-epics-stories.md` | `back-channel logout de Keycloak et contenu du` | comme n° 31 | toujours marqué (en partie) | comme n° 31 | noyau, story 1.10 |
-| 59 | `docs/conception/04-epics-stories.md` | `contrôleur de politiques réseau de k3s actif sous k3d` | comme n° 45 | confirmé | S2 et gate `terrain` | PO |
-| 60 | `docs/conception/04-epics-stories.md` | `verrouillage d'objets de Garage (R4), procédure d'archive de CNPG vers S3` | Garage et archive CNPG | toujours marqué (en partie) | Garage confirmé sans verrouillage (S1) ; archive CNPG : S4 en partie | terrain, story 4.4 |
-| 61 | `docs/conception/04-epics-stories.md` | `restauration d'OpenBao (instantané) et de CNPG` | restaurations | toujours marqué | S3 et S4 en partie | terrain, story 4.6 |
-| 62 | `docs/conception/04-epics-stories.md` | `### T.2 — Revue des points` | titre de la story T.2 | règle | — | — |
-| 63 | `docs/conception/04-epics-stories.md` | `le point redevient « à confirmer »` | classe `@edge` de T.2 | règle | — | — |
-| 64 | `docs/conception/05-validation.md` | `mécanisme` | comme n° 31 | toujours marqué (en partie) | comme n° 31 | noyau, story 1.10 |
-| 65 | `docs/conception/inventaire-modules-retires.md` | `reste « à confirmer » tant qu'aucun juriste` | source juridique des idées reprises | règle | — | juriste |
-| 66 | `docs/contrat/openapi.yaml` | `mécanisme à confirmer` | comme n° 31 | toujours marqué (en partie) | comme n° 31 | noyau, story 1.10 |
-| 67 | `docs/domaine/glossaire-propose.md` | `cpe-cae-societariat` | sociétariat des personnes accueillies en CAE | toujours marqué | A12 | juriste ou fédération |
-| 68 | `docs/domaine/glossaire-propose.md` | `cpe-cae-loi-ess-2014` | reconnaissance légale des CAE en 2014 | toujours marqué | texte de loi non ouvert | juriste ou fédération |
-| 69 | `docs/domaine/glossaire-propose.md` | `Toutes à confirmer.` | règles d'une SCIC | toujours marqué | — | juriste ou fédération |
-| 70 | `docs/lettre-de-mission.md` | `Toute affirmation non vérifiée est marquée` | règle | règle | — | — |
-| 71 | `docs/lettre-de-mission.md` | `Les points à confirmer sont soit confirmés` | DoD 9 | règle | — | — |
-| 72 | `docs/lettre-de-mission.md` | `Ce qui est incertain, contradictoire ou ambigu` | règle de la recherche | règle | — | — |
-| 73 | `docs/lettre-de-mission.md` | `indiqué comme déjà tracé dans Sluis` | Kustomize/Helm tracé dans Sluis | tranché par le PO | non trouvé dans les ADR de Sluis ; directive du PO (ADR-018) | — |
-| 74 | `docs/lettre-de-mission.md` | `Le verrouillage d'objets du stockage de preuves` | verrouillage Garage, restaurations OpenBao et CNPG | toujours marqué (en partie) | Garage confirmé sans verrouillage (S1) ; S3, S4 en partie | PO ; terrain |
-| 75 | `docs/lettre-de-mission.md` | `Les points à confirmer sont à traiter par le pilote` | règle | règle | — | — |
-| 76 | `docs/lettre-de-mission.md` | `la liste des points restés « à confirmer »` | gate review | règle | — | — |
-| 77 | `docs/lettre-de-mission.md` | `une affirmation à confirmer que le travail suppose vraie` | règle d'arrêt | règle | — | — |
-| 78 | `docs/pilotage/attente-noyau.md` | `la charge d'un événement est celle de sa commande` | comme n° 11 | toujours marqué | — | PO, épopée 2 |
-| 79 | `docs/pilotage/attente-noyau.md` | `faute de code dédié au contrat` | comme n° 13 | toujours marqué | — | PO |
-| 80 | `docs/pilotage/attente-noyau.md` | `la couche HTTP (hors de mon périmètre) dira quoi y mettre` | réponse HTTP d'une chaîne rompue | toujours marqué | — | associé (couche HTTP) |
-| 81 | `docs/pilotage/attente-noyau.md` | `l'habilitation, plafond du rôle, plafond de l'entité). Hypothèses` | valeurs des niveaux et lecture dans `acr` | toujours marqué | — | PO, configuration du royaume (4.3) |
-| 82 | `docs/pilotage/attente-noyau.md` | `Les noms des parents sont une hypothèse` | comme n° 12 | toujours marqué | — | PO |
-| 83 | `docs/pilotage/attente-terrain.md` | `un ADR ou une hypothèse « à confirmer » dont le travail dépendrait` | convention du fichier | règle | — | — |
-| 84 | `docs/pilotage/attente-terrain.md` | `exacts des opérateurs à l'installation` | ports des opérateurs | toujours marqué | — | terrain, stories 4.3 et 4.4 |
-| 85 | `docs/pilotage/attente-terrain.md` | `Le projet Keycloak ne publie pas, à ma connaissance, de chart Helm` | pas de chart Helm officiel de Keycloak | toujours marqué | non lu ; sans effet : A-6 retient l'opérateur | terrain |
-| 86 | `deploiement/plomberie/flux.yaml` | `Autres substrats : [à confirmer] (entrée réelle : répartiteur, ingress)` | adresse de l'origine « poste » hors poste-k3d (A-7 levé sur poste-k3d) | toujours marqué | — | terrain (au premier VPS) |
-| 87 | `docs/pilotage/attente-terrain.md` | `Délai d'inscription d'un pod neuf` | délai d'inscription d'un pod neuf | toujours marqué | — | terrain |
-| 88 | `docs/pilotage/attente-terrain.md` | `de l'OS restent` | comme n° 20 | toujours marqué | — | terrain, story 4.5 |
-| 89 | `docs/pilotage/memoire-terrain.md` | `du cgroup, d'où la différence` | écart de mémoire dû au cache de pages | toujours marqué | — | terrain |
-| 90 | `docs/pilotage/memoire-terrain.md` | `leur coût reste à mesurer` | coût mémoire des briques | toujours marqué | — | terrain, stories 4.3 et 4.4 |
-| 91 | `docs/pilotage/plan.md` | `escalade ADCON à confirmer, I-3` | comme n° 10 | toujours marqué | — | PO, story 2.2 |
-| 92 | `docs/pilotage/plan.md` | `Points d'arrêt prévus (lettre de mission)` | arrêts prévus | règle | — | — |
-| 93 | `docs/sources/2026-12-10-rfc-exosquelette.md` | `Le partage Kustomize pour l'infrastructure et Helm pour l'applicatif est indiqué` | comme n° 73 | tranché par le PO | ADR-018 | — |
-| 94 | `docs/sources/2026-12-10-rfc-exosquelette.md` | `La procédure exacte d'OpenBao est` | restauration d'OpenBao | toujours marqué | S3 en partie | terrain, story 4.6 |
-| 95 | `docs/sources/2026-12-10-rfc-exosquelette.md` | `### À confirmer par recherche` | liste de recherche de la RFC | toujours marqué (en partie) | Kustomize/Helm tranché ; Garage confirmé sans verrouillage (S1) ; le reste (OVH, YubiKey, OpenTelemetry, cybernétique, modèles coopératifs) non lu | PO ; recherche |
-| 96 | `docs/sources/2026-12-12-synthese-conversation.md` | `**[à confirmer]** non vérifié` | légende de la synthèse | règle | — | — |
-| 97 | `docs/sources/2026-12-12-synthese-conversation.md` | `à confirmer dans la RFC` | audit chaîné réservé aux décisions, droits, points irréversibles | toujours marqué | — | PO |
-| 98 | `docs/sources/2026-12-12-synthese-conversation.md` | `verrouillage d'objets par l'API chez OVH` | verrouillage chez OVH ; capacités de Garage | toujours marqué (en partie) | Garage confirmé sans verrouillage (S1) ; OVH non lu | PO |
-| 99 | `docs/sources/2026-12-12-synthese-conversation.md` | `non retrouvé dans les ADR lus` | comme n° 73 | tranché par le PO | ADR-018 | — |
-| 100 | `docs/sources/2026-12-12-synthese-conversation.md` | `procédure exacte **[à confirmer]**` | restauration d'OpenBao | toujours marqué | S3 en partie | terrain, story 4.6 |
-| 101 | `docs/sources/2026-12-12-synthese-conversation.md` | `Greffon YubiKey pour age` | greffon YubiKey pour age, YubiKey sous WSL | toujours marqué | — | PO (clés, hors tranche) |
-| 102 | `docs/sources/2026-12-12-synthese-conversation.md` | `OpenTelemetry **[à confirmer]**` | OpenTelemetry en flux séparé | toujours marqué | — | PO |
-| 103 | `apps/kongruenz-monolith/src/main.rs` | `(défaut` | adresse d'écoute par défaut du binaire | toujours marqué | associe B-9 | terrain, story 4.5 |
-| 104 | `docs/pilotage/attente-associe.md` | `à confirmer]` | options par défaut de l'associé (arrêts B-3 à B-5) | toujours marqué | attente-associe | PO |
-| 105 | `docs/pilotage/attente-associe.md` | `options par défaut)` | correspondance codes de refus et statuts HTTP appliquée à la 2.3 (B-6) | toujours marqué | attente-associe B-6 | PO |
-| 106 | `docs/pilotage/attente-associe.md` | `sans portée` | la lecture n'exige qu'un jeton vérifié, sans portée (B-7) | toujours marqué | attente-associe B-7 | PO |
-| 107 | `docs/pilotage/attente-associe.md` | `cas n'est pas prouvé.` | publication hors d'ordre sous plusieurs ouvriers (B-8) | toujours marqué | attente-associe B-8 | noyau, story 1.5 |
-| 108 | `modules/associe/associe-application/src/commande.rs` | `à confirmer, attente-associe B-5` | version d'un objet fixée par le fait qui en résulte | toujours marqué | attente-associe B-5 | PO |
-| 109 | `modules/associe/associe-application/src/lecture.rs` | `à confirmer, A-5` | `entrees` d'une chaîne rompue compte les entrées lues | toujours marqué | attente-associe A-5 | PO |
-| 110 | `modules/associe/associe-application/src/lecture.rs` | `l'est` | page de faits rompue dès qu'un flux l'est | toujours marqué | attente-associe B-6 | PO |
-| 111 | `modules/associe/associe-application/src/lecture.rs` | `à confirmer, attente-associe B-7` | flux sans entrée = chaîne vide intacte | toujours marqué | attente-associe B-7 | PO |
-| 112 | `modules/associe/associe-application/src/repli.rs` | `à confirmer, attente-noyau A-2` | la charge d'un fait est celle de sa commande | toujours marqué | attente-noyau A-2 | PO |
-| 113 | `modules/associe/associe-application/src/service.rs` | `à confirmer, attente-associe B-6]` | règle de refus du service (B-6) | toujours marqué | attente-associe B-6 | PO |
-| 114 | `modules/associe/associe-http/src/lib.rs` | `16 Kio` | borne du corps d'une commande à 16 Kio | toujours marqué | attente-associe B-6 | PO |
-| 115 | `modules/associe/associe-http/src/lib.rs` | `Le statut HTTP d'un code de refus` | statut HTTP d'un code de refus | toujours marqué | attente-associe B-6 | PO |
-| 116 | `modules/associe/associe-http/tests/http.rs` | `B-6,` | statuts attendus par les tests HTTP (B-6) | toujours marqué | attente-associe B-6 | PO |
-| 117 | `docs/propositions/sluis-depuis-terrain.md` | `Point à confirmer pour Garage v2.6.0` | verrouillage d'objets absent de Garage v2.6.0 | toujours marqué | S1 en partie (page sans version) | terrain, story 4.6 |
-| 118 | `docs/adr/ADR-019-sluis-lite-deploiement-consenti.md` | `au premier déploiement consenti,` | le passage en ADM raccourcit le délai de livraison | toujours marqué | — | PO, à la première livraison mesurée |
-| 119 | `docs/adr/ADR-019-sluis-lite-deploiement-consenti.md` | `Le moteur OpenBao qui délivre ces identifiants` | OpenBao sait délivrer des identifiants éphémères par type (OVH, SSH signé, kubeconfig borné) | toujours marqué | documentation OpenBao, à lire avant la story L.6 | superviseur |
-| 120 | `modules/associe/associe-http/src/lib.rs` | `dont le contrat ne déclare que 400` | un refus de `POST /v1/revocations` répond 400 avec le code du refus de jeton | toujours marqué | attente-associe B-10 | PO |
-| 121 | `modules/associe/associe-http/src/lib.rs` | `pour les cinq événements` | schéma servi : `Commande.1.json` pour une commande, `Fait.1.json` pour un événement | toujours marqué | attente-associe B-10 | PO |
-| 122 | `crates/kongruenz-postgres/migrations/0001_audit.up.sql` | `doit exister avant ; il ne reçoit que SELECT et INSERT` | nom du rôle applicatif `kongruenz_app` (story 1.7) | toujours marqué | — | Architecte, à la recette de A-9 |
-| 123 | `docs/pilotage/attente-noyau.md` | `Refus métier mémorisé ou non` | refus métier mémorisé ou non par le bus (A-8, story 1.5) | toujours marqué | — | Architecte |
-| 124 | `docs/pilotage/attente-noyau.md` | `Nom du rôle applicatif` | nom du rôle applicatif (A-9, story 1.7) | toujours marqué | — | Architecte |
-| 125 | `docs/pilotage/attente-noyau.md` | `postgresql:19.0` | version de PostgreSQL visée en cluster (A-9) | toujours marqué | — | terrain |
-| 126 | `docs/pilotage/attente-noyau.md` | `TLS vers OpenBao` | TLS vers OpenBao en cluster (A-10, story 1.9) | toujours marqué | — | terrain |
-| 127 | `docs/pilotage/attente-noyau.md` | `une ancre écrasée ne prouve plus l'état antérieur` | recommandation sur l'ancre de zone 3 (A-11) | toujours marqué | — | PO |
-| 128 | `docs/pilotage/attente-noyau.md` | `sérialiser les ajouts, ou adopter l'option 2` | séquence globale de l'audit (A-12, point 2) | toujours marqué | — | Architecte |
-| 129 | `crates/kongruenz-keycloak/src/lib.rs` | `Décalage d'horloge toléré sur` | décalage d'horloge toléré par le vérificateur Keycloak (A-13, story 1.8) | toujours marqué | — | exploitation |
-| 130 | `crates/kongruenz-keycloak/src/lib.rs` | `Tolérance de 30 s et un rafraîchissement au plus toutes les 10 s` | valeurs par défaut : 30 s de tolérance, 10 s entre deux rafraîchissements JWKS (A-13) | toujours marqué | — | exploitation |
-| 131 | `docs/pilotage/attente-noyau.md` | `suivi par cargo deny` | suivi des avis de sécurité de jsonwebtoken 9 (A-13) | toujours marqué | — | Architecte |
-| 132 | `docs/pilotage/attente-noyau.md` | `deux valeurs sont` | tolérance et intervalle de rafraîchissement (A-13) | toujours marqué | — | exploitation |
-| 133 | `harness/run-services.sh` | `celui du poste` | uid de l'image Keycloak égal à celui du poste ailleurs que sur ce poste (story 1.8) | toujours marqué | — | terrain |
-| 134 | `docs/pilotage/attente-noyau.md` | `durée de vie des jetons du royaume` | rétention des déconnexions en mémoire égale à la durée de vie des jetons plus la tolérance (A-14, story 1.10) | toujours marqué | — | exploitation |
-| 135 | `deploiement/applicatif/briques/zone-1/garage.yaml` | `Verrouillage d'objets (ajout seul) : non trouvé dans la documentation de la v2.6.0 [à confirmer].` | Garage sans verrouillage d'objets : bucket `preuves` pas en ajout seul | confirmé | S1 | terrain, R4 (PO) |
-| 136 | `deploiement/applicatif/briques/zone-2/royaume-essai.yaml` | `son Service y est [à confirmer].` | nom du Service de l'OS pour la déconnexion back-channel | toujours marqué | — | terrain, story 4.5 |
-| 137 | `deploiement/plomberie/flux.yaml` | `Autres substrats : [à confirmer] à leur levée (adresse des serveurs, souvent plusieurs).` | adresse de l'API hors poste-k3d | toujours marqué | — | terrain (au premier VPS) |
-| 138 | `docs/conception/04-epics-stories.md` | `restauration (4.6).` | verrouillage d'objets de Garage (R4) | confirmé | S1 | terrain, R4 (PO) |
-| 139 | `docs/pilotage/attente-terrain.md` | `(constaté ; mécanisme exact` | pourquoi kube-router n'ouvre pas un ipBlock pris dans le réseau des pods | toujours marqué | — | terrain |
-| 140 | `docs/pilotage/attente-terrain.md` | `CNPG non lu dans sa documentation` | rechargement à chaud des identifiants d'archive de CNPG | toujours marqué | — | terrain, story 4.6 |
-| 141 | `docs/pilotage/attente-terrain.md` | `la documentation de la v2.6.0` | comme la ligne de `garage.yaml` | confirmé | S1 | terrain, R4 (PO) |
-| 142 | `docs/pilotage/attente-terrain.md` | `sa preuve est la story 4.6` | restauration d'un instantané OpenBao | toujours marqué (en partie) | S3 (commande documentée, procédure complète non) | terrain, story 4.6 |
-| 143 | `docs/pilotage/attente-terrain.md` | `back-channel vers l'OS est rendue, non jouée` | nom du Service de l'OS pour la déconnexion back-channel | toujours marqué | — | terrain, story 4.5 |
-| 144 | `docs/pilotage/memoire-terrain.md` | `CNPG de l'OS et Garage (mesurés en 4.4, ci-dessous)` | mémoire de l'OS sur le poste | confirmé : 1 Mio de working set (binaire aux ports absents) | gate `terrain` du 2026-12-12, section « story 4.5 » de ce fichier | terrain (texte daté gardé) |
-| 145 | `docs/pilotage/memoire-terrain.md` | `reste à mesurer` | mémoire de l'OS sur le poste | confirmé : comme n° 144 ; à remesurer quand les adaptateurs seront branchés (attente-4.5, E-1) | idem | terrain (texte daté gardé) |
-| 146 | `docs/pilotage/attente-l1.md` | `## L1-1 — Liste fermée des applications` | applications déployables : `kongruenz-tranche`, `taginy`, `carnet` (contrat v0.3.0) | tranché par le PO | décision du PO du 2026-12-12 : « on va tester 2 déploiements, un pour Taginy et un pour Carnet » | — |
-| 147 | `docs/pilotage/attente-l1.md` | `## L1-2 — Noms des commandes de compte rendu` | `ConstaterApplication` et `ConstaterEchec` pour rendre `Appliquee` et `Echouee` | toujours marqué | attente-l1 L1-2 | PO |
-| 148 | `docs/pilotage/attente-l1.md` | `## L1-3 — Le consentement répète la cible` | `Autoriser` porte la cible et `autorisation: autoriser` | toujours marqué | attente-l1 L1-3 ; ADR-019, précision 2 | PO |
-| 149 | `docs/pilotage/attente-l1.md` | `## L1-4 — Motifs d'échec` | six motifs d'échec fermés, dont `chaine_rompue` et `depot_non_conforme` | toujours marqué | attente-l1 L1-4 | PO |
-| 150 | `docs/pilotage/attente-l1.md` | `## L1-5 — Portées du registre d'habilitations` | noms et exigences des portées du déploiement, posés en L.2 | toujours marqué | attente-l1 L1-5 | PO, story L.2 |
-| 151 | `docs/pilotage/attente-l1.md` | `## L1-6 — Flux au contrat, projection reportée` | `FluxType` étendu à `deploiement.demande` ; `Fait.etat` et `Fait.role` inchangés | toujours marqué | attente-l1 L1-6 | PO, stories L.2 et L.3 |
-| 152 | `docs/pilotage/attente-l1.md` | `## L1-8 — Nom du champ d'identifiant de la demande` | l'identifiant s'appelle `demande_id` | toujours marqué | attente-l1 L1-8 | PO |
+| 16 | `deploiement/applicatif/substrats/federation.yaml` | `l'OS tient à plusieurs répliques` | l'OS tient à plusieurs répliques | toujours marqué | table `messages_traites` de la story 1.7 lue sur `story/1-noyau`, pas sur cette branche ; plusieurs répliques non prouvées | noyau, story 1.7 ; terrain |
+| 17 | `deploiement/applicatif/substrats/grappe-k3s.yaml` | `l'OS tient à plusieurs répliques` | idem | toujours marqué | idem | idem |
+| 18 | `deploiement/applicatif/substrats/zones-eclatees.yaml` | `l'OS tient à plusieurs répliques` | idem | toujours marqué | idem | idem |
+| 19 | `deploiement/plomberie/flux.yaml` | `Celles de l'OS restent [à confirmer] à la story 4.5` | étiquettes des pods de l'OS (briques tierces constatées en 4.3 et 4.4) | confirmé : `app.kubernetes.io/name: os-associe` sur le pod déployé par Flux ; les ouvertures déclarées l'atteignent et, retirées, ne l'atteignent plus | gate `terrain` du 2026-12-12 (story 4.5, constat sur la grappe) | terrain (le texte marqué reste au propriétaire) |
+| 20 | `deploiement/poste-k3d/sondes.py` | `INTERNET = "1.1.1.1"` | toute adresse publique convient au témoin | toujours marqué | — | terrain |
+| 21 | `deploiement/tests/os-conformes/os-durci/values.yaml` | `nom du registre k3d` | nom du registre (copie de gabarit) | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | terrain, story 4.5 |
+| 22 | `deploiement/tests/os-fautifs/limite-retiree/values.yaml` | `nom du registre k3d` | idem | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | idem |
+| 23 | `deploiement/tests/os-fautifs/racine/values.yaml` | `nom du registre k3d` | idem | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | idem |
+| 24 | `deploiement/tests/os-fautifs/ressource-a-la-main/values.yaml` | `nom du registre k3d` | idem | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | idem |
+| 25 | `deploiement/tests/os-fautifs/secret-en-valeur/values.yaml` | `nom du registre k3d` | idem | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | idem |
+| 26 | `deploiement/tests/os-fautifs/socle-en-plage/values.yaml` | `nom du registre k3d` | idem | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | idem |
+| 27 | `deploiement/tests/os-fautifs/socle-sans-version/values.yaml` | `nom du registre k3d` | idem | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | idem |
+| 28 | `deploiement/tests/os-fautifs/sortie-ouverte/values.yaml` | `nom du registre k3d` | idem | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | idem |
+| 29 | `deploiement/tests/os-fautifs/surcharge-imbriquee/values.yaml` | `nom du registre k3d` | idem | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | idem |
+| 30 | `docs/adr/ADR-012-droits-par-identifiant-de-jeton.md` | `Mécanisme Keycloak` | déconnexion back-channel de Keycloak | toujours marqué (en partie) | mécanisme observé sur Keycloak 26.8.2 (sonde du 2026-12-12, gate services de la story 1.10) ; écarts consignés en A-14 (`aud`, URL par client de connexion) | noyau, story 1.10 (arrêt prévu s'il diffère) |
+| 31 | `docs/adr/ADR-018-terrain-fractal-helm-kustomize.md` | `en est une mise en forme, **à confirmer par le PO**` | lecture « base, composants, instance » | tranché par le PO | ADR-018 signé (registre, ligne ADR-018) | — |
+| 32 | `docs/adr/ADR-018-terrain-fractal-helm-kustomize.md` | `**Lecture du motif fractal**` | idem | tranché par le PO | ADR-018 signé | — |
+| 33 | `docs/adr/ADR-018-terrain-fractal-helm-kustomize.md` | `verrouillage d'objets de Garage` | le bucket des preuves est en ajout seul | confirmé : Garage **ne** verrouille **pas** (page datée de 2022, sans version) | S1 (à relire contre la version épinglée en 4.4) ; l'ajout seul ne peut venir du verrouillage d'objets ; proposition P-6 | PO (amendement d'ADR) |
+| 34 | `docs/conception/01-product-brief.md` | `Les affirmations non vérifiées sont marquées « à confirmer »` | convention du brief | règle | — | — |
+| 35 | `docs/conception/01-product-brief.md` | `Les termes juridiques (associé, SCOP, CAE, assemblée, conseil)` | termes juridiques du glossaire | toujours marqué | A12 ne les valide pas | juriste ou fédération |
+| 36 | `docs/conception/01-product-brief.md` | `sens juridique à confirmer` | sens juridique du rôle d'associé | toujours marqué | — | juriste ou fédération |
+| 37 | `docs/conception/01-product-brief.md` | `sens de gouvernance à confirmer` | sens de « consentement » | toujours marqué | — | PO (RFC de gouvernance) |
+| 38 | `docs/conception/01-product-brief.md` | `n'y est peut-être pas jouable` | reconstruction sur 7 Go | tranché par le PO | A6 | — |
+| 39 | `docs/conception/01-product-brief.md` | `Restauration d'OpenBao et de CNPG mal connue` | restauration d'OpenBao et de CNPG | toujours marqué | S3 et S4 en partie | terrain, story 4.6 |
+| 40 | `docs/conception/01-product-brief.md` | `Garage ne verrouille pas les objets (object lock)` | Garage ne verrouille pas les objets | confirmé (page datée de 2022, sans version) | S1 (à relire contre la version épinglée en 4.4) | PO |
+| 41 | `docs/conception/01-product-brief.md` | `confirmés ou toujours marqués (revue du registre)` | critère 9 | règle | — | — |
+| 42 | `docs/conception/02-prd.md` | `ses termes juridiques restent à confirmer en phase B` | termes juridiques | toujours marqué | A12 | juriste ou fédération |
+| 43 | `docs/conception/02-prd.md` | `mécanisme Keycloak` | déconnexion back-channel | toujours marqué (en partie) | comme n° 31 | noyau, story 1.10 |
+| 44 | `docs/conception/02-prd.md` | `k3s embarque un contrôleur de politiques réseau` | k3s applique les politiques réseau sous k3d (deux marquages sur la ligne) | confirmé | S2 et gate `terrain` | PO (mise à jour du PRD) |
+| 45 | `docs/conception/02-prd.md` | `la procédure de restauration d'OpenBao (instantané) et de CloudNativePG` | procédures de restauration | toujours marqué | S3 et S4 en partie | terrain, story 4.6 |
+| 46 | `docs/conception/02-prd.md` | `Les rattachements ADCON/OPCON` | rattachements ADCON/OPCON, consentement, objection, termes juridiques | toujours marqué (en partie) | A5 tranche le sens d'ADCON et d'OPCON ; le reste ouvert | PO ; juriste |
+| 47 | `docs/conception/02-prd.md` | `Points « à confirmer » ouverts (registre)` | liste des points ouverts | toujours marqué (en partie) | Kustomize/Helm tranché (ADR-018) ; Garage confirmé (S1) ; CNI confirmé (S2) ; 16 Go tranché (A6) ; restaurations marquées | PO |
+| 48 | `docs/conception/03-architecture.md` | `back-channel logout et contenu du logout_token` | déconnexion back-channel | toujours marqué (en partie) | comme n° 31 | noyau, story 1.10 |
+| 49 | `docs/conception/03-architecture.md` | `type de clé ed25519 et méthode d'authentification kubernetes` | transit ed25519 et authentification Kubernetes d'OpenBao | toujours marqué | documentation non lue dans cette session | noyau, story 1.9 |
+| 50 | `docs/conception/03-architecture.md` | `k3s embarque un contrôleur de politiques réseau actif par défaut` | idem n° 45 | confirmé | S2 et gate `terrain` | PO |
+| 51 | `docs/conception/03-architecture.md` | `TLS (CNPG le fournit par défaut` | CNPG fournit le TLS par défaut | confirmé | S5 | PO |
+| 52 | `docs/conception/03-architecture.md` | `Keycloak → PostgreSQL` | TLS entre Keycloak et PostgreSQL | toujours marqué | S5 dit le serveur TLS ; l'usage par Keycloak dépend de sa configuration, non lue | terrain, story 4.3 |
+| 53 | `docs/conception/03b-plan-vulnerabilites.md` | `un second associé` | suppléant du responsable des vulnérabilités | toujours marqué | — | PO |
+| 54 | `docs/conception/03b-plan-vulnerabilites.md` | `[à confirmer par un juriste]` | CRA non applicable à la tranche | toujours marqué | — | juriste |
+| 55 | `docs/conception/04-epics-stories.md` | `aucun point « à confirmer » supposé vrai` | DoD commune | règle | — | — |
+| 56 | `docs/conception/04-epics-stories.md` | `type de clé ed25519 et authentification Kubernetes` | comme n° 50 | toujours marqué | — | noyau, story 1.9 |
+| 57 | `docs/conception/04-epics-stories.md` | `back-channel logout de Keycloak et contenu du` | comme n° 31 | toujours marqué (en partie) | comme n° 31 | noyau, story 1.10 |
+| 58 | `docs/conception/04-epics-stories.md` | `contrôleur de politiques réseau de k3s actif sous k3d` | comme n° 45 | confirmé | S2 et gate `terrain` | PO |
+| 59 | `docs/conception/04-epics-stories.md` | `verrouillage d'objets de Garage (R4), procédure d'archive de CNPG vers S3` | Garage et archive CNPG | toujours marqué (en partie) | Garage confirmé sans verrouillage (S1) ; archive CNPG : S4 en partie | terrain, story 4.4 |
+| 60 | `docs/conception/04-epics-stories.md` | `restauration d'OpenBao (instantané) et de CNPG` | restaurations | toujours marqué | S3 et S4 en partie | terrain, story 4.6 |
+| 61 | `docs/conception/04-epics-stories.md` | `### T.2 — Revue des points` | titre de la story T.2 | règle | — | — |
+| 62 | `docs/conception/04-epics-stories.md` | `le point redevient « à confirmer »` | classe `@edge` de T.2 | règle | — | — |
+| 63 | `docs/conception/05-validation.md` | `mécanisme` | comme n° 31 | toujours marqué (en partie) | comme n° 31 | noyau, story 1.10 |
+| 64 | `docs/conception/inventaire-modules-retires.md` | `reste « à confirmer » tant qu'aucun juriste` | source juridique des idées reprises | règle | — | juriste |
+| 65 | `docs/contrat/openapi.yaml` | `mécanisme à confirmer` | comme n° 31 | toujours marqué (en partie) | comme n° 31 | noyau, story 1.10 |
+| 66 | `docs/domaine/glossaire-propose.md` | `cpe-cae-societariat` | sociétariat des personnes accueillies en CAE | toujours marqué | A12 | juriste ou fédération |
+| 67 | `docs/domaine/glossaire-propose.md` | `cpe-cae-loi-ess-2014` | reconnaissance légale des CAE en 2014 | toujours marqué | texte de loi non ouvert | juriste ou fédération |
+| 68 | `docs/domaine/glossaire-propose.md` | `Toutes à confirmer.` | règles d'une SCIC | toujours marqué | — | juriste ou fédération |
+| 69 | `docs/lettre-de-mission.md` | `Toute affirmation non vérifiée est marquée` | règle | règle | — | — |
+| 70 | `docs/lettre-de-mission.md` | `Les points à confirmer sont soit confirmés` | DoD 9 | règle | — | — |
+| 71 | `docs/lettre-de-mission.md` | `Ce qui est incertain, contradictoire ou ambigu` | règle de la recherche | règle | — | — |
+| 72 | `docs/lettre-de-mission.md` | `indiqué comme déjà tracé dans Sluis` | Kustomize/Helm tracé dans Sluis | tranché par le PO | non trouvé dans les ADR de Sluis ; directive du PO (ADR-018) | — |
+| 73 | `docs/lettre-de-mission.md` | `Le verrouillage d'objets du stockage de preuves` | verrouillage Garage, restaurations OpenBao et CNPG | toujours marqué (en partie) | Garage confirmé sans verrouillage (S1) ; S3, S4 en partie | PO ; terrain |
+| 74 | `docs/lettre-de-mission.md` | `Les points à confirmer sont à traiter par le pilote` | règle | règle | — | — |
+| 75 | `docs/lettre-de-mission.md` | `la liste des points restés « à confirmer »` | gate review | règle | — | — |
+| 76 | `docs/lettre-de-mission.md` | `une affirmation à confirmer que le travail suppose vraie` | règle d'arrêt | règle | — | — |
+| 77 | `docs/pilotage/attente-noyau.md` | `la charge d'un événement est celle de sa commande` | comme n° 11 | toujours marqué | — | PO, épopée 2 |
+| 78 | `docs/pilotage/attente-noyau.md` | `faute de code dédié au contrat` | comme n° 13 | toujours marqué | — | PO |
+| 79 | `docs/pilotage/attente-noyau.md` | `la couche HTTP (hors de mon périmètre) dira quoi y mettre` | réponse HTTP d'une chaîne rompue | toujours marqué | — | associé (couche HTTP) |
+| 80 | `docs/pilotage/attente-noyau.md` | `l'habilitation, plafond du rôle, plafond de l'entité). Hypothèses` | valeurs des niveaux et lecture dans `acr` | toujours marqué | — | PO, configuration du royaume (4.3) |
+| 81 | `docs/pilotage/attente-noyau.md` | `Les noms des parents sont une hypothèse` | comme n° 12 | toujours marqué | — | PO |
+| 82 | `docs/pilotage/attente-terrain.md` | `un ADR ou une hypothèse « à confirmer » dont le travail dépendrait` | convention du fichier | règle | — | — |
+| 83 | `docs/pilotage/attente-terrain.md` | `exacts des opérateurs à l'installation` | ports des opérateurs | toujours marqué | — | terrain, stories 4.3 et 4.4 |
+| 84 | `docs/pilotage/attente-terrain.md` | `Le projet Keycloak ne publie pas, à ma connaissance, de chart Helm` | pas de chart Helm officiel de Keycloak | toujours marqué | non lu ; sans effet : A-6 retient l'opérateur | terrain |
+| 85 | `deploiement/plomberie/flux.yaml` | `Autres substrats : [à confirmer] (entrée réelle : répartiteur, ingress)` | adresse de l'origine « poste » hors poste-k3d (A-7 levé sur poste-k3d) | toujours marqué | — | terrain (au premier VPS) |
+| 86 | `docs/pilotage/attente-terrain.md` | `Délai d'inscription d'un pod neuf` | délai d'inscription d'un pod neuf | toujours marqué | — | terrain |
+| 87 | `docs/pilotage/attente-terrain.md` | `de l'OS restent` | comme n° 20 | toujours marqué | — | terrain, story 4.5 |
+| 88 | `docs/pilotage/memoire-terrain.md` | `du cgroup, d'où la différence` | écart de mémoire dû au cache de pages | toujours marqué | — | terrain |
+| 89 | `docs/pilotage/memoire-terrain.md` | `leur coût reste à mesurer` | coût mémoire des briques | toujours marqué | — | terrain, stories 4.3 et 4.4 |
+| 90 | `docs/pilotage/plan.md` | `escalade ADCON à confirmer, I-3` | comme n° 10 | toujours marqué | — | PO, story 2.2 |
+| 91 | `docs/pilotage/plan.md` | `Points d'arrêt prévus (lettre de mission)` | arrêts prévus | règle | — | — |
+| 92 | `docs/sources/2026-12-10-rfc-exosquelette.md` | `Le partage Kustomize pour l'infrastructure et Helm pour l'applicatif est indiqué` | comme n° 73 | tranché par le PO | ADR-018 | — |
+| 93 | `docs/sources/2026-12-10-rfc-exosquelette.md` | `La procédure exacte d'OpenBao est` | restauration d'OpenBao | toujours marqué | S3 en partie | terrain, story 4.6 |
+| 94 | `docs/sources/2026-12-10-rfc-exosquelette.md` | `### À confirmer par recherche` | liste de recherche de la RFC | toujours marqué (en partie) | Kustomize/Helm tranché ; Garage confirmé sans verrouillage (S1) ; le reste (OVH, YubiKey, OpenTelemetry, cybernétique, modèles coopératifs) non lu | PO ; recherche |
+| 95 | `docs/sources/2026-12-12-synthese-conversation.md` | `**[à confirmer]** non vérifié` | légende de la synthèse | règle | — | — |
+| 96 | `docs/sources/2026-12-12-synthese-conversation.md` | `à confirmer dans la RFC` | audit chaîné réservé aux décisions, droits, points irréversibles | toujours marqué | — | PO |
+| 97 | `docs/sources/2026-12-12-synthese-conversation.md` | `verrouillage d'objets par l'API chez OVH` | verrouillage chez OVH ; capacités de Garage | toujours marqué (en partie) | Garage confirmé sans verrouillage (S1) ; OVH non lu | PO |
+| 98 | `docs/sources/2026-12-12-synthese-conversation.md` | `non retrouvé dans les ADR lus` | comme n° 73 | tranché par le PO | ADR-018 | — |
+| 99 | `docs/sources/2026-12-12-synthese-conversation.md` | `procédure exacte **[à confirmer]**` | restauration d'OpenBao | toujours marqué | S3 en partie | terrain, story 4.6 |
+| 100 | `docs/sources/2026-12-12-synthese-conversation.md` | `Greffon YubiKey pour age` | greffon YubiKey pour age, YubiKey sous WSL | toujours marqué | — | PO (clés, hors tranche) |
+| 101 | `docs/sources/2026-12-12-synthese-conversation.md` | `OpenTelemetry **[à confirmer]**` | OpenTelemetry en flux séparé | toujours marqué | — | PO |
+| 102 | `apps/kongruenz-monolith/src/main.rs` | `(défaut` | adresse d'écoute par défaut du binaire | toujours marqué | associe B-9 | terrain, story 4.5 |
+| 103 | `docs/pilotage/attente-associe.md` | `à confirmer]` | options par défaut de l'associé (arrêts B-3 à B-5) | toujours marqué | attente-associe | PO |
+| 104 | `docs/pilotage/attente-associe.md` | `options par défaut)` | correspondance codes de refus et statuts HTTP appliquée à la 2.3 (B-6) | toujours marqué | attente-associe B-6 | PO |
+| 105 | `docs/pilotage/attente-associe.md` | `sans portée` | la lecture n'exige qu'un jeton vérifié, sans portée (B-7) | toujours marqué | attente-associe B-7 | PO |
+| 106 | `docs/pilotage/attente-associe.md` | `cas n'est pas prouvé.` | publication hors d'ordre sous plusieurs ouvriers (B-8) | toujours marqué | attente-associe B-8 | noyau, story 1.5 |
+| 107 | `modules/associe/associe-application/src/commande.rs` | `à confirmer, attente-associe B-5` | version d'un objet fixée par le fait qui en résulte | toujours marqué | attente-associe B-5 | PO |
+| 108 | `modules/associe/associe-application/src/lecture.rs` | `à confirmer, A-5` | `entrees` d'une chaîne rompue compte les entrées lues | toujours marqué | attente-associe A-5 | PO |
+| 109 | `modules/associe/associe-application/src/lecture.rs` | `l'est` | page de faits rompue dès qu'un flux l'est | toujours marqué | attente-associe B-6 | PO |
+| 110 | `modules/associe/associe-application/src/lecture.rs` | `à confirmer, attente-associe B-7` | flux sans entrée = chaîne vide intacte | toujours marqué | attente-associe B-7 | PO |
+| 111 | `modules/associe/associe-application/src/repli.rs` | `à confirmer, attente-noyau A-2` | la charge d'un fait est celle de sa commande | toujours marqué | attente-noyau A-2 | PO |
+| 112 | `modules/associe/associe-application/src/service.rs` | `à confirmer, attente-associe B-6]` | règle de refus du service (B-6) | toujours marqué | attente-associe B-6 | PO |
+| 113 | `modules/associe/associe-http/src/lib.rs` | `16 Kio` | borne du corps d'une commande à 16 Kio | toujours marqué | attente-associe B-6 | PO |
+| 114 | `modules/associe/associe-http/src/lib.rs` | `Le statut HTTP d'un code de refus` | statut HTTP d'un code de refus | toujours marqué | attente-associe B-6 | PO |
+| 115 | `modules/associe/associe-http/tests/http.rs` | `B-6,` | statuts attendus par les tests HTTP (B-6) | toujours marqué | attente-associe B-6 | PO |
+| 116 | `docs/propositions/sluis-depuis-terrain.md` | `Point à confirmer pour Garage v2.6.0` | verrouillage d'objets absent de Garage v2.6.0 | toujours marqué | S1 en partie (page sans version) | terrain, story 4.6 |
+| 117 | `docs/adr/ADR-019-sluis-lite-deploiement-consenti.md` | `au premier déploiement consenti,` | le passage en ADM raccourcit le délai de livraison | toujours marqué | — | PO, à la première livraison mesurée |
+| 118 | `docs/adr/ADR-019-sluis-lite-deploiement-consenti.md` | `Le moteur OpenBao qui délivre ces identifiants` | OpenBao sait délivrer des identifiants éphémères par type (OVH, SSH signé, kubeconfig borné) | toujours marqué | documentation OpenBao, à lire avant la story L.6 | superviseur |
+| 119 | `modules/associe/associe-http/src/lib.rs` | `dont le contrat ne déclare que 400` | un refus de `POST /v1/revocations` répond 400 avec le code du refus de jeton | toujours marqué | attente-associe B-10 | PO |
+| 120 | `modules/associe/associe-http/src/lib.rs` | `pour les cinq événements` | schéma servi : `Commande.1.json` pour une commande, `Fait.1.json` pour un événement | toujours marqué | attente-associe B-10 | PO |
+| 121 | `crates/kongruenz-postgres/migrations/0001_audit.up.sql` | `doit exister avant ; il ne reçoit que SELECT et INSERT` | nom du rôle applicatif `kongruenz_app` (story 1.7) | toujours marqué | — | Architecte, à la recette de A-9 |
+| 122 | `docs/pilotage/attente-noyau.md` | `Refus métier mémorisé ou non` | refus métier mémorisé ou non par le bus (A-8, story 1.5) | toujours marqué | — | Architecte |
+| 123 | `docs/pilotage/attente-noyau.md` | `Nom du rôle applicatif` | nom du rôle applicatif (A-9, story 1.7) | toujours marqué | — | Architecte |
+| 124 | `docs/pilotage/attente-noyau.md` | `postgresql:19.0` | version de PostgreSQL visée en cluster (A-9) | toujours marqué | — | terrain |
+| 125 | `docs/pilotage/attente-noyau.md` | `TLS vers OpenBao` | TLS vers OpenBao en cluster (A-10, story 1.9) | toujours marqué | — | terrain |
+| 126 | `docs/pilotage/attente-noyau.md` | `une ancre écrasée ne prouve plus l'état antérieur` | recommandation sur l'ancre de zone 3 (A-11) | toujours marqué | — | PO |
+| 127 | `docs/pilotage/attente-noyau.md` | `sérialiser les ajouts, ou adopter l'option 2` | séquence globale de l'audit (A-12, point 2) | toujours marqué | — | Architecte |
+| 128 | `crates/kongruenz-keycloak/src/lib.rs` | `Décalage d'horloge toléré sur` | décalage d'horloge toléré par le vérificateur Keycloak (A-13, story 1.8) | toujours marqué | — | exploitation |
+| 129 | `crates/kongruenz-keycloak/src/lib.rs` | `Tolérance de 30 s et un rafraîchissement au plus toutes les 10 s` | valeurs par défaut : 30 s de tolérance, 10 s entre deux rafraîchissements JWKS (A-13) | toujours marqué | — | exploitation |
+| 130 | `docs/pilotage/attente-noyau.md` | `suivi par cargo deny` | suivi des avis de sécurité de jsonwebtoken 9 (A-13) | toujours marqué | — | Architecte |
+| 131 | `docs/pilotage/attente-noyau.md` | `deux valeurs sont` | tolérance et intervalle de rafraîchissement (A-13) | toujours marqué | — | exploitation |
+| 132 | `harness/run-services.sh` | `celui du poste` | uid de l'image Keycloak égal à celui du poste ailleurs que sur ce poste (story 1.8) | toujours marqué | — | terrain |
+| 133 | `docs/pilotage/attente-noyau.md` | `durée de vie des jetons du royaume` | rétention des déconnexions en mémoire égale à la durée de vie des jetons plus la tolérance (A-14, story 1.10) | toujours marqué | — | exploitation |
+| 134 | `deploiement/applicatif/briques/zone-1/garage.yaml` | `Verrouillage d'objets (ajout seul) : non trouvé dans la documentation de la v2.6.0 [à confirmer].` | Garage sans verrouillage d'objets : bucket `preuves` pas en ajout seul | confirmé | S1 | terrain, R4 (PO) |
+| 135 | `deploiement/applicatif/briques/zone-2/royaume-essai.yaml` | `son Service y est [à confirmer].` | nom du Service de l'OS pour la déconnexion back-channel | toujours marqué | — | terrain, story 4.5 |
+| 136 | `deploiement/plomberie/flux.yaml` | `Autres substrats : [à confirmer] à leur levée (adresse des serveurs, souvent plusieurs).` | adresse de l'API hors poste-k3d | toujours marqué | — | terrain (au premier VPS) |
+| 137 | `docs/conception/04-epics-stories.md` | `restauration (4.6).` | verrouillage d'objets de Garage (R4) | confirmé | S1 | terrain, R4 (PO) |
+| 138 | `docs/pilotage/attente-terrain.md` | `(constaté ; mécanisme exact` | pourquoi kube-router n'ouvre pas un ipBlock pris dans le réseau des pods | toujours marqué | — | terrain |
+| 139 | `docs/pilotage/attente-terrain.md` | `CNPG non lu dans sa documentation` | rechargement à chaud des identifiants d'archive de CNPG | toujours marqué | — | terrain, story 4.6 |
+| 140 | `docs/pilotage/attente-terrain.md` | `la documentation de la v2.6.0` | comme la ligne de `garage.yaml` | confirmé | S1 | terrain, R4 (PO) |
+| 141 | `docs/pilotage/attente-terrain.md` | `sa preuve est la story 4.6` | restauration d'un instantané OpenBao | toujours marqué (en partie) | S3 (commande documentée, procédure complète non) | terrain, story 4.6 |
+| 142 | `docs/pilotage/attente-terrain.md` | `back-channel vers l'OS est rendue, non jouée` | nom du Service de l'OS pour la déconnexion back-channel | toujours marqué | — | terrain, story 4.5 |
+| 143 | `docs/pilotage/memoire-terrain.md` | `CNPG de l'OS et Garage (mesurés en 4.4, ci-dessous)` | mémoire de l'OS sur le poste | confirmé : 1 Mio de working set (binaire aux ports absents) | gate `terrain` du 2026-12-12, section « story 4.5 » de ce fichier | terrain (texte daté gardé) |
+| 144 | `docs/pilotage/memoire-terrain.md` | `reste à mesurer` | mémoire de l'OS sur le poste | confirmé : comme n° 144 ; à remesurer quand les adaptateurs seront branchés (attente-4.5, E-1) | idem | terrain (texte daté gardé) |
+| 145 | `docs/pilotage/attente-l1.md` | `## L1-1 — Liste fermée des applications` | applications déployables : `kongruenz-tranche`, `taginy`, `carnet` (contrat v0.3.0) | tranché par le PO | décision du PO du 2026-12-12 : « on va tester 2 déploiements, un pour Taginy et un pour Carnet » | — |
+| 146 | `docs/pilotage/attente-l1.md` | `## L1-2 — Noms des commandes de compte rendu` | `ConstaterApplication` et `ConstaterEchec` pour rendre `Appliquee` et `Echouee` | toujours marqué | attente-l1 L1-2 | PO |
+| 147 | `docs/pilotage/attente-l1.md` | `## L1-3 — Le consentement répète la cible` | `Autoriser` porte la cible et `autorisation: autoriser` | toujours marqué | attente-l1 L1-3 ; ADR-019, précision 2 | PO |
+| 148 | `docs/pilotage/attente-l1.md` | `## L1-4 — Motifs d'échec` | six motifs d'échec fermés, dont `chaine_rompue` et `depot_non_conforme` | toujours marqué | attente-l1 L1-4 | PO |
+| 149 | `docs/pilotage/attente-l1.md` | `## L1-5 — Portées du registre d'habilitations` | noms et exigences des portées du déploiement, posés en L.2 | toujours marqué | attente-l1 L1-5 | PO, story L.2 |
+| 150 | `docs/pilotage/attente-l1.md` | `## L1-6 — Flux au contrat, projection reportée` | `FluxType` étendu à `deploiement.demande` ; `Fait.etat` et `Fait.role` inchangés | toujours marqué | attente-l1 L1-6 | PO, stories L.2 et L.3 |
+| 151 | `docs/pilotage/attente-l1.md` | `## L1-8 — Nom du champ d'identifiant de la demande` | l'identifiant s'appelle `demande_id` | toujours marqué | attente-l1 L1-8 | PO |
 
 ## Décompte
 
-154 marquages, 151 lignes (une ligne peut couvrir plusieurs marquages voisins) :
+170 marquages, 151 lignes (une ligne peut couvrir plusieurs marquages voisins) :
 
-- **confirmé** : 13 lignes (n° 5, 20, 34, 41, 45, 51, 52, 59, 135, 138, 141, 144, 145), sur trois sources (S1, S2, S5) ;
-- **toujours marqué** : 112 lignes, dont 13 « en partie » (n° 31, 44, 47, 48, 49, 58, 60, 64, 66, 74, 95, 98, 142) ; S3 et S4
+- **confirmé** : 13 lignes (n° 5, 19, 33, 40, 44, 50, 51, 58, 134, 137, 140, 143, 144), sur trois sources (S1, S2, S5) ;
+- **toujours marqué** : 112 lignes, dont 13 « en partie » (n° 30, 43, 46, 47, 48, 57, 59, 63, 65, 73, 94, 97, 141) ; S3 et S4
   ne lèvent les restaurations qu'en partie, partout où elles sont citées ;
-- **tranché par le PO** : 9 lignes (n° 2, 3, 32, 33, 39, 73, 93, 99, 146 : A6, A9, R1, ADR-018,
+- **tranché par le PO** : 9 lignes (n° 2, 3, 31, 32, 38, 72, 92, 98, 145 : A6, A9, R1, ADR-018,
   décision du 2026-12-12 sur les applications déployables) ;
 - **règle** : 17 lignes.
 

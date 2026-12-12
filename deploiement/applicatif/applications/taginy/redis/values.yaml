@@ -1,0 +1,20 @@
+# Valeurs du Redis de Taginy (story D.1) : image officielle, épinglée par empreinte (versions.env,
+# TAGINY_REDIS_IMAGE), sans persistance voulue (cache et bus d'événements ; attente-d1 D-6).
+nom: taginy-redis
+image:
+  depot: redis
+  etiquette: "7.4.12-alpine"
+  empreinte: "sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"
+port: 6379
+repliques: 1
+securite:
+  # Utilisateur `redis` de l'image officielle (uid 999, gid 1000).
+  utilisateur: 999
+  groupe: 1000
+ressources:
+  requetes:
+    cpu: 10m
+    memoire: 16Mi
+  limites:
+    cpu: 200m
+    memoire: 64Mi

@@ -375,3 +375,53 @@ vulnerabilities:
     constate_le: 2026-12-12
     expired_at: 2027-01-11
 
+# Story D.1 (Trivy 0.77.0, 2026-12-12) : images des applications d essai, générées depuis les rapports.
+# Taginy API et site : aucune faille critique ou haute corrigeable. À corriger chez chaque application.
+  - id: CVE-2026-107494
+    images: ["redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"]
+    statement: >-
+      HIGH dans libcrypto3 3.5.9-r0 → 3.5.10-r0; libssl3 3.5.9-r0 → 3.5.10-r0. Redis officielle que déclare Taginy (redis:7-alpine), essai D.1, sans exposition hors de l'espace taginy, données fictives ; le tag 7.4-alpine pointe encore cette empreinte au 2026-12-12 : aucune publication ne la corrige. Correction : réépingler dès une construction plus récente, ou Valkey (attente-d1 D-6). Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-124709
+    images: ["redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"]
+    statement: >-
+      HIGH dans libcrypto3 3.5.9-r0 → 3.5.9-r2; libssl3 3.5.9-r0 → 3.5.9-r2. Redis officielle que déclare Taginy (redis:7-alpine), essai D.1, sans exposition hors de l'espace taginy, données fictives ; le tag 7.4-alpine pointe encore cette empreinte au 2026-12-12 : aucune publication ne la corrige. Correction : réépingler dès une construction plus récente, ou Valkey (attente-d1 D-6). Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-140044
+    images: ["redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"]
+    statement: >-
+      HIGH dans busybox 1.37.0-r20 → 1.37.0-r21; busybox-binsh 1.37.0-r20 → 1.37.0-r21; ssl_client 1.37.0-r20 → 1.37.0-r21. Redis officielle que déclare Taginy (redis:7-alpine), essai D.1, sans exposition hors de l'espace taginy, données fictives ; le tag 7.4-alpine pointe encore cette empreinte au 2026-12-12 : aucune publication ne la corrige. Correction : réépingler dès une construction plus récente, ou Valkey (attente-d1 D-6). Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2025-6020
+    images: ["kongruenz-applications/carnet:3a043fb4654962262ab2ecf26b94bf3bd05c9cb2@sha256:2ddec60113bc243541745b331855467beee0ea100833fbdf9366961a15bb8c48"]
+    statement: >-
+      HIGH dans libpam-modules 1.5.2-6+deb12u2 → 1.5.2-6+deb12u3; libpam-modules-bin 1.5.2-6+deb12u2 → 1.5.2-6+deb12u3; libpam-runtime 1.5.2-6+deb12u2 → 1.5.2-6+deb12u3; libpam0g 1.5.2-6+deb12u2 → 1.5.2-6+deb12u3. Image de l'essai D.1 (Carnet), construite au commit courant de Carnet, données fictives, grappe locale. À corriger dans le dépôt de Carnet (dépendance ou image de base), puis reconstruire et réépingler ; aucune correction faite ici (attente-d1).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-124851
+    images: ["kongruenz-applications/carnet:3a043fb4654962262ab2ecf26b94bf3bd05c9cb2@sha256:2ddec60113bc243541745b331855467beee0ea100833fbdf9366961a15bb8c48"]
+    statement: >-
+      HIGH dans libzstd1 1.5.4+dfsg2-5 → 1.5.4+dfsg2-5+deb12u1. Image de l'essai D.1 (Carnet), construite au commit courant de Carnet, données fictives, grappe locale. À corriger dans le dépôt de Carnet (dépendance ou image de base), puis reconstruire et réépingler ; aucune correction faite ici (attente-d1).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-136270
+    images: ["kongruenz-applications/carnet:3a043fb4654962262ab2ecf26b94bf3bd05c9cb2@sha256:2ddec60113bc243541745b331855467beee0ea100833fbdf9366961a15bb8c48"]
+    statement: >-
+      HIGH dans libc-bin 2.36-9+deb12u14 → 2.36-9+deb12u15; libc6 2.36-9+deb12u14 → 2.36-9+deb12u15. Image de l'essai D.1 (Carnet), construite au commit courant de Carnet, données fictives, grappe locale. À corriger dans le dépôt de Carnet (dépendance ou image de base), puis reconstruire et réépingler ; aucune correction faite ici (attente-d1).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-53613
+    images: ["kongruenz-applications/carnet:3a043fb4654962262ab2ecf26b94bf3bd05c9cb2@sha256:2ddec60113bc243541745b331855467beee0ea100833fbdf9366961a15bb8c48"]
+    statement: >-
+      HIGH dans bsdutils 1:2.38.1-5+deb12u3 → 2.38.1-5+deb12u4; libblkid1 2.38.1-5+deb12u3 → 2.38.1-5+deb12u4; libmount1 2.38.1-5+deb12u3 → 2.38.1-5+deb12u4; libsmartcols1 2.38.1-5+deb12u3 → 2.38.1-5+deb12u4; libuuid1 2.38.1-5+deb12u3 → 2.38.1-5+deb12u4; mount 2.38.1-5+deb12u3 → 2.38.1-5+deb12u4; util-linux 2.38.1-5+deb12u3 → 2.38.1-5+deb12u4; util-linux-extra 2.38.1-5+deb12u3 → 2.38.1-5+deb12u4. Image de l'essai D.1 (Carnet), construite au commit courant de Carnet, données fictives, grappe locale. À corriger dans le dépôt de Carnet (dépendance ou image de base), puis reconstruire et réépingler ; aucune correction faite ici (attente-d1).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-85091
+    images: ["kongruenz-applications/carnet:3a043fb4654962262ab2ecf26b94bf3bd05c9cb2@sha256:2ddec60113bc243541745b331855467beee0ea100833fbdf9366961a15bb8c48"]
+    statement: >-
+      HIGH dans zlib1g 1:1.2.13.dfsg-1 → 1:1.2.13.dfsg-1+deb12u1. Image de l'essai D.1 (Carnet), construite au commit courant de Carnet, données fictives, grappe locale. À corriger dans le dépôt de Carnet (dépendance ou image de base), puis reconstruire et réépingler ; aucune correction faite ici (attente-d1).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11

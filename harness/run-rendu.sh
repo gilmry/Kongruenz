@@ -8,7 +8,10 @@
 #      chaque ouverture égale à sa déclaration dans deploiement/plomberie/flux.yaml ;
 #   5. OS fautifs (deploiement/tests/os-fautifs/) : chacun refusé, avec exactement les codes de son
 #      fichier `attendu` ; OS conformes (deploiement/tests/os-conformes/) : acceptés ;
-#   6. autotest : chaque règle du contrôle, mutée seule sur un rendu conforme, rougit.
+#   6. autotest : chaque règle du contrôle, mutée seule sur un rendu conforme, rougit ;
+#   7. applications d'essai (story D.1) : chaque pile d'application rendue et jugée comme celle de
+#      l'OS sur chaque substrat × environnement, sa plomberie jugée à part (`--application`), son
+#      instance poste-k3d × dev construite, et l'autotest de sa plomberie.
 # Tout se joue sur une copie jetable : `helm dependency build` n'écrit rien dans l'arbre.
 # Dépendances : helm, kustomize, python3 + PyYAML. Versions attendues : deploiement/versions.env.
 set -uo pipefail
@@ -35,6 +38,10 @@ hv="$(helm version --template '{{.Version}}' 2>/dev/null)"; kv="$(kustomize vers
 construire() { helm dependency build "$1" >"$T/dep.log" 2>&1 || { ko "helm dependency build $1 : $(tail -1 "$T/dep.log")"; return 1; }; }
 A="$D/applicatif"
 construire "$A/os-associe" && construire "$A/piles/tranche"
+# Applications d'essai (D.1) : leurs charts de niveau 1, puis leurs piles.
+APPS="taginy carnet"
+for c in "$A"/applications/*/*/Chart.yaml; do construire "$(dirname "$c")"; done
+for a in $APPS; do construire "$A/piles/$a"; done
 for c in "$D"/tests/os-conformes/*/; do construire "$c"; done
 # Un OS fautif peut être refusé dès `helm dependency build` (dépendance invalide) : c'est un refus
 # de plus, noté `dependance-refusee` et comparé à son fichier `attendu` comme les autres.
@@ -50,14 +57,17 @@ while IFS= read -r f; do
 done < <(find "$A" "$D/tests/os-conformes" -name Chart.yaml -not -path '*/charts/*' | sort)
 if s="$(python3 "$V" source "${charts[@]}")"; then ok "sources : ${#charts[@]} charts"; else ko "sources :"; echo "$s" | sed 's/^/     /'; fi
 
-echo "▶ pile Helm, substrat × environnement"
-for sf in "$A"/substrats/*.yaml; do
-  for ef in "$A"/environnements/*.yaml; do
-    i="$(basename "$sf" .yaml) × $(basename "$ef" .yaml)"
-    if ! helm template kz "$A/piles/tranche" -n os -f "$sf" -f "$ef" >"$T/r.yaml" 2>"$T/err"; then
-      ko "$i : rendu impossible : $(grep -m1 Error "$T/err")"; continue
-    fi
-    if s="$(python3 "$V" helm "$T/r.yaml")"; then ok "$i"; else ko "$i :"; echo "$s" | sed 's/^/     /'; fi
+echo "▶ pile Helm, substrat × environnement (tranche, puis chaque application)"
+for pile in tranche $APPS; do
+  ns=os; [ "$pile" = tranche ] || ns="$pile"
+  for sf in "$A"/substrats/*.yaml; do
+    for ef in "$A"/environnements/*.yaml; do
+      i="$pile : $(basename "$sf" .yaml) × $(basename "$ef" .yaml)"
+      if ! helm template kz "$A/piles/$pile" -n "$ns" -f "$sf" -f "$ef" >"$T/r.yaml" 2>"$T/err"; then
+        ko "$i : rendu impossible : $(grep -m1 Error "$T/err")"; continue
+      fi
+      if s="$(python3 "$V" helm "$T/r.yaml")"; then ok "$i"; else ko "$i :"; echo "$s" | sed 's/^/     /'; fi
+    done
   done
 done
 
@@ -80,6 +90,31 @@ for sf in "$A"/substrats/*.yaml; do
   done
 done
 
+echo "▶ surcharges des piles d'application (chaque substrat × environnement, chaque chart)"
+for pile in $APPS; do
+  charts_pile="$(python3 -c 'import yaml,sys; print(" ".join(d["name"] for d in yaml.safe_load(open(sys.argv[1]))["dependencies"]))' "$A/piles/$pile/Chart.yaml")"
+  for sf in "$A"/substrats/*.yaml; do
+    for ef in "$A"/environnements/*.yaml; do
+      i="$pile : $(basename "$sf" .yaml) × $(basename "$ef" .yaml)"
+      for ch in $charts_pile; do
+        for s in "$ch.conteneur.securityContext.privileged=true" "$ch.securite.privilegie=true" "$ch.ressources.limites.gpu=1"; do
+          if helm template kz "$A/piles/$pile" -n "$pile" -f "$sf" -f "$ef" --set "$s" >/dev/null 2>"$T/err"; then
+            ko "$i --set $s : rendu accepté"
+          elif grep -q '\[socle:valeur-inconnue\]' "$T/err"; then ok "$i --set $s"
+          else ko "$i --set $s : refusé pour une autre raison : $(grep -m1 Error "$T/err")"; fi
+        done
+        helm template kz "$A/piles/$pile" -n "$pile" -f "$sf" -f "$ef" --set "$ch.securite.utilisateur=0" >"$T/r.yaml" 2>/dev/null
+        s="$(python3 "$V" helm "$T/r.yaml")"
+        if grep -q '^REFUS racine ' <<<"$s"; then ok "$i $ch utilisateur 0"; else ko "$i --set $ch.securite.utilisateur=0 : non refusé"; fi
+      done
+      if helm template kz "$A/piles/$pile" -n "$pile" -f "$sf" -f "$ef" --set 'global.securityContext.privileged=true' >/dev/null 2>"$T/err"; then
+        ko "$i --set global.securityContext.privileged=true : rendu accepté"
+      elif grep -q '\[socle:valeur-inconnue\]' "$T/err"; then ok "$i global"
+      else ko "$i global : refusé pour une autre raison : $(grep -m1 Error "$T/err")"; fi
+    done
+  done
+done
+
 echo "▶ plomberie Kustomize, environnement × substrat × zone"
 for z in "$D"/plomberie/environnements/*/*/zone-*; do
   sub="$(basename "$(dirname "$z")")"; n="${z##*-}"; i="${z#"$D"/plomberie/environnements/}"
@@ -87,6 +122,31 @@ for z in "$D"/plomberie/environnements/*/*/zone-*; do
   if s="$(python3 "$V" plomberie "$T/p.yaml" --flux "$FLUX" --substrat "$sub" --zone "$n")"; then
     ok "$i"; nr="$(grep -c '^NON RENDU' <<<"$s")"; [ "$nr" -gt 0 ] && echo "  ⚠ $i : $nr flux entre zones non rendus (arrêt A-3)"
   else ko "$i :"; grep '^REFUS' <<<"$s" | sed 's/^/     /'; fi
+done
+
+echo "▶ plomberie des applications, environnement × substrat × application"
+for z in "$D"/plomberie/environnements/*/*/application-*; do
+  sub="$(basename "$(dirname "$z")")"; app="${z##*/application-}"; i="${z#"$D"/plomberie/environnements/}"
+  if ! kustomize build "$z" >"$T/p.yaml" 2>"$T/err"; then ko "$i : $(head -1 "$T/err")"; continue; fi
+  if s="$(python3 "$V" plomberie "$T/p.yaml" --flux "$FLUX" --substrat "$sub" --application "$app")"; then ok "$i"
+  else ko "$i :"; grep '^REFUS' <<<"$s" | sed 's/^/     /'; fi
+done
+# Chaque application déclarée a ses instances, et chaque instance une application déclarée.
+decl_apps="$(python3 -c 'import yaml,sys; print(" ".join(sorted((yaml.safe_load(open(sys.argv[1])).get("applications") or {}))))' "$FLUX")"
+inst_apps="$(find "$D"/plomberie/environnements -maxdepth 3 -type d -name 'application-*' | sed 's|.*/application-||' | sort -u | paste -sd' ')"
+if [ "$decl_apps" = "$(tr ' ' '\n' <<<"$APPS" | sort | paste -sd' ')" ] && [ "$decl_apps" = "$inst_apps" ]; then ok "applications : déclarées = instances = piles ($decl_apps)"
+else ko "applications : flux.yaml « $decl_apps », instances « $inst_apps », piles « $APPS »"; fi
+
+echo "▶ instance poste-k3d × dev de chaque application (Flux)"
+for a in $APPS; do
+  I="$A/applications/$a/poste-k3d-dev"
+  if kustomize build --load-restrictor LoadRestrictionsNone "$I" >"$T/i.yaml" 2>"$T/err"; then ok "kustomize build $a/poste-k3d-dev"
+  else ko "kustomize build $a/poste-k3d-dev : $(tail -1 "$T/err")"; continue; fi
+  # La pile avec les valeurs de l'instance (adresses, images) : celles que Flux lui passera.
+  if helm template kz "$A/piles/$a" -n "$a" -f "$A/substrats/poste-k3d.yaml" -f "$A/environnements/dev.yaml" \
+       -f "$I/instance.yaml" -f "$I/image.yaml" >"$T/r.yaml" 2>"$T/err" && s="$(python3 "$V" helm "$T/r.yaml")"; then
+    ok "$a : pile avec les valeurs de l'instance"
+  else ko "$a : pile avec les valeurs de l'instance : $(grep -m1 Error "$T/err") $s"; fi
 done
 
 echo "▶ OS fautifs : refusés pour leur faute, et pour elle seule"
@@ -120,7 +180,7 @@ echo "▶ briques tierces (story 4.3) : manifestes officiels intacts, rendus, au
 if ( cd "$D/applicatif/briques/keycloak-operateur/officiel" && sha256sum --quiet -c SHA256SUMS ) >/dev/null 2>&1; then
   ok "opérateur Keycloak : manifestes officiels conformes à leurs empreintes"
 else ko "opérateur Keycloak : manifestes officiels modifiés (officiel/SHA256SUMS)"; fi
-for k in applicatif/briques/techniques applicatif/briques/zone-1 applicatif/briques/zone-2 poste-k3d/flux-dev; do
+for k in applicatif/briques/techniques applicatif/briques/zone-1 applicatif/briques/zone-2 poste-k3d/flux-dev poste-k3d/flux-applications; do
   if kustomize build "$D/$k" >"$T/b.yaml" 2>"$T/err"; then ok "kustomize build $k"; else ko "kustomize build $k : $(tail -1 "$T/err")"; fi
 done
 # L'OS par Flux (story 4.5) : valeurs lues là où la pile est jugée (substrat, environnement), comme
@@ -164,6 +224,13 @@ for z in 1 2; do
     if [ "$z" = 2 ] && grep -q 'bouts.*sans objet' <<<"$s"; then ko "autotest zone 2 : mutation des bouts sans objet"
     else ok "autotest zone $z"; tail -1 <<<"$s" | sed 's/^/  /'; fi
   else ko "autotest zone $z :"; grep -v '^autotest \[' <<<"$s" | sed 's/^/     /'; fi
+done
+
+for a in $APPS; do
+  kustomize build "$D/plomberie/environnements/dev/poste-k3d/application-$a" >"$T/p.yaml" 2>/dev/null
+  if s="$(python3 "$V" autotest-application "$T/p.yaml" --flux "$FLUX" --substrat poste-k3d --application "$a" 2>&1)"; then
+    ok "autotest application $a"; tail -1 <<<"$s" | sed 's/^/  /'
+  else ko "autotest application $a :"; grep -v '^autotest \[' <<<"$s" | sed 's/^/     /'; fi
 done
 
 echo ""

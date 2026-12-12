@@ -1,0 +1,26 @@
+# Ouverture nommée d'après la matrice de l'architecture § 8, déclarée dans plomberie/flux.yaml.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: taginy-api-vers-garage-sortie
+  namespace: taginy
+  annotations:
+    kongruenz.coop/flux: taginy-api-vers-garage
+    kongruenz.coop/matrice: API de Taginy → Garage, S3 3900, bucket dédié (D.1)
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: taginy-api
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: donnees
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: garage
+    ports:
+    - protocol: TCP
+      port: 3900
