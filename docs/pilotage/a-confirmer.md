@@ -164,6 +164,8 @@ fédérations. Les points qui en dépendent restent marqués.
 | 114 | `modules/associe/associe-http/src/lib.rs` | `16 Kio` | borne du corps d'une commande à 16 Kio | toujours marqué | attente-associe B-6 | PO |
 | 115 | `modules/associe/associe-http/src/lib.rs` | `Le statut HTTP d'un code de refus` | statut HTTP d'un code de refus | toujours marqué | attente-associe B-6 | PO |
 | 116 | `modules/associe/associe-http/tests/http.rs` | `B-6,` | statuts attendus par les tests HTTP (B-6) | toujours marqué | attente-associe B-6 | PO |
+| 117 | `docs/propositions/sluis-depuis-terrain.md` | `Point à confirmer pour Garage v2.6.0` | verrouillage d'objets absent de Garage v2.6.0 | toujours marqué | S1 en partie (page sans version) | terrain, story 4.6 |
+| 118 | `docs/adr/ADR-019-sluis-lite-deploiement-consenti.md` | `au premier déploiement consenti,` | le passage en ADM raccourcit le délai de livraison | toujours marqué | — | PO, à la première livraison mesurée |
 
 ## Décompte
 

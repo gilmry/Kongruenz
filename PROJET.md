@@ -221,6 +221,7 @@ kit-origine: —
 | A2 · fusion sur `main` | « fusion en bloc sur CI verte » : les stories closes entrent sur `main` en bloc, chaque bloc après `bash harness/ci.sh` vert ; rien n'est poussé | PO | 2026-12-12 | ADR-015 |
 | Type parent | « Types au format `module.agrégat.Nom`, avec version du type et type parent » : chaque type déclare son parent | PO (synthèse) | 2026-12-12 | story 1.2 |
 | Feuille de route OVH | « on va faire cette feuille de route là » : tranche, puis Sluis Lite (L.1 à L.5), puis M.2 (VPS OVH k3d, répétition en données fictives, ouverte à la clôture de 4.6), M.3 (K3s natif, premier revenu), M.4 (grappe K3s, croissance) | PO | 2026-12-12 | `docs/pilotage/feuille-de-route.md` |
+| Sluis Lite | ADR-019 accepté par le PO le 2026-12-12 (« Signe les 2 ADR, vas-y »), Sluis ADR-047 contresigné le même jour sur sa branche locale ; demande initiale : « tu crées dans le dépôt Kongruenz un ADR et dans le dépôt Sluis un ADR pour Sluis Lite et on fait converger les deux projets » : ADR-019 (Kongruenz) et Sluis ADR-047 proposés, non signés ; dérogation du PO à la règle « les agents n'écrivent pas dans Sluis », limitée à cet ADR, sur branche locale non poussée ; travail hors tranche, après 4.5 | PO | 2026-12-12 | ADR-019, Sluis ADR-047 |
 | B-1 · version de Rust | « amende ADR-002, passe à Rust 1.89 » : MSRV 1.89, `rust-toolchain.toml` et `rust-version` suivent ; CI complète verte sous 1.89 ; la 2.3 reprend ; option écartée : ignorer les 8 alertes | PO | 2026-12-12 | ADR-002 amendé |
 
 ## Journal (chronologie courte)
@@ -259,6 +260,7 @@ kit-origine: —
 - 2026-12-12 — Plancher complet (lettre, point 5) et inventaire T.2 fusionnés sur `main` : Trivy v0.77.0 (images), migrations réversibles, 103 marquages inventoriés (gate `a-confirmer`) ; CI complète verte, 30 mutants tués. Arrêts C-1 (image du binaire à la 4.5), C-2 (rôle `kongruenz_app` à créer avant les migrations, à régler à la fusion de 1.7), C-4 (82 constats datés, premier échu le 2026-12-19 ; k3s v1.35.11 côté terrain) dans `docs/pilotage/attente-plancher.md`.
 - 2026-12-12 — Associé fusionné sur `main` : 2.1, 2.2, 2.3 (adaptateur HTTP actix-web, 16 codes de refus), 3.1, T.1 (doc-vivante dans ci.sh) ; CI complète verte avant la fusion (48 mutants tués). Restent B-9 (`POST /v1/revocations`, `GET /v1/schemas/…` non servis) et B-6/B-7 appliqués par défaut. Fusion du terrain retirée de `main` (images rouges au scan) et renvoyée au terrain.
 - 2026-12-12 — PO : feuille de route OVH retenue (`docs/pilotage/feuille-de-route.md`) ; M.2 ouverte en répétition à la clôture de 4.6.
+- 2026-12-12 — PO : Sluis Lite (MCP local en stdio qui demande, Kongruenz qui consent, Flux qui applique). ADR-019 proposé sur `adr/019-sluis-lite` ; Sluis ADR-047 proposé sur la branche locale `adr/047-sluis-lite` de Sluis (`61f6c1f`), non poussé. Proposition de reprise des briques par Sluis : `docs/propositions/sluis-depuis-terrain.md`.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
