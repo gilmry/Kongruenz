@@ -110,6 +110,7 @@ kit-origine: —
 | 0.2 Harnais de contrat (ADR-013) : schémas tirés d'openapi.yaml, 56 exemples, crate `kongruenz-contrat` | fait, attend acceptation | CI | — | `story/0.2-contrat` | 1 | — | — |
 | 0.3 Binaire de la tranche et squelette `modules/associe` | fait, attend acceptation | CI | — | `story/0.3-associe` | 1 | — | — |
 | 3.2 Proposition côté cockpit (R1) | acceptée par le PO (2026-12-12) ; application dans Foyer par l'humain | CI | — | `story/3.2-proposition-cockpit` | 1 | — | — |
+| T.3 Recherche de domaine sourcée | glossaire proposé partiel (4 règles, ACI et CPE), non validé ; A12 | — | — | `story/T3-recherche-domaine` | 1 | — | — |
 | T.1 Documentation vivante | gate posé, scénarios à lier (`@test:a-lier`) après les épopées 1 et 2 | — | — | `story/T1-doc-vivante` | 1 | — | — |
 | 4.1 Cluster k3d et terrain cloisonné (DoD 3) | fait, attend acceptation ; DoD 3 prouvé pour les flux entre espaces de noms, réserve A-7 (origine poste) | CI terrain | — | `story/4-terrain` (copie `kongruenz-terrain`) | 1 | — | — |
 | 4.2 Socle Helm, chart de l'OS, arborescence fractale (DoD 4) | fait, attend acceptation ; 36 instances rendues, socle à version précise | CI rendu | — | `story/4-terrain` | 2 | — | — |
@@ -206,6 +207,8 @@ kit-origine: —
 - **A7 · ADR-003 et ADR-008** nomment des modules retirés le 2026-12-12 (`docs/conception/inventaire-modules-retires.md`) ; un agent n'adopte pas d'amendement.
   - **Options** : A marquer ADR-003 et ADR-008 « remplacés en partie » (par ADR-011 et l'inventaire) · B les laisser tels quels comme histoire du squelette.- **A11 · Outils `sops` et `age` absents du poste** (arrêt A-5 du terrain, `docs/pilotage/attente-terrain.md` sur `story/4-terrain`) : la story 4.3 chiffre les secrets d'amorçage par SOPS (chemin de Sluis) ; installer ces binaires = nouvelle dépendance d'outil. Bloque 4.3 et 4.4.
   - **Options** : A installer les binaires officiels épinglés dans `deploiement/versions.env` (chemin de Sluis, recommandé par le terrain) · B pas de SOPS dans la tranche : secrets fictifs générés dans la grappe par un Job, puis rangés dans OpenBao (rien dans le dépôt).
+- **A12 · Sources de droit français inaccessibles à l'agent lecteur** (T.3) : Légifrance répond 403, les-scop.coop oppose un défi anti-robot ; le glossaire (`docs/domaine/glossaire-propose.md`) n'a que le socle ACI et des pages descriptives.
+  - **Options** : A le PO (ou un juriste) fournit les extraits des lois 47-1775, 78-763 et 2014-856, versés dans `docs/sources/`, que l'agent lecteur relève · B la tranche se clôt sur un glossaire partiel, domaine minimal sans règle de droit français (conforme à la lettre), la recherche reprend avec un accès officiel (API PISTE de Légifrance, compte à ouvrir par un humain).
 
 ### ✅ Tranchés
 
@@ -247,6 +250,7 @@ kit-origine: —
 - 2026-12-12 — Synthèse de la conversation du PO reçue (`docs/sources/2026-12-12-synthese-conversation.md`, avec la RFC de l'exosquelette) : elle tranche A10 et rend le type parent obligatoire (écart du contrat et de la story 1.2, transmis au noyau). Reste ouvert A9 (forme de la lecture du cockpit). Accès à la recherche web annoncé : il débloque T.3.
 - 2026-12-12 — PO : A9 tranché, cockpit par registre de faits en fichier ; proposition 3.2 mise à jour (le cockpit n'a plus ni jeton ni accès réseau à Kongruenz).
 - 2026-12-12 — Terrain (sous-agent) : 4.1 et 4.2 vertes sur `story/4-terrain` (97a960c, 9248950) ; k3d levé puis détruit, ~1,9 Go utilisés pendant le test ; 4.3 et 4.4 bloquées par A11 ; arrêts A-1 à A-7 consignés, retenus par défaut sauf A-5 (A11).
+- 2026-12-12 — T.3 : agent lecteur (lecture web seule, aucun droit d'écriture ni d'action) ; Légifrance 403, les-scop.coop anti-robot ; glossaire proposé partiel ; A12 en attente.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
