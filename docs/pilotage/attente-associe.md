@@ -7,6 +7,10 @@ le PO ou l'architecte décide, puis l'entrée passe en « décidé », avec sa d
 
 ## B-1 — actix-web ne passe pas `cargo deny` sous Rust 1.85 (story 2.3) · arrêt
 
+**Tranché le 2026-12-12** : le PO a amendé ADR-002, la MSRV passe à 1.89 (`main`, d9f103a).
+La story 2.3 résout actix-web 4.22.0, actix-http 3.22.5 et time 0.3.55 ; `cargo deny` est vert
+sans nouvelle exception.
+
 **Contexte.** ADR-016 accepte `actix-web` et le dépôt épingle Rust 1.85 (`rust-toolchain.toml`).
 Sous 1.85, le résolveur MSRV retient `actix-web` 4.12.1 et `actix-http` 3.11.2. J'ai lancé un
 essai hors dépôt, le 2026-12-12, avec le `deny.toml` du dépôt. `cargo deny check` y rougit sur
@@ -125,6 +129,14 @@ sans dire quel code va avec quel statut. Il n'a pas non plus de code pour une pa
 
 **Recommandation** : option 1 dans le code, puis l'option 2 à la prochaine révision du contrat.
 
+**Appliqué à la story 2.3** (consigne du coordinateur, options par défaut) `[à confirmer]` : la
+correspondance est `associe_http::statut`, et le test `chaque_code_de_refus_atteint_sans_echo` la
+reprend en dur. S'y ajoutent : 404 pour `flux_inconnu` ; un corps sans `Content-Type:
+application/json`, un corps vide ou un corps au-delà de 16 Kio sont `schema_invalide` (400) ; un
+`type` hors des dix types est `type_inconnu` (400) ; une version inconnue est `type_inconnu` ; un
+`Authorization` mal formé est `jeton_invalide` (401). Une méthode non prévue sur une route du
+contrat répond 405 sans corps (actix-web), une route inconnue 404 sans corps.
+
 ## B-7 — Lecture de la vue sans adaptateur HTTP (story 3.1) · hypothèses et reste à faire
 
 **Contexte.** La story 3.1 est faite au niveau des cas d'usage (`associe-application/src/lecture.rs`).
@@ -165,3 +177,30 @@ cas n'est pas prouvé. `[à confirmer]`
 
 **Recommandation** : option 2, quand le port du noyau arrive. D'ici là, l'option 1 est un correctif
 local, à faire si la vue vivante sert avant la 1.7.
+
+## B-9 — Adaptateur HTTP : routes et ports encore absents (story 2.3) · hypothèses
+
+**Contexte.** L'adaptateur `associe-http` sert `POST /v1/commandes`, `GET /v1/faits`,
+`GET /v1/audit/{flux_type}/{flux_id}/verification`, `/sante` et `/pret`. Plusieurs points restent
+ouverts :
+
+- **Routes non servies.** `POST /v1/revocations` attend le port `Revocations` et la vérification
+  du `logout_token` (lot 4, SEC-013, I-2). `GET /v1/schemas/{type}/{version}` attend un schéma par
+  type de message : le dépôt n'en a pas, seulement les six schémas d'enveloppe. Ces deux routes
+  répondent 404. Le Gherkin de la 2.3, « les routes du contrat existent », n'est donc pas tenu
+  pour ces deux routes.
+- **Jeton porteur.** Le port `VerificateurJeton` est déclaré dans l'adaptateur (le noyau n'en a
+  pas, B-2). Le refus `jeton_revoque` vient de ce port, `jeton_expire` de l'habilitation.
+- **Binaire.** Le monolithe sert l'adaptateur sur `KZ_ECOUTE` (défaut `127.0.0.1:8080`). Il
+  branche des ports absents qui refusent fermé : aucun jeton accepté, aucun signataire, aucune
+  habilitation, `/pret` à 503. Il ne lie pas `kongruenz-memoire`. V5 nomme désormais ses crates,
+  et l'adaptateur HTTP de l'associé est le seul ajout.
+- **Lecture sans portée.** `GET /v1/faits` et la vérification n'exigent qu'un jeton vérifié (B-7).
+
+- **Option 1** (faite) : servir le contrat en refusant fermé jusqu'aux adaptateurs réels
+  (stories 1.7 à 1.10, lot 4), puis brancher ceux-ci dans le binaire sans toucher l'adaptateur.
+- **Option 2** : brancher dès maintenant dans le binaire le signataire local et les habilitations
+  en mémoire de `kongruenz-memoire`. Le binaire agirait alors avec une clé de démonstration, et V5
+  devrait nommer un crate de plus.
+
+**Recommandation** : option 1.

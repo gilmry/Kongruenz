@@ -202,14 +202,16 @@ async fn deux_decisions_concurrentes_une_seule_gagne() {
         retenir: AtomicBool::new(false),
         barriere: Barrier::new(2),
     });
-    b.service = ServiceAssocie::new(
-        b.journal.clone(),
-        b.habilitations.clone(),
-        signataire.clone(),
-        Arc::new(FixedClock::new(maintenant())),
-        Politique::default(),
-    )
-    .unwrap();
+    b.service = Arc::new(
+        ServiceAssocie::new(
+            b.journal.clone(),
+            b.habilitations.clone(),
+            signataire.clone(),
+            Arc::new(FixedClock::new(maintenant())),
+            Politique::default(),
+        )
+        .unwrap(),
+    );
     let a1 = b.emetteur(1, NatureActeur::Personne).await;
     let a2 = b.emetteur(2, NatureActeur::Personne).await;
     let c = id();

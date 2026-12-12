@@ -36,12 +36,12 @@ pub struct Banc {
     pub journal: Arc<JournalAuditMemoire>,
     pub habilitations: Arc<HabilitationsMemoire>,
     pub signataire: Arc<SignataireLocal>,
-    pub service: ServiceAssocie,
+    pub service: Arc<ServiceAssocie>,
     pub maintenant: OccurredAt,
     /// La vue : abonnée aux faits par [`Banc::avec_vue`], absente sinon (FR-020 : couper la vue
     /// ne change rien aux commandes).
     pub projection: Arc<Projection>,
-    pub lecture: Lecture,
+    pub lecture: Arc<Lecture>,
 }
 
 pub fn maintenant() -> OccurredAt {
@@ -74,17 +74,18 @@ impl Banc {
             journal,
             habilitations,
             signataire,
-            service,
+            service: Arc::new(service),
             maintenant: maintenant(),
             projection,
-            lecture,
+            lecture: Arc::new(lecture),
         }
     }
 
     /// Un banc dont la vue est abonnée aux faits.
     pub fn avec_vue() -> Self {
         let mut b = Self::new();
-        b.service.abonner(b.projection.clone());
+        let projection = b.projection.clone();
+        b.abonner(projection);
         b
     }
 
@@ -142,8 +143,11 @@ impl Banc {
         self.service.executer(self.commande(json, e)).await
     }
 
+    /// Abonne `a` aux faits ; seulement avant tout partage du service.
     pub fn abonner(&mut self, a: Arc<dyn associe_application::AbonneFaits>) {
-        self.service.abonner(a);
+        Arc::get_mut(&mut self.service)
+            .expect("service déjà partagé")
+            .abonner(a);
     }
 
     /// Le rejeu de la chaîne d'un flux, avec le trousseau du signataire.

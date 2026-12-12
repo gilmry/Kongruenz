@@ -212,8 +212,8 @@ tests = ["kongruenz-kernel::vocabulaire::tests"]
 id = "M-ADR-003-1"
 protege = "ADR-003"
 fichier = "apps/kongruenz-monolith/src/main.rs"
-avant = "const MODULES: [&str; 3] = [\"noyau\", \"bus\", associe_application::MODULE];\n"
-apres = "const MODULES: [&str; 3] = [\"noyau\", \"bus\", \"\"];\n"
+avant = "const MODULES: [&str; 4] = [\"noyau\", \"bus\", associe_application::MODULE, \"http\"];\n"
+apres = "const MODULES: [&str; 4] = [\"noyau\", \"bus\", \"\", \"http\"];\n"
 tests = ["kongruenz-monolith"]
 
 # Story 2.1 — proposer, consentir, objecter (FR-010 à FR-012). Le refus d'agent existe à deux
@@ -299,7 +299,7 @@ protege = "FR-020"
 fichier = "harness/registre-faits.sh"
 avant = "[ \"$statut\" = 200 ] || rouge \"statut $statut reçu, 200 attendu ; ancien registre gardé.\"\n"
 apres = "true || rouge \"statut $statut reçu, 200 attendu ; ancien registre gardé.\"\n"
-tests = ["associe-application::un_echec_laisse_l_ancien_registre_intact"]
+tests = ["associe-http::un_echec_laisse_l_ancien_registre_intact"]
 
 [[mutant]]
 id = "M-FR-020-2"
@@ -307,7 +307,7 @@ protege = "FR-020"
 fichier = "harness/registre-faits.sh"
 avant = "      --output \"$tmp\" --write-out"
 apres = "      --output \"$dest/registre-faits.json\" --write-out"
-tests = ["associe-application::un_echec_laisse_l_ancien_registre_intact"]
+tests = ["associe-http::un_echec_laisse_l_ancien_registre_intact"]
 
 [[mutant]]
 id = "M-FR-020-3"
@@ -315,7 +315,7 @@ protege = "FR-020"
 fichier = "harness/registre-faits.sh"
 avant = "python3 -I - \"$tmp\" <<'PY' || rouge"
 apres = "true <<'PY' || rouge"
-tests = ["associe-application::un_echec_laisse_l_ancien_registre_intact"]
+tests = ["associe-http::un_echec_laisse_l_ancien_registre_intact"]
 
 # Story T.1 — documentation vivante : le test lié au flux 3 sait rougir quand la vérification
 # d'un flux ne rejoue plus la chaîne.
@@ -326,3 +326,44 @@ fichier = "modules/associe/associe-application/src/lecture.rs"
 avant = "        let verdict = verifier_chaine(&flux, &entrees, &(self.trousseau)());\n"
 apres = "        let verdict = Verdict::Intacte { entrees: entrees.len() as u64, dernier_hash: None };\n"
 tests = ["associe-application::flux_3_retouche_en_base_rompt_la_chaine"]
+
+# Story 2.3 — adaptateur HTTP actix-web (contrat, ADR-013, ADR-016) ; story 3.1, écriture sur la vue.
+[[mutant]]
+id = "M-SEC-001-1"
+protege = "SEC-001"
+fichier = "modules/associe/associe-http/src/lib.rs"
+avant = "    a.jetons.verifier(jeton).await.map_err(|r| refus(r.code()))\n"
+apres = "    a.jetons.verifier(jeton).await.map_err(|_| refus(CodeRefus::JetonInvalide))\n"
+tests = ["associe-http::chaque_code_de_refus_atteint_sans_echo"]
+
+[[mutant]]
+id = "M-SEC-001-2"
+protege = "SEC-001"
+fichier = "modules/associe/associe-http/src/lib.rs"
+avant = "    if let Err(r) = authentifier(&a, &req).await {\n        return r;\n    }\n    let Ok(p) = web::Query"
+apres = "    let Ok(p) = web::Query"
+tests = ["associe-http::lecture_servie_selon_le_contrat"]
+
+[[mutant]]
+id = "M-SEC-003-1"
+protege = "SEC-003"
+fichier = "modules/associe/associe-http/src/lib.rs"
+avant = "        .app_data(web::PayloadConfig::new(BORNE_CORPS))\n"
+apres = "        .app_data(web::PayloadConfig::new(BORNE_CORPS * 4))\n"
+tests = ["associe-http::corps_vide_borne_et_autorisation_mal_formee"]
+
+[[mutant]]
+id = "M-FR-020-4"
+protege = "FR-020"
+fichier = "modules/associe/associe-http/src/lib.rs"
+avant = "        .service(web::resource(\"/v1/faits\").route(web::get().to(lire_faits)))\n"
+apres = "        .service(web::resource(\"/v1/faits\").route(web::route().to(lire_faits)))\n"
+tests = ["associe-http::ecrire_sur_faits_refuse_sans_effet"]
+
+[[mutant]]
+id = "M-ADR-013-3"
+protege = "ADR-013"
+fichier = "modules/associe/associe-http/src/lib.rs"
+avant = "        C::ConflitDeVersion => StatusCode::CONFLICT,\n"
+apres = "        C::ConflitDeVersion => StatusCode::BAD_REQUEST,\n"
+tests = ["associe-http::chaque_code_de_refus_atteint_sans_echo"]

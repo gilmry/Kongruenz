@@ -115,6 +115,14 @@ pub const fn nom_flux(t: contrat::FluxType) -> &'static str {
     }
 }
 
+/// Le type de flux du contrat d'un nom de flux (`associe.rfc`, `associe.conflit`).
+#[must_use]
+pub fn flux_type_de(nom: &str) -> Option<contrat::FluxType> {
+    [contrat::FluxType::Rfc, contrat::FluxType::Conflit]
+        .into_iter()
+        .find(|t| nom_flux(*t) == nom)
+}
+
 /// La date d'une enveloppe, au format du contrat.
 fn horodatage(d: OccurredAt) -> Result<contrat::Horodatage, RefusProjection> {
     contrat::Horodatage::try_from(date_canonique(d)).map_err(|_| RefusProjection::Illisible)

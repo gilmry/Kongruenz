@@ -7,11 +7,16 @@
 //! ajoutée doit suivre la dernière du flux). Quand le noyau livrera ses ports, ce trait deviendra
 //! un adaptateur vers eux.
 
+use std::num::NonZeroU64;
+
 use async_trait::async_trait;
+use kongruenz_contrat as contrat;
 use kongruenz_kernel::audit::EntreeAudit;
 use kongruenz_kernel::enveloppe::MessageId;
 use kongruenz_kernel::event_store::{Hash32, StreamId, Version};
 use thiserror::Error;
+
+use crate::lecture::flux_type_de;
 
 /// Accusé d'une commande traitée : le fait qui en résulte (contrat : `Accuse`).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -42,6 +47,22 @@ impl Accuse {
             hash_entree: entree.hash_entree,
             doublon,
         }
+    }
+}
+
+impl Accuse {
+    /// L'accusé du contrat ; `None` si un champ sort de sa forme (flux hors du rôle d'associé).
+    #[must_use]
+    pub fn vers_contrat(&self) -> Option<contrat::Accuse> {
+        Some(contrat::Accuse {
+            message_id: contrat::IdUuid::try_from(self.message_id.0.to_string()).ok()?,
+            fait_id: contrat::IdUuid::try_from(self.fait_id.0.to_string()).ok()?,
+            flux_type: flux_type_de(&self.flux.aggregate_type)?,
+            flux_id: contrat::IdUuid::try_from(self.flux.aggregate_id.to_string()).ok()?,
+            version: NonZeroU64::new(self.version.0)?,
+            hash_entree: contrat::Empreinte::try_from(self.hash_entree.to_string()).ok()?,
+            doublon: self.doublon,
+        })
     }
 }
 

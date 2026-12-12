@@ -7,7 +7,9 @@
 #   V3 le noyau ne dépend d'aucun adaptateur (sqlx, actix-web, reqwest, tokio-postgres) ;
 #   V4 SECURITY.md, AGENTS.md et Cargo.lock sont versionnés ;
 #   V5 le binaire de la tranche (kongruenz-monolith) ne lie, parmi les crates du workspace, que le
-#      noyau, ses bus, le contrat et les crates associe-* (story 0.3 : aucun autre module monté) ;
+#      noyau, ses bus, le contrat et les trois crates nommés de l'associé : domaine, cas d'usage
+#      et adaptateur HTTP (story 0.3 : aucun autre module monté ; story 2.3 : l'adaptateur HTTP,
+#      seul ajout) ;
 #   V6 périmètre : aucun lien versionné ne sort du dépôt (Foyer et Sluis se lisent, ils ne
 #      s'écrivent pas depuis ici ; story 3.2, I-6).
 set -euo pipefail
@@ -42,10 +44,11 @@ if "kongruenz-monolith" in locaux:
         if n not in lies:
             lies.add(n)
             pile.extend(locaux.get(n, ()))
-    tranche = {"kongruenz-kernel", "kongruenz-event-bus-inmemory", "kongruenz-contrat"}
+    tranche = {"kongruenz-kernel", "kongruenz-event-bus-inmemory", "kongruenz-contrat",
+               "associe-domain", "associe-application", "associe-http"}
     for n in sorted(lies):
-        if n not in tranche and not n.startswith("associe-"):
-            rouge.append(f"V5 le binaire de la tranche lie {n} (seuls noyau, bus, contrat, associe-*)")
+        if n not in tranche:
+            rouge.append(f"V5 le binaire de la tranche lie {n} (seuls noyau, bus, contrat, associe-domain, -application, -http)")
 for p in paquets:
     deps = {d["name"] for d in p["dependencies"] if d["kind"] is None}
     if p["name"].endswith("-domain"):
