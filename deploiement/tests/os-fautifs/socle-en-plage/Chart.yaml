@@ -1,0 +1,10 @@
+apiVersion: v2
+name: os-socle-en-plage
+description: >-
+  OS fautif : dépend du socle par une plage (~0.1.0) au lieu d'une version précise. Seule faute du chart.
+type: application
+version: 0.1.0
+dependencies:
+- name: socle
+  version: "~0.1.0"
+  repository: file://../../../applicatif/socle

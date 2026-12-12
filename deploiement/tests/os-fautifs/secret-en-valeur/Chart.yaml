@@ -1,0 +1,10 @@
+apiVersion: v2
+name: os-secret-en-valeur
+description: >-
+  OS fautif : un jeton passé en valeur littérale. Seule faute du chart.
+type: application
+version: 0.1.0
+dependencies:
+- name: socle
+  version: 0.1.0
+  repository: file://../../../applicatif/socle

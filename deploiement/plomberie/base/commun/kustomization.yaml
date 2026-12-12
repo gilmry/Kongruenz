@@ -1,0 +1,8 @@
+# Ce que chaque espace de noms reçoit, quelle que soit sa zone : la même forme à chaque échelle.
+# L'espace de noms est posé par la kustomization qui inclut ce répertoire (champ `namespace`).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- refus-par-defaut.yaml
+- dns-sortant.yaml
+- plafond.yaml

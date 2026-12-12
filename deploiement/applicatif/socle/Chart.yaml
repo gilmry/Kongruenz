@@ -1,0 +1,7 @@
+apiVersion: v2
+name: socle
+description: >-
+  Niveau 0 de la hiérarchie Helm (ADR-018 § 2) : les gabarits par lesquels tout OS produit ses
+  ressources, avec des garde-fous qu'aucune valeur ne desserre (architecture § 5).
+type: library
+version: 0.1.0

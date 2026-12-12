@@ -1,0 +1,26 @@
+# Ouverture nommée d'après la matrice de l'architecture § 8, déclarée dans plomberie/flux.yaml.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: keycloak-vers-postgresql-sortie
+  namespace: confiance
+  annotations:
+    kongruenz.coop/flux: keycloak-vers-postgresql
+    kongruenz.coop/matrice: Keycloak → PostgreSQL, 5432, ADR-014
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: keycloak
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: confiance
+      podSelector:
+        matchLabels:
+          cnpg.io/cluster: keycloak-pg
+    ports:
+    - protocol: TCP
+      port: 5432

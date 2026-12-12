@@ -1,0 +1,11 @@
+apiVersion: v2
+name: pile-tranche
+description: >-
+  Niveau 2 (ADR-018 § 2) : la pile de la tranche, qui assemble les OS. Aucun gabarit propre ;
+  les valeurs par substrat et par environnement (niveau 3) arrivent par -f.
+type: application
+version: 0.1.0
+dependencies:
+- name: os-associe
+  version: 0.1.0
+  repository: file://../../os-associe

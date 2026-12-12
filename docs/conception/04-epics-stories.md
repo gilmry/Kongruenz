@@ -169,6 +169,7 @@ Ordre : **Sprint 0**, puis épopées 1 → 2 → 3, l'épopée 4 en parallèle d
 - **Gherkin** : `Flux installe CNPG (un cluster PostgreSQL, archive continue) et Garage (quatre buckets séparés) ; la base archive vers son bucket.`
 - **Classes** : `@happy` archive présente dans Garage · `@negative` identifiants d'archive faux → échec explicite · `@edge` Garage redémarré pendant l'archivage · `@security` identifiants d'archive venus d'OpenBao ou de SOPS ; un bucket n'est pas lisible avec les identifiants d'un autre.
 - **Prérequis à confirmer** : verrouillage d'objets de Garage (R4), procédure d'archive de CNPG vers S3.
+- **Zone 3** (ADR-018 § 0, 2026-12-12) : le bucket Garage des preuves représente la zone 3 hors ligne, en ajout seul, et reçoit aussi la **copie du dernier hachage de la chaîne d'audit** (RFC : « copié hors de portée des zones 1 et 2 »). Cette story crée le bucket et ses identifiants séparés ; l'écriture du hachage côté noyau vient plus tard.
 - **Couche** : IaC · **Taille** : L · **Tours** : 5
 
 ### Story 4.5 — L'OS dans le cluster, de bout en bout (doc vivante, flux 1 à 5 du PRD)

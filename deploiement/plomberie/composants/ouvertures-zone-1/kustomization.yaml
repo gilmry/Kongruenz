@@ -1,0 +1,13 @@
+# Ouvertures de la zone 1, grappe partagée : chaque flux touchant la zone, des deux côtés.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+- ../ouvertures/associe-vers-os/entree
+- ../ouvertures/cnpg-vers-garage/entree
+- ../ouvertures/cnpg-vers-garage/sortie
+- ../ouvertures/cockpit-vers-os/entree
+- ../ouvertures/keycloak-vers-os/entree
+- ../ouvertures/os-vers-keycloak/sortie
+- ../ouvertures/os-vers-openbao/sortie
+- ../ouvertures/os-vers-postgresql/entree
+- ../ouvertures/os-vers-postgresql/sortie

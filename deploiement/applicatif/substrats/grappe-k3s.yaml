@@ -1,0 +1,4 @@
+# Substrat grappe-k3s (trois nœuds). Non levé dans la tranche : rendu seulement.
+# [à confirmer : l'OS tient à plusieurs répliques ; l'idempotence passe par la base (story 1.7)]
+os-associe:
+  repliques: 2
