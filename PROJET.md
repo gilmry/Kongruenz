@@ -87,6 +87,8 @@ kit-origine: —
 | mutants (2 déclarés, 2 tués) | 🟢 | 2026-12-12 `956f056` | `bash harness/run-mutants.sh` |
 | harnais (les gates savent rougir, 15 cas) | 🟢 | 2026-12-12 `956f056` | `bash harness/autotest.sh` |
 | ci-complet (Foyer) | 🟢 | 2026-12-12 | `bash <foyer>/pilote/gates/ci-complet.sh .` |
+| rendu (terrain) | 🟢 | 2026-12-12 | 155 vérifications, sur `story/4-terrain` |
+| terrain (k3d levé) | 🟢 avec réserve | 2026-12-12 | 114 flux non déclarés refusés, 6 déclarés passent ; poste → NodePort non filtrable (A-7) |
 | doc-vivante | 🔴 attendu | 2026-12-12 | 5 scénarios sans test lié ; hors ci.sh jusqu'à la clôture de T.1 |
 | contrat (anti-drift) | 🟢 | 2026-12-12 | `bash harness/run-contrat.sh` ; mutants M-ADR-013-1/2 tués |
 | E2E (correctness) | 🟢/🔴/⚪ | | |
@@ -109,7 +111,9 @@ kit-origine: —
 | 0.3 Binaire de la tranche et squelette `modules/associe` | fait, attend acceptation | CI | — | `story/0.3-associe` | 1 | — | — |
 | 3.2 Proposition côté cockpit (R1) | acceptée par le PO (2026-12-12) ; application dans Foyer par l'humain | CI | — | `story/3.2-proposition-cockpit` | 1 | — | — |
 | T.1 Documentation vivante | gate posé, scénarios à lier (`@test:a-lier`) après les épopées 1 et 2 | — | — | `story/T1-doc-vivante` | 1 | — | — |
-| 4.x Terrain fractal (ADR-018) | en cours (sous-agent, copie `kongruenz-terrain`) | — | — | `story/4-terrain` | — | — | — |
+| 4.1 Cluster k3d et terrain cloisonné (DoD 3) | fait, attend acceptation ; DoD 3 prouvé pour les flux entre espaces de noms, réserve A-7 (origine poste) | CI terrain | — | `story/4-terrain` (copie `kongruenz-terrain`) | 1 | — | — |
+| 4.2 Socle Helm, chart de l'OS, arborescence fractale (DoD 4) | fait, attend acceptation ; 36 instances rendues, socle à version précise | CI rendu | — | `story/4-terrain` | 2 | — | — |
+| 4.3, 4.4 Briques de confiance et de données | bloquées par A11 (sops et age) | — | — | — | — | — | — |
 
 <!-- Télémétrie : relevée à la clôture de chaque story. Sans elle, le CSI n'a rien à recaler et les
      priors [caler] de l'abaque ne se resserrent jamais (gilmry/foyer#10). -->
@@ -200,7 +204,9 @@ kit-origine: —
 - **A4 · Alerte « non maintenu »** ignorée dans `deny.toml` avec raison : RUSTSEC-2026-0543 (chrono, utilisé par le noyau). Le remplacer = nouvelle dépendance (jiff ou time). (unsafe-libyaml est parti avec les modules d'exemple.)
   - **Options** : A garder chrono jusqu'à une alerte de vulnérabilité réelle · B ouvrir un lot de migration vers `jiff` (ADR-016 amendé).
 - **A7 · ADR-003 et ADR-008** nomment des modules retirés le 2026-12-12 (`docs/conception/inventaire-modules-retires.md`) ; un agent n'adopte pas d'amendement.
-  - **Options** : A marquer ADR-003 et ADR-008 « remplacés en partie » (par ADR-011 et l'inventaire) · B les laisser tels quels comme histoire du squelette.
+  - **Options** : A marquer ADR-003 et ADR-008 « remplacés en partie » (par ADR-011 et l'inventaire) · B les laisser tels quels comme histoire du squelette.- **A11 · Outils `sops` et `age` absents du poste** (arrêt A-5 du terrain, `docs/pilotage/attente-terrain.md` sur `story/4-terrain`) : la story 4.3 chiffre les secrets d'amorçage par SOPS (chemin de Sluis) ; installer ces binaires = nouvelle dépendance d'outil. Bloque 4.3 et 4.4.
+  - **Options** : A installer les binaires officiels épinglés dans `deploiement/versions.env` (chemin de Sluis, recommandé par le terrain) · B pas de SOPS dans la tranche : secrets fictifs générés dans la grappe par un Job, puis rangés dans OpenBao (rien dans le dépôt).
+
 ### ✅ Tranchés
 
 | Point | Décision (modalité) | Par | Le | ADR |
@@ -212,6 +218,7 @@ kit-origine: —
 | ADR-018 · terrain fractal | signé tel qu'amendé le 2026-12-12 (motif de la RFC, sept étapes, familles par zone) | PO | 2026-12-12 | ADR-018 |
 | A10 · branche dev | « Branche `dev` avec règles assouplies (liste courte, écrite, bloquante à la promotion) et branche `staging` identique à la production » ; le socle ne s'assouplit jamais (lettre) | PO (synthèse du 2026-12-12, `docs/sources/`) | 2026-12-12 | ADR-015 à amender |
 | A9 · lecture du cockpit | registre de faits en fichier : `registre-faits.json` = un `PageFaits` du contrat, écrit côté Kongruenz (`harness/registre-faits.sh`, story 3.1), lu par le cockpit en lecture seule ; la preuve « le cockpit l'affiche » attend l'application côté Foyer par l'humain | PO | 2026-12-12 | proposition 3.2 |
+| Arrêts terrain A-1, A-2, A-3, A-4, A-6, A-7 | retenus par défaut (mandat, options recommandées, réversibles) : base Keycloak propre en `confiance` ; flux techniques ajoutés nommément à la matrice § 8 ; flux entre zones éclatées hors tranche ; étiquettes de nœud seules sur poste-k3d ; Keycloak par l'opérateur officiel, mémoire mesurée avant ; exposition au poste contrôlée par les Services. DoD 3 lu littéralement : « entre espaces de noms » | superviseur, par défaut | 2026-12-12 | à relire par le PO |
 | Type parent | « Types au format `module.agrégat.Nom`, avec version du type et type parent » : chaque type déclare son parent | PO (synthèse) | 2026-12-12 | story 1.2 |
 
 ## Journal (chronologie courte)
@@ -239,6 +246,7 @@ kit-origine: —
 - 2026-12-12 — PO : A8 validé (familles étiquetées par zone), ADR-018 signé.
 - 2026-12-12 — Synthèse de la conversation du PO reçue (`docs/sources/2026-12-12-synthese-conversation.md`, avec la RFC de l'exosquelette) : elle tranche A10 et rend le type parent obligatoire (écart du contrat et de la story 1.2, transmis au noyau). Reste ouvert A9 (forme de la lecture du cockpit). Accès à la recherche web annoncé : il débloque T.3.
 - 2026-12-12 — PO : A9 tranché, cockpit par registre de faits en fichier ; proposition 3.2 mise à jour (le cockpit n'a plus ni jeton ni accès réseau à Kongruenz).
+- 2026-12-12 — Terrain (sous-agent) : 4.1 et 4.2 vertes sur `story/4-terrain` (97a960c, 9248950) ; k3d levé puis détruit, ~1,9 Go utilisés pendant le test ; 4.3 et 4.4 bloquées par A11 ; arrêts A-1 à A-7 consignés, retenus par défaut sauf A-5 (A11).
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
