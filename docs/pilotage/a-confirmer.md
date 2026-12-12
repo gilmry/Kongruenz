@@ -189,13 +189,6 @@ fédérations. Les points qui en dépendent restent marqués.
 
 - **confirmé** : 7 lignes (n° 5, 34, 41, 45, 51, 52, 59), sur trois sources (S1, S2, S5) ;
 - **toujours marqué** : 102 lignes, dont 12 « en partie » (n° 31, 44, 47, 48, 49, 58, 60, 64, 66, 74, 95, 98) ; S3 et S4
-
-## Décompte
-
-137 marquages, 134 lignes (une ligne couvre tous les marquages de sa ligne, la ligne 45 du PRD en porte deux ; n° 120 à 132 : noyau, épopée 1) :
-
-- **confirmé** : 7 lignes (n° 5, 34, 41, 45, 51, 52, 59), sur trois sources (S1, S2, S5) ;
-- **toujours marqué** : 102 lignes, dont 12 « en partie » (n° 31, 44, 47, 48, 49, 58, 60, 64, 66, 74, 95, 98) ; S3 et S4
   ne lèvent les restaurations qu'en partie, partout où elles sont citées ;
 - **tranché par le PO** : 8 lignes (n° 2, 3, 32, 33, 39, 73, 93, 99 : A6, A9, R1, ADR-018) ;
 - **règle** : 17 lignes.
