@@ -7,7 +7,7 @@ le même circuit : une demande, un consentement nommé, une exécution, et la ch
 
 | Ordre | Étape | Ouverte par | Contenu | Preuve attendue |
 |---|---|---|---|---|
-| 1 | Tranche, stories 4.5 à 4.7 et T.2 | en cours | OS dans la grappe, reconstruire et restaurer (DoD 7), journaux réels (DoD 8), « à confirmer » (DoD 9) | gates de la tranche, DoD 1 à 9 |
+| 1 | Tranche, stories 4.5 à 4.7 et T.2 | en cours | OS dans la grappe, reconstruire et restaurer (DoD 7), journaux réels (DoD 8), points marqués non vérifiés (DoD 9) | gates de la tranche, DoD 1 à 9 |
 | 2 | Sluis Lite, stories L.1 à L.5 | signature d'ADR-019 et de Sluis ADR-047 par le PO | types `deploiement.demande.*` et contrat ; domaine et cas d'usage ; adaptateur et règle V5 ; exécutant abonné (côté Sluis) ; bout en bout sur poste-k3d | une application déployée après un consentement nommé, chaîne vérifiée par rejeu |
 | 3 | M.2 · marche 2, k3d sur un VPS OVH (**répétition, données fictives**) | clôture de la story 4.6, décision du PO (2026-12-12) | même paquet hors du poste ; couche cluster par OpenTofu et Ansible ; reconstruction depuis Git et restauration | gates `rendu` et `terrain` sur le VPS ; DoD 3 rejoué ; restauration prouvée |
 | 4 | M.3 · marche 3, K3s natif, un nœud | premier revenu ou premiers comptes réels (RFC) | K3s à la version épinglée, plus sobre, visé pour la production ; clés de production (détenteurs : PO) | idem M.2, plus le premier déploiement protégé |
