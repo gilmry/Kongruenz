@@ -7,9 +7,10 @@
 
 use std::sync::Arc;
 
+use associe_application::lecture::SourceTrousseau;
 use associe_application::memoire::JournalAuditMemoire;
 use associe_application::{
-    Accuse, CommandeRecue, Emetteur, ErreurCommande, Politique, ServiceAssocie,
+    Accuse, CommandeRecue, Emetteur, ErreurCommande, Lecture, Politique, Projection, ServiceAssocie,
 };
 use chrono::{TimeZone, Utc};
 use kongruenz_contrat as contrat;
@@ -37,6 +38,10 @@ pub struct Banc {
     pub signataire: Arc<SignataireLocal>,
     pub service: ServiceAssocie,
     pub maintenant: OccurredAt,
+    /// La vue : abonnée aux faits par [`Banc::avec_vue`], absente sinon (FR-020 : couper la vue
+    /// ne change rien aux commandes).
+    pub projection: Arc<Projection>,
+    pub lecture: Lecture,
 }
 
 pub fn maintenant() -> OccurredAt {
@@ -56,13 +61,31 @@ impl Banc {
             Politique::default(),
         )
         .unwrap();
+        let source = signataire.clone();
+        let trousseau: SourceTrousseau = Arc::new(move || source.trousseau());
+        let projection = Arc::new(Projection::new(trousseau.clone()));
+        let lecture = Lecture::new(
+            journal.clone(),
+            projection.clone(),
+            trousseau,
+            Arc::new(FixedClock::new(maintenant())),
+        );
         Self {
             journal,
             habilitations,
             signataire,
             service,
             maintenant: maintenant(),
+            projection,
+            lecture,
         }
+    }
+
+    /// Un banc dont la vue est abonnée aux faits.
+    pub fn avec_vue() -> Self {
+        let mut b = Self::new();
+        b.service.abonner(b.projection.clone());
+        b
     }
 
     /// Un émetteur fictif n° `n`, dont l'habilitation (toutes portées, niveau 2) est déposée
@@ -206,4 +229,19 @@ pub fn flux_conflit(id: Uuid) -> StreamId {
 
 pub fn code(r: Result<Accuse, ErreurCommande>) -> Option<contrat::CodeRefus> {
     r.err().and_then(ErreurCommande::code)
+}
+
+/// Juge une page contre le schéma `PageFaits` du contrat (formats compris).
+pub fn valider_page(page: &Value) {
+    let racine = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../docs/contrat/schemas");
+    let schema: Value = serde_json::from_str(
+        &std::fs::read_to_string(format!("{racine}/PageFaits.1.json")).unwrap(),
+    )
+    .unwrap();
+    let v = jsonschema::options()
+        .should_validate_formats(true)
+        .build(&schema)
+        .unwrap();
+    let erreurs: Vec<String> = v.iter_errors(page).map(|e| e.to_string()).collect();
+    assert!(erreurs.is_empty(), "page hors schéma : {erreurs:?}");
 }

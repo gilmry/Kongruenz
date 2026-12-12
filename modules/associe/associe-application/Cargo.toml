@@ -22,6 +22,8 @@ uuid = { workspace = true }
 
 [dev-dependencies]
 chrono = { workspace = true }
+# Développement seulement (ADR-016, lot 3) : juger le registre de faits contre le schéma.
+jsonschema = { version = "0.65.0", default-features = false }
 kongruenz-memoire = { workspace = true }
 tokio = { workspace = true }
 

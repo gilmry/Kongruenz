@@ -124,3 +124,25 @@ sans dire quel code va avec quel statut. Il n'a pas non plus de code pour une pa
   contrat, donc un arbitrage.
 
 **Recommandation** : option 1 dans le code, puis l'option 2 à la prochaine révision du contrat.
+
+## B-7 — Lecture de la vue sans adaptateur HTTP (story 3.1) · hypothèses et reste à faire
+
+**Contexte.** La story 3.1 est faite au niveau des cas d'usage (`associe-application/src/lecture.rs`).
+La route HTTP attend la story 2.3 (B-1). Trois points de forme restent ouverts :
+
+- un flux sans entrée : chaîne vide et intacte (`entrees: 0`), ou bien `404 flux_inconnu` ? Le
+  contrat a un exemple `Verification/valide-vide.json` ;
+- `Verification.entrees` pour une chaîne rompue : le code y met le nombre d'entrées lues (A-5) ;
+- la portée exigée pour lire `/v1/faits` n'est fixée nulle part.
+
+- **Option 1** (faite pour les deux premiers points) : chaîne vide intacte, `entrees` = entrées
+  lues. À la story 2.3, `flux_inconnu` ne servira qu'à un `flux_type` ou un `flux_id` hors forme.
+  La route exigera un jeton valide, sans portée de lecture dédiée tant que le royaume n'en définit
+  pas.
+- **Option 2** : `404 flux_inconnu` pour un flux sans entrée, et une portée `associe.vue.lire`
+  `[hypothèse à valider]`.
+
+**Recommandation** : option 1. Les classes `@negative` « `POST` sur `/v1/faits` refusé » et la
+recherche des valeurs semées dans les réponses HTTP restent à prouver à la story 2.3. Jusque-là,
+`harness/registre-faits.sh` est prouvé contre un serveur d'essai qui sert une page produite par la
+vraie lecture de la vue.

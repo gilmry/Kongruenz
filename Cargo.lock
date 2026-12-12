@@ -53,6 +53,7 @@ dependencies = [
  "associe-domain",
  "async-trait",
  "chrono",
+ "jsonschema",
  "kongruenz-contrat",
  "kongruenz-kernel",
  "kongruenz-memoire",

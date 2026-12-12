@@ -283,3 +283,36 @@ fichier = "modules/associe/associe-application/src/service.rs"
 avant = "        T::ConflitSignaler => Some(T::ConflitSignale),\n"
 apres = "        T::ConflitSignaler => Some(T::ConflitEscaladeDecidee),\n"
 tests = ["associe-application::aucun_abonne_ne_produit_de_fait_adcon_a_partir_d_un_signal"]
+
+# Story 3.1 — projection et lecture (FR-020, FR-004) ; registre de faits du cockpit (A9).
+[[mutant]]
+id = "M-SEC-012-1"
+protege = "SEC-012"
+fichier = "modules/associe/associe-application/src/lecture.rs"
+avant = "            .map_err(|_| RefusProjection::Signature)?;\n"
+apres = "            .ok();\n"
+tests = ["associe-application::la_projection_refuse_un_fait_non_verifie"]
+
+[[mutant]]
+id = "M-FR-020-1"
+protege = "FR-020"
+fichier = "harness/registre-faits.sh"
+avant = "[ \"$statut\" = 200 ] || rouge \"statut $statut reçu, 200 attendu ; ancien registre gardé.\"\n"
+apres = "true || rouge \"statut $statut reçu, 200 attendu ; ancien registre gardé.\"\n"
+tests = ["associe-application::un_echec_laisse_l_ancien_registre_intact"]
+
+[[mutant]]
+id = "M-FR-020-2"
+protege = "FR-020"
+fichier = "harness/registre-faits.sh"
+avant = "      --output \"$tmp\" --write-out"
+apres = "      --output \"$dest/registre-faits.json\" --write-out"
+tests = ["associe-application::un_echec_laisse_l_ancien_registre_intact"]
+
+[[mutant]]
+id = "M-FR-020-3"
+protege = "FR-020"
+fichier = "harness/registre-faits.sh"
+avant = "python3 -I - \"$tmp\" <<'PY' || rouge"
+apres = "true <<'PY' || rouge"
+tests = ["associe-application::un_echec_laisse_l_ancien_registre_intact"]
