@@ -52,8 +52,8 @@ timeout 180 bash -c 'until kubectl -n kube-system get deploy coredns >/dev/null 
 kubectl -n kube-system rollout status deploy/coredns --timeout=180s >/dev/null || echec "coredns non prêt"
 kubectl version -o json | python3 -c 'import json,sys; print("  serveur", json.load(sys.stdin)["serverVersion"]["gitVersion"])'
 
-etape "espaces de noms des trois zones (poste-k3d × dev), sans politique"
-for z in 1 2 3; do kustomize build "$P/environnements/dev/poste-k3d/zone-$z"; echo "---"; done >"$T/plomberie.yaml"
+etape "espaces de noms de chaque zone (poste-k3d × dev), sans politique"
+for z in "$P"/environnements/dev/poste-k3d/zone-*; do kustomize build "$z"; echo "---"; done >"$T/plomberie.yaml"
 python3 "$S" espaces "$T/plomberie.yaml" | kubectl apply -f - >/dev/null || echec "espaces"
 
 etape "sondes serveurs ($SONDE_IMAGE)"
@@ -95,7 +95,7 @@ vu="$(kubectl -n "${ns_pod%% *}" logs "${ns_pod#* }" | grep -o '^\[[^]]*\]' | ta
 declare_cidr="$(python3 -c 'import yaml,sys; print(yaml.safe_load(open(sys.argv[1]))["origines"]["poste"]["cidr"])' "$FLUX")"
 echo "  adresse du poste vue par le pod : ${vu:-inconnue} ; déclarée : $declare_cidr" | tee "$R/adresse-poste.txt"
 
-etape "plomberie complète (poste-k3d × dev, zones 1 à 3)"
+etape "plomberie complète (poste-k3d × dev, toutes les zones)"
 kubectl apply -f "$T/plomberie.yaml" >/dev/null || echec "plomberie refusée"
 kubectl get networkpolicy -A --no-headers | wc -l | sed 's/^/  politiques appliquées : /'
 # Attente bornée : un flux non déclaré (premier couple de la matrice) doit cesser de passer.

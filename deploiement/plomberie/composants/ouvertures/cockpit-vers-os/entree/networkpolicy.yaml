@@ -3,7 +3,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: cockpit-vers-os-entree
-  namespace: z1-os
+  namespace: os
   annotations:
     kongruenz.coop/flux: cockpit-vers-os
     kongruenz.coop/matrice: cockpit → OS, HTTP 8080 GET /v1/faits, R1

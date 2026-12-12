@@ -6,7 +6,8 @@
 #   lint     un avertissement clippy semé → rouge, nommé « lint » ;
 #   plancher une licence refusée → rouge « deny » ; un secret semé → rouge « secrets » ;
 #   verify   un domaine qui dépend d'un crate non permis → rouge « V2 » ;
-#   rendu    l'OS associé en racine, un OS fautif corrigé, une ouverture élargie → rouge ;
+#   rendu    l'OS associé en racine, un OS fautif corrigé, une ouverture élargie, le socle pris
+#            par une plage → rouge ;
 #   verrou   un gate lourd attend qu'un autre rende le verrou commun, il ne joue pas en double.
 set -uo pipefail
 H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -169,6 +170,8 @@ rendu "OS fautif devenu conforme" "racine : accepté" \
   "sed -i 's/^  utilisateur: 0/  utilisateur: 10001/' deploiement/tests/os-fautifs/racine/values.yaml"
 rendu "ouverture élargie à tout port" "ouverture-differente" \
   "sed -i '/ports:/,\$d' deploiement/plomberie/composants/ouvertures/associe-vers-os/entree/networkpolicy.yaml"
+rendu "socle pris par une plage" "version-socle" \
+  "sed -i 's/^  version: 0.1.0$/  version: \">=0.1.0\"/' deploiement/applicatif/os-associe/Chart.yaml"
 
 # --- verrou commun : un second gate lourd attend ---
 ( flock -o "$KZ_VERROU" sleep 3 ) &

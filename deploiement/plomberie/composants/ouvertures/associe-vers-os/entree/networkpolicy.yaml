@@ -3,7 +3,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: associe-vers-os-entree
-  namespace: z1-os
+  namespace: os
   annotations:
     kongruenz.coop/flux: associe-vers-os
     kongruenz.coop/matrice: associé (poste) → OS, HTTP 8080, ADR-014

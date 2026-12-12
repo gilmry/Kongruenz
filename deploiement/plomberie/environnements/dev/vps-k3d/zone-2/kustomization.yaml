@@ -1,0 +1,8 @@
+# Instance vps-k3d × dev, zone 2 : n'ajoute aucune forme, seulement l'environnement (ADR-018).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../../../../substrats/vps-k3d/zone-2
+labels:
+- pairs:
+    kongruenz.coop/environnement: dev

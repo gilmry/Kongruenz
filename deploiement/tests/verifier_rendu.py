@@ -190,6 +190,11 @@ def normaliser(spec):
     return yaml.safe_dump(s, sort_keys=True)
 
 
+# Substrats où chaque zone a sa grappe (étapes 6 et 7 de la RFC) : un flux entre zones n'y est pas
+# une NetworkPolicy, il n'est pas rendu (arrêt A-3).
+SUBSTRATS_ECLATES = {"zones-eclatees", "federation"}
+
+
 def attendues(decl, substrat, zone):
     """Politiques d'ouverture attendues pour une zone d'une instance, recalculées depuis flux.yaml
     sans passer par le générateur. Renvoie ({(espace, nom): (id, spec)}, [flux non rendus])."""
@@ -207,7 +212,7 @@ def attendues(decl, substrat, zone):
             zs = esp[s["espace"]]["zone"]
             pair = {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": s["espace"]}},
                     "podSelector": {"matchLabels": s["etiquettes"]}}
-        if substrat == "federation" and zs is not None and zs != zv:
+        if substrat in SUBSTRATS_ECLATES and zs is not None and zs != zv:
             if zone in (zs, zv):
                 non_rendus.append(i)
             continue
@@ -244,7 +249,7 @@ def verifier_plomberie(docs, decl, substrat, zone):
     for e in espaces:
         ns = index.get(("Namespace", "", e))
         et = ((ns or {}).get("metadata") or {}).get("labels") or {}
-        if ns is None or str(et.get("kongruenz.coop/zone")) != str(zone) or et.get("pod-security.kubernetes.io/enforce") != "restricted":
+        if ns is None or et.get("kongruenz.coop/zone") != f"z{zone}" or et.get("pod-security.kubernetes.io/enforce") != "restricted":
             r("espace", f"Namespace/{e}", "espace absent, mal zoné ou sans Pod Security « restricted »")
         rpd = index.get(("NetworkPolicy", e, "refus-par-defaut"))
         if rpd is None or normaliser(rpd.get("spec")) != normaliser(REFUS_PAR_DEFAUT):
@@ -284,10 +289,38 @@ APPEL = re.compile(r'\{\{-?\s*include\s+"socle\.[a-z]+"\s+\.\s*-?\}\}')
 DEFINE_SOCLE = re.compile(r'define\s+"socle\.')
 
 
+VERSION_EXACTE = re.compile(r"^\d+\.\d+\.\d+$")
+
+
+def verifier_version_socle(chart):
+    """Un OS dépend d'une version PRÉCISE du socle, égale à celle du socle désigné : ni plage
+    (^, ~, >=, x, *, ||), ni version absente. Sinon une montée du socle changerait les garde-fous
+    sans que l'OS l'ait demandé."""
+    meta = chart / "Chart.yaml"
+    if not meta.is_file():
+        return []
+    deps = [x for x in (yaml.safe_load(meta.read_text(encoding="utf-8")) or {}).get("dependencies") or [] if x.get("name") == "socle"]
+    out = []
+    for dep in deps:
+        v = str(dep.get("version", "")).strip()
+        ref = f"{chart.name}/Chart.yaml"
+        if not VERSION_EXACTE.match(v):
+            out.append(("source:version-socle", ref, f"dépendance au socle sans version précise : « {v or 'absente'} »"))
+            continue
+        depot = str(dep.get("repository", ""))
+        if depot.startswith("file://"):
+            cible = (chart / depot[len("file://"):] / "Chart.yaml")
+            reelle = str((yaml.safe_load(cible.read_text(encoding="utf-8")) or {}).get("version", "")) if cible.is_file() else ""
+            if reelle != v:
+                out.append(("source:version-socle", ref, f"socle {v} demandé, {reelle or 'introuvable'} désigné"))
+    return out
+
+
 def verifier_source(charts):
     out = []
     for chart in charts:
         chart = Path(chart)
+        out.extend(verifier_version_socle(chart))
         tpl = chart / "templates"
         for f in sorted(tpl.rglob("*")) if tpl.is_dir() else []:
             if not f.is_file():
@@ -399,7 +432,7 @@ MUTATIONS_PLOMBERIE = [
     ("Pod Security relâché", {"espace"},
      lambda d: next(x for x in d if x["kind"] == "Namespace")["metadata"]["labels"].update({"pod-security.kubernetes.io/enforce": "privileged"})),
     ("charge glissée dans la plomberie", {"genre-non-permis"},
-     _ajouter({"apiVersion": "apps/v1", "kind": "Deployment", "metadata": {"name": "x", "namespace": "z1-os"}})),
+     _ajouter({"apiVersion": "apps/v1", "kind": "Deployment", "metadata": {"name": "x", "namespace": "os"}})),
 ]
 
 
@@ -451,7 +484,7 @@ def main(argv):
         decl = yaml.safe_load(open(opts["flux"], encoding="utf-8"))
         resultats, non_rendus = verifier_plomberie(charger(pos[0]), decl, opts["substrat"], int(opts["zone"]))
         for n in non_rendus:
-            print(f"NON RENDU {n} : flux entre zones sur la fédération (arrêt A-3)")
+            print(f"NON RENDU {n} : flux entre zones sur grappes éclatées (arrêt A-3)")
     elif mode == "source":
         resultats = verifier_source(pos)
     elif mode == "autotest":

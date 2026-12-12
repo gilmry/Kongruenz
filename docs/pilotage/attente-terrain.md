@@ -12,11 +12,11 @@ Le travail qui n'en dépend pas a continué.
   partagé avec les SaaS » ; ADR-041 § 6 veut, pour le Keycloak des SaaS, une base dédiée « dans son
   propre espace de noms ».
 - **Ce qui est rendu (provisoire).** Un pod `keycloak-pg` (`cnpg.io/cluster: keycloak-pg`) dans
-  `z2-confiance`, et le flux `keycloak-vers-postgresql` interne à cet espace
+  `confiance`, et le flux `keycloak-vers-postgresql` interne à cet espace
   (`deploiement/plomberie/flux.yaml`).
-- **Option 1.** Base propre au Keycloak de plateforme dans `z2-confiance`, distincte de `os-pg`
+- **Option 1.** Base propre au Keycloak de plateforme dans `confiance`, distincte de `os-pg`
   (zone 1). Suit ADR-043 § 5.4 ; une base CNPG de plus à loger dans les 7 Go en 4.3.
-- **Option 2.** Un seul cluster CNPG en `z1-donnees`, deux bases. Moins de mémoire, mais un flux de
+- **Option 2.** Un seul cluster CNPG en `donnees`, deux bases. Moins de mémoire, mais un flux de
   zone 2 vers zone 1 et une base partagée entre zones, ce qu'ADR-043 § 5.4 écarte.
 - **Recommandation.** Option 1, tracée par un amendement du § 8 (le flux nomme sa base).
 
@@ -33,16 +33,17 @@ Le travail qui n'en dépend pas a continué.
   et n'ouvrir, côté zones, que l'entrée depuis eux. Plus simple, moins prouvé.
 - **Recommandation.** Option 1 : une ouverture qui n'est pas dans la matrice n'existe pas.
 
-## A-3 — Fédération : flux entre zones non rendus
+## A-3 — Zones éclatées et fédération : flux entre zones non rendus
 
-- **Contexte.** Sur `federation`, chaque zone est une grappe ; un `namespaceSelector` ne voit pas
+- **Contexte.** Sur `zones-eclatees` (étape 6 de la RFC) et `federation` (étape 7), chaque zone est
+  une grappe ; un `namespaceSelector` ne voit pas
   l'autre grappe. ADR-018 § 0 et Sluis ADR-043 § 5.2 annoncent des points d'entrée WireGuard.
 - **Ce qui est rendu.** Les flux internes à une zone et ceux du poste ; les trois flux entre zones
   (`os-vers-keycloak`, `os-vers-openbao`, `keycloak-vers-os`) sont signalés « NON RENDU » par le gate
   `rendu`, qui reste vert sur ce point.
 - **Option 1.** Ouvrir par `ipBlock` vers l'adresse du point d'entrée WireGuard de l'autre zone,
   déclarée dans `flux.yaml` par substrat. Suppose une brique (WireGuard) hors tranche.
-- **Option 2.** Garder la fédération hors tranche (ADR-018 § 6 : rendue, non prouvée) et laisser
+- **Option 2.** Garder zones éclatées et fédération hors tranche (ADR-018 § 6 : rendue, non prouvée) et laisser
   ces flux non rendus jusqu'à l'épopée qui l'outille.
 - **Recommandation.** Option 2 pour la tranche ; option 1 tracée dans un ADR à l'éclatement.
 
@@ -99,6 +100,14 @@ Le travail qui n'en dépend pas a continué.
   (ingress, répartiteur) des autres substrats doit être jugée là où elle est, pas par `ipBlock`.
 
 ## Écarts relevés, sans décision demandée
+
+- **Familles en espaces de noms (A8, validé par le PO le 2026-12-12).** `os`, `donnees`,
+  `applicatifs` (zone 1) et `confiance` (zone 2), étiquetés `kongruenz.coop/zone: z1|z2`. La zone 3
+  n'a pas d'espace de noms : le bucket Garage des preuves la représente (story 4.4). Les dossiers
+  `zone-N` restent l'unité des Kustomizations Flux. Six substrats, alignés sur les sept étapes de la
+  RFC : `poste-k3d`, `vps-k3d`, `vps-k3s`, `grappe-k3s`, `zones-eclatees`, `federation` ; seule
+  l'instance `poste-k3d × dev` est levée. L'historique n'est pas réécrit : les stories 4.1 et 4.2
+  commitées avant portent l'ancien découpage par zone, corrigé par le commit suivant.
 
 - **Délai d'inscription d'un pod neuf** `[à confirmer]`. Un flux déclaré a été refusé une fois à
   1 s du départ de la sonde (os-pg → garage) ; un passage sans délai et deux avec 15 s d'attente

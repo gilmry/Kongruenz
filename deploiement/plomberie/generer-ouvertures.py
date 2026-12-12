@@ -38,12 +38,12 @@ for f in flux:
                        "ingress": [{"from": [src_rule], "ports": ports}]}}
     w(f"{P}/composants/ouvertures/{i}/entree/networkpolicy.yaml", ENT + dump(entree)); w(f"{P}/composants/ouvertures/{i}/entree/kustomization.yaml", KZ)
     cote[zdst].append(f"../ouvertures/{i}/entree")
-    if zsrc in (None, zdst):  # flux interne à la zone (ou venu du poste) : rendable en fédération
+    if zsrc in (None, zdst):  # flux interne à la zone (ou venu du poste) : rendable sur grappes éclatées
         intra[zdst].append(f"../ouvertures/{i}/entree")
         if zsrc is not None: intra[zdst].append(f"../ouvertures/{i}/sortie")
 for z in zones:
     for nom, lst, quoi in ((f"ouvertures-zone-{z}", cote[z], "grappe partagée : chaque flux touchant la zone, des deux côtés"),
-                           (f"ouvertures-intra-zone-{z}", intra[z], "fédération : seuls les flux internes à la zone et ceux du poste ; les flux entre zones ne sont pas rendus (arrêt A-3)")):
+                           (f"ouvertures-intra-zone-{z}", intra[z], "zones éclatées et fédération : seuls les flux internes à la zone et ceux du poste ; les flux entre zones ne sont pas rendus (arrêt A-3)")):
         w(f"{P}/composants/{nom}/kustomization.yaml",
           f"# Ouvertures de la zone {z}, {quoi}.\napiVersion: kustomize.config.k8s.io/v1alpha1\nkind: Component\n" +
           (dump({"resources": sorted(lst)}) if lst else "resources: []\n"))

@@ -5,22 +5,26 @@
 #     et ce qui doit échouer.
 # Une ouverture qui n'est pas ici n'existe pas ; une ligne ici sans politique rendue est rouge.
 #
-# Zones de Sluis (ADR-014 et ADR-043 de Sluis, ADR-018 § 0) : un espace de noms par future zone.
+# Un espace de noms par famille (lettre de mission, phase D), chacun étiqueté de sa zone de Sluis
+# (`kongruenz.coop/zone: z1|z2|z3`, ADR-014 et ADR-043 de Sluis) : la zone reste l'unité
+# d'éclatement future (étape 6 de la RFC) et l'unité des Kustomizations Flux (plomberie/**/zone-N).
+# La zone 3, hors ligne, n'a pas d'espace de noms : la tranche la représente par le bucket Garage
+# des preuves, en ajout seul (ADR-018 § 0, story 4.4).
 espaces:
-  z1-os:        { zone: 1, role: "l'OS associé" }
-  z1-donnees:   { zone: 1, role: "base CNPG de l'OS, stockage Garage" }
-  z2-confiance: { zone: 2, role: "OpenBao, Keycloak de plateforme et sa base" }
-  z3-archive:   { zone: 3, role: "archive en ajout seul ; vide dans la tranche (bucket Garage distinct, [à confirmer])" }
+  os:          { zone: 1, role: "l'OS associé" }
+  donnees:     { zone: 1, role: "base CNPG de l'OS, stockage Garage" }
+  applicatifs: { zone: 1, role: "applicatifs des associés ; vide dans la tranche" }
+  confiance:   { zone: 2, role: "OpenBao, Keycloak de plateforme et sa base" }
 
 # Les pods sont désignés par leurs étiquettes. Celles des briques tierces sont [à confirmer] à
 # l'installation (stories 4.3 et 4.4) : le test 4.1 les porte sur des sondes, pas sur les briques.
 pods:
-  os:          { espace: z1-os,        etiquettes: { app.kubernetes.io/name: os-associe } }
-  os-pg:       { espace: z1-donnees,   etiquettes: { cnpg.io/cluster: os-pg } }
-  garage:      { espace: z1-donnees,   etiquettes: { app.kubernetes.io/name: garage } }
-  openbao:     { espace: z2-confiance, etiquettes: { app.kubernetes.io/name: openbao } }
-  keycloak:    { espace: z2-confiance, etiquettes: { app.kubernetes.io/name: keycloak } }
-  keycloak-pg: { espace: z2-confiance, etiquettes: { cnpg.io/cluster: keycloak-pg } }
+  os:          { espace: os,        etiquettes: { app.kubernetes.io/name: os-associe } }
+  os-pg:       { espace: donnees,   etiquettes: { cnpg.io/cluster: os-pg } }
+  garage:      { espace: donnees,   etiquettes: { app.kubernetes.io/name: garage } }
+  openbao:     { espace: confiance, etiquettes: { app.kubernetes.io/name: openbao } }
+  keycloak:    { espace: confiance, etiquettes: { app.kubernetes.io/name: keycloak } }
+  keycloak-pg: { espace: confiance, etiquettes: { cnpg.io/cluster: keycloak-pg } }
 
 # Origine hors grappe : le poste de l'associé (port local k3d). Le bloc d'adresses est celui que
 # voit le pod, constaté sur le substrat (story 4.1) ; il n'est jamais 0.0.0.0/0.

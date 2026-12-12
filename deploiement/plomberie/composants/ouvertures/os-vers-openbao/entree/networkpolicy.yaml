@@ -3,7 +3,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: os-vers-openbao-entree
-  namespace: z2-confiance
+  namespace: confiance
   annotations:
     kongruenz.coop/flux: os-vers-openbao
     kongruenz.coop/matrice: OS → OpenBao, HTTP 8200, ADR-011
@@ -17,7 +17,7 @@ spec:
   - from:
     - namespaceSelector:
         matchLabels:
-          kubernetes.io/metadata.name: z1-os
+          kubernetes.io/metadata.name: os
       podSelector:
         matchLabels:
           app.kubernetes.io/name: os-associe

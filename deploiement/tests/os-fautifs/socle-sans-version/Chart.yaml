@@ -1,0 +1,9 @@
+apiVersion: v2
+name: os-socle-sans-version
+description: >-
+  OS fautif : dépend du socle sans version. Seule faute du chart.
+type: application
+version: 0.1.0
+dependencies:
+- name: socle
+  repository: file://../../../applicatif/socle

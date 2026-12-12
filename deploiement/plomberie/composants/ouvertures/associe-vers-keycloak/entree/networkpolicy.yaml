@@ -3,7 +3,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: associe-vers-keycloak-entree
-  namespace: z2-confiance
+  namespace: confiance
   annotations:
     kongruenz.coop/flux: associe-vers-keycloak
     kongruenz.coop/matrice: associé (poste) → Keycloak, HTTP via port local, ADR-012
