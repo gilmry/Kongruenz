@@ -150,6 +150,20 @@ fédérations. Les points qui en dépendent restent marqués.
 | 100 | `docs/sources/2026-12-12-synthese-conversation.md` | `procédure exacte **[à confirmer]**` | restauration d'OpenBao | toujours marqué | S3 en partie | terrain, story 4.6 |
 | 101 | `docs/sources/2026-12-12-synthese-conversation.md` | `Greffon YubiKey pour age` | greffon YubiKey pour age, YubiKey sous WSL | toujours marqué | — | PO (clés, hors tranche) |
 | 102 | `docs/sources/2026-12-12-synthese-conversation.md` | `OpenTelemetry **[à confirmer]**` | OpenTelemetry en flux séparé | toujours marqué | — | PO |
+| 103 | `apps/kongruenz-monolith/src/main.rs` | `(défaut` | adresse d'écoute par défaut du binaire | toujours marqué | associe B-9 | terrain, story 4.5 |
+| 104 | `docs/pilotage/attente-associe.md` | `à confirmer]` | options par défaut de l'associé (arrêts B-3 à B-5) | toujours marqué | attente-associe | PO |
+| 105 | `docs/pilotage/attente-associe.md` | `options par défaut)` | correspondance codes de refus et statuts HTTP appliquée à la 2.3 (B-6) | toujours marqué | attente-associe B-6 | PO |
+| 106 | `docs/pilotage/attente-associe.md` | `sans portée` | la lecture n'exige qu'un jeton vérifié, sans portée (B-7) | toujours marqué | attente-associe B-7 | PO |
+| 107 | `docs/pilotage/attente-associe.md` | `cas n'est pas prouvé.` | publication hors d'ordre sous plusieurs ouvriers (B-8) | toujours marqué | attente-associe B-8 | noyau, story 1.5 |
+| 108 | `modules/associe/associe-application/src/commande.rs` | `à confirmer, attente-associe B-5` | version d'un objet fixée par le fait qui en résulte | toujours marqué | attente-associe B-5 | PO |
+| 109 | `modules/associe/associe-application/src/lecture.rs` | `à confirmer, A-5` | `entrees` d'une chaîne rompue compte les entrées lues | toujours marqué | attente-associe A-5 | PO |
+| 110 | `modules/associe/associe-application/src/lecture.rs` | `l'est` | page de faits rompue dès qu'un flux l'est | toujours marqué | attente-associe B-6 | PO |
+| 111 | `modules/associe/associe-application/src/lecture.rs` | `à confirmer, attente-associe B-7` | flux sans entrée = chaîne vide intacte | toujours marqué | attente-associe B-7 | PO |
+| 112 | `modules/associe/associe-application/src/repli.rs` | `à confirmer, attente-noyau A-2` | la charge d'un fait est celle de sa commande | toujours marqué | attente-noyau A-2 | PO |
+| 113 | `modules/associe/associe-application/src/service.rs` | `à confirmer, attente-associe B-6]` | règle de refus du service (B-6) | toujours marqué | attente-associe B-6 | PO |
+| 114 | `modules/associe/associe-http/src/lib.rs` | `16 Kio` | borne du corps d'une commande à 16 Kio | toujours marqué | attente-associe B-6 | PO |
+| 115 | `modules/associe/associe-http/src/lib.rs` | `Le statut HTTP d'un code de refus` | statut HTTP d'un code de refus | toujours marqué | attente-associe B-6 | PO |
+| 116 | `modules/associe/associe-http/tests/http.rs` | `B-6,` | statuts attendus par les tests HTTP (B-6) | toujours marqué | attente-associe B-6 | PO |
 
 ## Décompte
 
