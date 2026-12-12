@@ -2,8 +2,11 @@
 
 ## Statut
 
-**Proposé** le 2026-12-12 par l'agent superviseur de la tranche. À signer par le PO. Les agents
-proposent les ADR, ils ne les adoptent pas.
+**Accepté** par le PO (Gilles) le 2026-12-12 : « Signe les 2 ADR, vas-y, tu peux y aller ». La
+signature est celle du PO, consignée par l'agent. Version acceptée : avec la précision du PO (trois
+rôles, substrat en paramètre) et le passage en ADM.
+
+**Proposé** le 2026-12-12 par l'agent superviseur de la tranche.
 
 > Demande du PO, 2026-12-12 : « tu crées dans le dépôt Kongruenz un ADR et dans le dépôt Sluis un ADR
 > pour Sluis Lite et on fait converger les deux projets ».
