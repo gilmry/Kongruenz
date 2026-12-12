@@ -103,3 +103,8 @@ clés de Keycloak.
 requêtes chacune) : `GET /sante` médiane 1,2 ms, p95 1,8 ms ; `POST /v1/commandes` sans jeton (401)
 médiane 1,1 ms, p95 1,4 ms ; avec un jeton d'agent de Keycloak (refusé) médiane 1,1 ms, p95 1,4 ms.
 Aucune de ces requêtes ne touche la base ni OpenBao : ce n'est pas la latence d'une commande acceptée.
+
+Second passage le même jour, gate `terrain` **à côté de la livraison** `kongruenz-livre` levée
+(sous-réseau 172.16, E-3) : vert ; conteneurs 1 465 Mio, OS 1 Mio ; poste descendu vers 2,2 Go
+disponibles au pic (Keycloak). Latence plus dispersée sous cette charge : `GET /sante` p95 3,9 ms,
+commandes refusées p95 2,3 ms (médianes 1,4 ms).

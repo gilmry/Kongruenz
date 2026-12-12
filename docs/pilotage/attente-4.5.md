@@ -75,16 +75,31 @@ levée »), sans trancher à la place du PO.
 
 ## E-5 — Mise à jour progressive d'un OS jamais prêt : l'ancien pod n'est jamais retiré
 
-Constaté au rejeu de la livraison (2026-12-12) : l'image reconstruite a une autre empreinte (la
-construction n'est pas reproductible au bit près), Flux pose le nouveau ReplicaSet, mais aucun pod
-de l'OS n'est jamais prêt (E-1). Avec une réplique, `maxUnavailable` arrondi à 0 : le Deployment
+Constaté au rejeu de la livraison (2026-12-12) : le contenu de l'image ne change pas (une seule
+image sur le nœud, `8eaeaaf5…`), mais chaque construction et poussée produit une autre empreinte de
+**manifeste** ; Flux pose donc un nouveau ReplicaSet, et aucun pod de l'OS n'est jamais prêt (E-1). Avec une réplique, `maxUnavailable` arrondi à 0 : le Deployment
 garde l'ancien pod, et le Service (`publishNotReadyAddresses`, E-2) sert les deux versions.
 
 - **Option 1 (appliquée).** Le harnais attend un pod démarré à l'empreinte poussée, puis retire les
   ReplicaSets d'une autre empreinte (`os_attendre`, `harness/terrain-lever.sh`) ; le chart ne change
-  pas, la règle disparaît d'elle-même quand l'OS sera prêt.
+  pas, la règle disparaît d'elle-même quand l'OS sera prêt. Conséquence : chaque rejeu de
+  `livrer-local.sh` fait rouler le pod de l'OS et vide son journal d'audit en mémoire ; le résultat
+  converge, mais le rejeu n'est pas neutre. Une empreinte stable (construction reproductible, ou
+  réutilisation de l'empreinte déjà poussée quand le contenu est le même) l'éviterait.
 - **Option 2.** Stratégie `Recreate` dans le chart `pile-tranche` (une réplique, un journal d'audit à
   écrivain unique) : changement du chart et de son contrat, à décider par le PO.
+
+## E-6 — Gitleaks ne lit plus l'état local du terrain et de la livraison
+
+Le gate `plancher` (Gitleaks sur l'arbre de travail) a relevé la clé age de TEST de
+`deploiement/poste-k3d/local/` ; ce dossier est ignoré par git (`git check-ignore -v` : règle
+`.gitignore:46`), jamais versionné, et tient les clés de test et les parts chiffrées d'OpenBao.
+
+- **Option 1 (appliquée).** Chemin ajouté à l'allowlist de `harness/gitleaks.toml`, comme `target/`
+  et les rapports ; le passage sur l'historique git le garde. Restriction d'un gate de sécurité :
+  à relire par le PO.
+- **Option 2.** L'état local quitte l'arbre du dépôt (par exemple `~/.local/state/kongruenz/`) ;
+  Gitleaks reste entier, au prix d'un chemin hors dépôt dans le harnais.
 
 ## Non prouvé, dit tel quel
 
@@ -93,3 +108,9 @@ garde l'ancien pod, et le Service (`publishNotReadyAddresses`, E-2) sert les deu
 - `musl-dev` et `gcc` de l'étape de construction sont épinglés par version du dépôt d'Alpine 3.25 :
   le dépôt ne garde que la dernière révision ; à sa prochaine mise à jour, la construction échouera
   jusqu'à ce que la version soit relevée (échec visible, jamais un paquet non choisi).
+- Aucun mutant déclaré ne couvre la logique ajoutée à `os_attendre` (comparaison d'image sur le
+  nœud, retrait des anciens ReplicaSets, E-5) ni la garde mémoire de `livrer-local.sh` ; elles ne
+  sont prouvées que par leurs passages verts (gate `terrain`, deux livraisons).
+- Le contrôle d'image compare l'empreinte posée par Flux à l'empreinte poussée, puis l'identité de
+  l'image sur le nœud ; il ne compare plus `imageID` directement (une image poussée deux fois a
+  deux empreintes de manifeste, E-5).
