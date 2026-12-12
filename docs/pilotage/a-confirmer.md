@@ -166,15 +166,22 @@ fédérations. Les points qui en dépendent restent marqués.
 | 116 | `modules/associe/associe-http/tests/http.rs` | `B-6,` | statuts attendus par les tests HTTP (B-6) | toujours marqué | attente-associe B-6 | PO |
 | 117 | `docs/propositions/sluis-depuis-terrain.md` | `Point à confirmer pour Garage v2.6.0` | verrouillage d'objets absent de Garage v2.6.0 | toujours marqué | S1 en partie (page sans version) | terrain, story 4.6 |
 | 118 | `docs/adr/ADR-019-sluis-lite-deploiement-consenti.md` | `au premier déploiement consenti,` | le passage en ADM raccourcit le délai de livraison | toujours marqué | — | PO, à la première livraison mesurée |
+| 119 | `docs/pilotage/attente-l1.md` | `## L1-1 — Liste fermée des applications` | applications déployables : `kongruenz-tranche`, `taginy`, `carnet` (contrat v0.3.0) | tranché par le PO | décision du PO du 2026-12-12 : « on va tester 2 déploiements, un pour Taginy et un pour Carnet » | — |
+| 120 | `docs/pilotage/attente-l1.md` | `## L1-2 — Noms des commandes de compte rendu` | `ConstaterApplication` et `ConstaterEchec` pour rendre `Appliquee` et `Echouee` | toujours marqué | attente-l1 L1-2 | PO |
+| 121 | `docs/pilotage/attente-l1.md` | `## L1-3 — Le consentement répète la cible` | `Autoriser` porte la cible et `autorisation: autoriser` | toujours marqué | attente-l1 L1-3 ; ADR-019, précision 2 | PO |
+| 122 | `docs/pilotage/attente-l1.md` | `## L1-4 — Motifs d'échec` | six motifs d'échec fermés, dont `chaine_rompue` et `depot_non_conforme` | toujours marqué | attente-l1 L1-4 | PO |
+| 123 | `docs/pilotage/attente-l1.md` | `## L1-5 — Portées du registre d'habilitations` | noms et exigences des portées du déploiement, posés en L.2 | toujours marqué | attente-l1 L1-5 | PO, story L.2 |
 
 ## Décompte
 
-103 marquages, 102 lignes (la ligne 45 du PRD en porte deux) :
+124 marquages, 123 lignes (la ligne 45 du PRD en porte deux), recomptés le 2026-12-12 à la story L.1
+(n° 119 à 123) :
 
 - **confirmé** : 7 lignes (n° 5, 34, 41, 45, 51, 52, 59), sur trois sources (S1, S2, S5) ;
-- **toujours marqué** : 70 lignes, dont 6 « en partie » (n° 47, 48, 60, 74, 95, 98) ; S3 et S4
+- **toujours marqué** : 90 lignes, dont 6 « en partie » (n° 47, 48, 60, 74, 95, 98) ; S3 et S4
   ne lèvent les restaurations qu'en partie, partout où elles sont citées ;
-- **tranché par le PO** : 8 lignes (n° 2, 3, 32, 33, 39, 73, 93, 99 : A6, A9, R1, ADR-018) ;
+- **tranché par le PO** : 9 lignes (n° 2, 3, 32, 33, 39, 73, 93, 99, 119 : A6, A9, R1, ADR-018,
+  décision du 2026-12-12 sur les applications déployables) ;
 - **règle** : 17 lignes.
 
 Les propositions qui en découlent (registre, PRD, ADR-018, `SECURITY.md`) sont dans

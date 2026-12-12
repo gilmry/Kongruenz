@@ -120,6 +120,9 @@ impl Default for Politique {
 
 /// La portée qu'exige un type de commande `[hypothèse à valider : noms des portées du royaume,
 /// attente-associe B-5]`.
+///
+/// Le déploiement (ADR-019) n'est pas un acte de l'associé : aucune portée
+/// ici ; ses portées viennent avec son cas d'usage (story L.2, attente-l1 L1-5).
 #[must_use]
 pub const fn portee_exigee(t: contrat::TypeMessage) -> Option<&'static str> {
     use contrat::TypeMessage as T;
@@ -133,7 +136,15 @@ pub const fn portee_exigee(t: contrat::TypeMessage) -> Option<&'static str> {
         | T::RfcConsentementDonne
         | T::RfcObjectionLevee
         | T::ConflitSignale
-        | T::ConflitEscaladeDecidee => None,
+        | T::ConflitEscaladeDecidee
+        | T::DeploiementDemander
+        | T::DeploiementAutoriser
+        | T::DeploiementConstaterApplication
+        | T::DeploiementConstaterEchec
+        | T::DeploiementDemandee
+        | T::DeploiementAutorisee
+        | T::DeploiementAppliquee
+        | T::DeploiementEchouee => None,
     }
 }
 
@@ -151,7 +162,15 @@ pub const fn fait_de(t: contrat::TypeMessage) -> Option<contrat::TypeMessage> {
         | T::RfcConsentementDonne
         | T::RfcObjectionLevee
         | T::ConflitSignale
-        | T::ConflitEscaladeDecidee => None,
+        | T::ConflitEscaladeDecidee
+        | T::DeploiementDemander
+        | T::DeploiementAutoriser
+        | T::DeploiementConstaterApplication
+        | T::DeploiementConstaterEchec
+        | T::DeploiementDemandee
+        | T::DeploiementAutorisee
+        | T::DeploiementAppliquee
+        | T::DeploiementEchouee => None,
     }
 }
 
@@ -303,6 +322,14 @@ impl ServiceAssocie {
                 let c = repli::conflit(&entrees)?;
                 Conflit::decider_escalade(c.as_ref(), nature)?;
                 Ok((entrees, Decision::Fait(())))
+            }
+            // Le déploiement n'est pas un acte de l'associé : sa table le refuse avant d'arriver
+            // ici ; refus typé si elle venait à l'accepter (story L.2).
+            contrat::Charge::Demander(_)
+            | contrat::Charge::Autoriser(_)
+            | contrat::Charge::ConstaterApplication(_)
+            | contrat::Charge::ConstaterEchec(_) => {
+                Err(ErreurCommande::Vocabulaire(ErreurVocabulaire::TypeInconnu))
             }
         }
     }

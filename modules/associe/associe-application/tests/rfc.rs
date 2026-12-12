@@ -259,3 +259,55 @@ async fn hors_portee_et_jeton_absent() {
     );
     assert!(b.journal.is_empty());
 }
+
+// @security — ADR-019, story L.1 : les actes du déploiement sont au contrat, mais ce ne sont pas
+// des actes de l'associé. Soumis à l'OS d'associé, même par une personne qui porterait toutes les
+// portées, chacun est refusé `type_inconnu` et rien n'est écrit (aucun cas d'usage avant L.2).
+#[tokio::test]
+async fn deploiement_refuse_par_l_associe_sans_ecrire() {
+    let b = Banc::new();
+    let mut portees = PORTEES.to_vec();
+    portees.extend([
+        "deploiement:demander",
+        "deploiement:autoriser:production",
+        "deploiement:rendre-compte",
+    ]);
+    let associe = b.emetteur_avec(1, NatureActeur::Personne, &portees).await;
+    let d = id().to_string();
+    let revision = "3f2a9c1e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39";
+    let cible = serde_json::json!({
+        "demande_id": d,
+        "application": "kongruenz-tranche",
+        "revision": revision,
+        "environnement": "production",
+        "substrat": "poste-k3d"
+    });
+    let mut autoriser = cible.clone();
+    autoriser["autorisation"] = "autoriser".into();
+    let actes = [
+        ("deploiement.demande.Demander", cible),
+        ("deploiement.demande.Autoriser", autoriser),
+        (
+            "deploiement.demande.ConstaterApplication",
+            serde_json::json!({ "demande_id": d, "revision": revision, "substrat": "poste-k3d" }),
+        ),
+        (
+            "deploiement.demande.ConstaterEchec",
+            serde_json::json!({ "demande_id": d, "substrat": "poste-k3d", "motif": "point_irreversible" }),
+        ),
+    ];
+    for (t, charge) in actes {
+        let c = serde_json::json!({
+            "message_id": id().to_string(),
+            "type": t,
+            "version": 1,
+            "charge": charge
+        });
+        assert_eq!(
+            code(b.executer(c, &associe).await),
+            Some(CodeRefus::TypeInconnu),
+            "{t}"
+        );
+    }
+    assert!(b.journal.is_empty());
+}

@@ -401,3 +401,53 @@ fichier = "modules/associe/associe-http/src/lib.rs"
 avant = "        C::ConflitDeVersion => StatusCode::CONFLICT,\n"
 apres = "        C::ConflitDeVersion => StatusCode::BAD_REQUEST,\n"
 tests = ["associe-http::chaque_code_de_refus_atteint_sans_echo"]
+
+# Story L.1 — types et contrat du déploiement consenti (ADR-019). Chaque mutant affaiblit le schéma
+# ou le type Rust sur un seul point ; un contre-exemple de docs/contrat/exemples/Commande le tue.
+[[mutant]]
+id = "M-ADR-019-1"
+protege = "ADR-019"
+fichier = "docs/contrat/schemas/Commande.1.json"
+avant = "      \"pattern\": \"^[0-9a-f]{40}$\"\n"
+apres = "      \"pattern\": \"^[0-9a-f]{7,40}$\"\n"
+tests = ["kongruenz-contrat::exemples_et_contre_exemples"]
+
+[[mutant]]
+id = "M-ADR-019-2"
+protege = "ADR-019"
+fichier = "docs/contrat/schemas/Commande.1.json"
+avant = "        \"zones-eclatees\",\n        \"federation\"\n      ]\n"
+apres = "        \"zones-eclatees\",\n        \"federation\",\n        \"ovh-public-cloud\",\n        \"kind\"\n      ]\n"
+tests = ["kongruenz-contrat::exemples_et_contre_exemples"]
+
+[[mutant]]
+id = "M-ADR-019-3"
+protege = "ADR-019"
+fichier = "docs/contrat/schemas/Commande.1.json"
+avant = "(ADR-019 § 2).\\n\",\n      \"type\": \"object\",\n      \"additionalProperties\": false,\n"
+apres = "(ADR-019 § 2).\\n\",\n      \"type\": \"object\",\n      \"additionalProperties\": true,\n"
+tests = ["kongruenz-contrat::exemples_et_contre_exemples"]
+
+[[mutant]]
+id = "M-ADR-019-4"
+protege = "ADR-019"
+fichier = "crates/kongruenz-contrat/src/lib.rs"
+avant = "    |s| hexa_minuscule(s, 40),\n"
+apres = "    |s| !s.is_empty() && s.len() <= 40,\n"
+tests = ["kongruenz-contrat::exemples_et_contre_exemples"]
+
+[[mutant]]
+id = "M-ADR-019-5"
+protege = "ADR-019"
+fichier = "crates/kongruenz-contrat/src/vocabulaires.rs"
+avant = "            | Self::DeploiementEchouee => Vocabulaire::OpconEvenement,\n"
+apres = "            | Self::DeploiementEchouee => Vocabulaire::AdconEvenement,\n"
+tests = ["kongruenz-contrat::vocabulaires"]
+
+[[mutant]]
+id = "M-ADR-013-4"
+protege = "ADR-013"
+fichier = "crates/kongruenz-contrat/src/lib.rs"
+avant = "#[serde(deny_unknown_fields)]\npub struct ChargeConstaterEchec {\n"
+apres = "pub struct ChargeConstaterEchec {\n"
+tests = ["kongruenz-contrat"]

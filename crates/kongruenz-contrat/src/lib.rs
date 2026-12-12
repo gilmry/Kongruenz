@@ -1,4 +1,5 @@
-//! Types de transport du contrat de l'OS associé (ADR-013).
+//! Types de transport du contrat de l'OS associé (ADR-013), et du déploiement consenti
+//! (ADR-019, contrat v0.3.0).
 //!
 //! Source : `docs/contrat/openapi.yaml`, d'où sont tirés les schémas
 //! `docs/contrat/schemas/<Type>.1.json`. Ici, le contrat est tenu **par la
@@ -101,13 +102,21 @@ texte_contraint!(
 );
 
 texte_contraint!(
+    /// Révision Git : un commit complet, 40 hexadécimaux minuscules ; jamais une branche ni un
+    /// préfixe (ADR-019).
+    Revision,
+    |s| hexa_minuscule(s, 40),
+    "révision hors forme"
+);
+
+texte_contraint!(
     /// Date RFC 3339 avec `T` (format `date-time` du schéma).
     Horodatage,
     |s| s.as_bytes().get(10) == Some(&b'T') && chrono::DateTime::parse_from_rfc3339(s).is_ok(),
     "date hors forme"
 );
 
-/// Les dix types de message de la tranche.
+/// Les types de message du contrat : dix de l'associé, huit du déploiement (ADR-019).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TypeMessage {
     #[serde(rename = "associe.rfc.Proposer")]
@@ -130,6 +139,22 @@ pub enum TypeMessage {
     ConflitSignale,
     #[serde(rename = "associe.conflit.EscaladeDecidee")]
     ConflitEscaladeDecidee,
+    #[serde(rename = "deploiement.demande.Demander")]
+    DeploiementDemander,
+    #[serde(rename = "deploiement.demande.Autoriser")]
+    DeploiementAutoriser,
+    #[serde(rename = "deploiement.demande.ConstaterApplication")]
+    DeploiementConstaterApplication,
+    #[serde(rename = "deploiement.demande.ConstaterEchec")]
+    DeploiementConstaterEchec,
+    #[serde(rename = "deploiement.demande.Demandee")]
+    DeploiementDemandee,
+    #[serde(rename = "deploiement.demande.Autorisee")]
+    DeploiementAutorisee,
+    #[serde(rename = "deploiement.demande.Appliquee")]
+    DeploiementAppliquee,
+    #[serde(rename = "deploiement.demande.Echouee")]
+    DeploiementEchouee,
 }
 
 /// Type de flux audité.
@@ -139,6 +164,8 @@ pub enum FluxType {
     Rfc,
     #[serde(rename = "associe.conflit")]
     Conflit,
+    #[serde(rename = "deploiement.demande")]
+    DeploiementDemande,
 }
 
 /// Les quatre vocabulaires fermés (ADCON : contrôle administratif, OPCON : contrôle opératif).
@@ -255,7 +282,102 @@ pub struct ChargeDeciderEscalade {
     pub decision: Decision,
 }
 
-/// Une charge parmi cinq, reconnue par sa forme.
+/// Application déployable, liste fermée (ADR-019), décidée par le PO le 2026-12-12
+/// (attente-l1, L1-1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Application {
+    /// Le binaire de l'OS d'associé.
+    KongruenzTranche,
+    /// Taginy, premier déploiement d'essai.
+    Taginy,
+    /// Carnet, second déploiement d'essai.
+    Carnet,
+}
+
+/// Environnement visé (ADR-015, décision A10).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Environnement {
+    Dev,
+    Staging,
+    Production,
+}
+
+/// Substrat visé : exactement ceux d'ADR-018 (`deploiement/plomberie/substrats/`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Substrat {
+    PosteK3d,
+    VpsK3d,
+    VpsK3s,
+    GrappeK3s,
+    ZonesEclatees,
+    Federation,
+}
+
+/// Motif d'échec rendu par l'exécutant, fermé : jamais un message libre.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MotifEchec {
+    RevisionIntrouvable,
+    ReconciliationEchouee,
+    PointIrreversible,
+    SubstratDifferent,
+    ChaineRompue,
+    DepotNonConforme,
+}
+
+/// Charge de `deploiement.demande.Demander` : la cible complète.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChargeDemander {
+    pub demande_id: IdUuid,
+    pub application: Application,
+    pub revision: Revision,
+    pub environnement: Environnement,
+    pub substrat: Substrat,
+}
+
+/// Valeur unique de l'autorisation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Autorisation {
+    Autoriser,
+}
+
+/// Charge de `deploiement.demande.Autoriser` : le consentement nomme la cible (ADR-019).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChargeAutoriser {
+    pub demande_id: IdUuid,
+    pub application: Application,
+    pub revision: Revision,
+    pub environnement: Environnement,
+    pub substrat: Substrat,
+    pub autorisation: Autorisation,
+}
+
+/// Charge de `deploiement.demande.ConstaterApplication`, rendue par l'exécutant.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChargeConstaterApplication {
+    pub demande_id: IdUuid,
+    pub revision: Revision,
+    pub substrat: Substrat,
+}
+
+/// Charge de `deploiement.demande.ConstaterEchec`, rendue par l'exécutant.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChargeConstaterEchec {
+    pub demande_id: IdUuid,
+    pub substrat: Substrat,
+    pub motif: MotifEchec,
+}
+
+/// Une charge parmi neuf, reconnue par sa forme (formes exclusives deux à deux, comme le `oneOf`
+/// du schéma).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Charge {
@@ -264,6 +386,10 @@ pub enum Charge {
     Objecter(ChargeObjecter),
     Signaler(ChargeSignaler),
     DeciderEscalade(ChargeDeciderEscalade),
+    Demander(ChargeDemander),
+    Autoriser(ChargeAutoriser),
+    ConstaterApplication(ChargeConstaterApplication),
+    ConstaterEchec(ChargeConstaterEchec),
 }
 
 /// Commande reçue sur le bus de commandes.

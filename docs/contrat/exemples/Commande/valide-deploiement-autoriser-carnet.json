@@ -1,0 +1,14 @@
+{
+  "message_id": "0193b8a0-0000-7000-8000-000000000012",
+  "type": "deploiement.demande.Autoriser",
+  "version": 1,
+  "charge": {
+    "demande_id": "0193b8a0-0000-7000-8000-000000000011",
+    "application": "carnet",
+    "revision": "3f2a9c1e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39",
+    "environnement": "staging",
+    "substrat": "poste-k3d",
+    "autorisation": "autoriser"
+  },
+  "cause": "0193b8a0-0000-7000-8000-000000000010"
+}
