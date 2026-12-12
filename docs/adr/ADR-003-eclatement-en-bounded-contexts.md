@@ -2,7 +2,7 @@
 
 ## Statut
 
-Accepté.
+Accepté, puis **Remplacé en partie** (décision du PO, 2026-12-12) : les modules d'exemple qu'il nomme (koprogo, banko, gestudio, taginy, digital-flows) ont été retirés du dépôt le 2026-12-12 (`docs/conception/inventaire-modules-retires.md`). Le principe d'éclatement en contextes délimités tient ; la liste des contextes ne vaut plus que pour l'histoire du squelette. Les OS de la tranche (rôle d'associé) suivent ADR-018 et la story 0.3.
 
 ## Date
 

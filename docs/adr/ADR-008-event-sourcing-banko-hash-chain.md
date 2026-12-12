@@ -2,7 +2,7 @@
 
 ## Statut
 
-Accepté.
+Accepté, puis **Remplacé en partie** (décision du PO, 2026-12-12) par **ADR-011** (audit chaîné signé au noyau : le hachage couvre l'objet et sa version, l'acteur entre dans l'enveloppe chaînée, la signature est obligatoire) et par l'inventaire des modules retirés (`docs/conception/inventaire-modules-retires.md`, Banko retiré le 2026-12-12). Le principe de la chaîne de hachages reste la base.
 
 ## Date
 
