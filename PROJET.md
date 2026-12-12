@@ -202,10 +202,6 @@ kit-origine: —
   - **Options** : A signer tels quels · B amender (le travail déjà fait reste sur ses branches).
 - **A2 · Fusion sur `main`** : les branches `story/*` empilées attendent l'acceptation humaine ; rien n'est poussé.
   - **Options** : A accepter story par story (revue de chaque branche) · B accepter la chaîne en bloc sur la preuve `harness/ci.sh` verte.
-- **A4 · Alerte « non maintenu »** ignorée dans `deny.toml` avec raison : RUSTSEC-2026-0543 (chrono, utilisé par le noyau). Le remplacer = nouvelle dépendance (jiff ou time). (unsafe-libyaml est parti avec les modules d'exemple.)
-  - **Options** : A garder chrono jusqu'à une alerte de vulnérabilité réelle · B ouvrir un lot de migration vers `jiff` (ADR-016 amendé).
-- **A7 · ADR-003 et ADR-008** nomment des modules retirés le 2026-12-12 (`docs/conception/inventaire-modules-retires.md`) ; un agent n'adopte pas d'amendement.
-  - **Options** : A marquer ADR-003 et ADR-008 « remplacés en partie » (par ADR-011 et l'inventaire) · B les laisser tels quels comme histoire du squelette.### ✅ Tranchés
 
 | Point | Décision (modalité) | Par | Le | ADR |
 |---|---|---|---|---|
@@ -219,6 +215,8 @@ kit-origine: —
 | Arrêts terrain A-1, A-2, A-3, A-4, A-6, A-7 | retenus par défaut (mandat, options recommandées, réversibles) : base Keycloak propre en `confiance` ; flux techniques ajoutés nommément à la matrice § 8 ; flux entre zones éclatées hors tranche ; étiquettes de nœud seules sur poste-k3d ; Keycloak par l'opérateur officiel, mémoire mesurée avant ; exposition au poste contrôlée par les Services. DoD 3 lu littéralement : « entre espaces de noms » | superviseur, par défaut | 2026-12-12 | à relire par le PO |
 | A11 · secrets d'amorçage | « installe sops et age » : sops v3.13.3 et age v1.4.0, binaires officiels, empreintes vérifiées, épinglés dans `deploiement/versions.env` | PO | 2026-12-12 | ADR-016 (outil, pas crate) |
 | A12 · sources de droit | « glossaire partiel pour la tranche » : domaine minimal, aucune règle de droit français ; recherche à reprendre avec un accès officiel | PO | 2026-12-12 | — |
+| A4 · chrono | « garde chrono » : alerte « non maintenu » RUSTSEC-2026-0543 gardée ignorée avec raison dans `deny.toml` jusqu'à une alerte de vulnérabilité réelle | PO | 2026-12-12 | ADR-016 |
+| A7 · ADR-003 et ADR-008 | « marque ADR-003 et ADR-008 remplacés en partie » : statuts amendés (ADR-011 et inventaire des modules retirés) | PO | 2026-12-12 | ADR-003, ADR-008 |
 | Type parent | « Types au format `module.agrégat.Nom`, avec version du type et type parent » : chaque type déclare son parent | PO (synthèse) | 2026-12-12 | story 1.2 |
 
 ## Journal (chronologie courte)
@@ -249,6 +247,7 @@ kit-origine: —
 - 2026-12-12 — Terrain (sous-agent) : 4.1 et 4.2 vertes sur `story/4-terrain` (97a960c, 9248950) ; k3d levé puis détruit, ~1,9 Go utilisés pendant le test ; 4.3 et 4.4 bloquées par A11 ; arrêts A-1 à A-7 consignés, retenus par défaut sauf A-5 (A11).
 - 2026-12-12 — T.3 : agent lecteur (lecture web seule, aucun droit d'écriture ni d'action) ; Légifrance 403, les-scop.coop anti-robot ; glossaire proposé partiel ; A12 en attente.
 - 2026-12-12 — PO : A11 (sops et age installés, épinglés) et A12 (glossaire partiel) tranchés ; 4.3 et 4.4 débloquées.
+- 2026-12-12 — PO : A4 (chrono gardé) et A7 (ADR-003 et ADR-008 remplacés en partie) tranchés ; statuts des deux ADR amendés.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
