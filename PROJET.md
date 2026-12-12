@@ -251,6 +251,7 @@ kit-origine: —
 - 2026-12-12 — Bloc 1 fusionné sur `main` (local, rien de poussé) : 0.1 à 0.3, 1.1 à 1.4, 1.6 et type parent, 3.2, T.1, T.3, 4.1, 4.2 ; CI complète verte (26 mutants tués, rendu 155 vérifications), ci-complet 9/9. Suite : stories en cours sur `story/1-noyau`, `story/4-terrain`, `story/2-associe`.
 - 2026-12-12 — Associé (`story/2-associe`) : 2.1, 2.2, 3.1 et T.1 (cinq flux liés, doc-vivante dans ci.sh) faits, CI verte, 39/39 mutants tués ; 2.3 arrêtée par B-1 ; B-2 à B-8 consignés dans `docs/pilotage/attente-associe.md`, dont B-8 (ordre de publication aux abonnés, risque réel) confié au noyau.
 - 2026-12-12 — PO : B-1 tranché, ADR-002 amendé (MSRV 1.89) ; CI complète verte sous 1.89 sur `main` (26 mutants tués), après une correction de doc exigée par clippy 1.89.
+- 2026-12-12 — Plancher complet (lettre, point 5) et inventaire T.2 fusionnés sur `main` : Trivy v0.77.0 (images), migrations réversibles, 103 marquages inventoriés (gate `a-confirmer`) ; CI complète verte, 30 mutants tués. Arrêts C-1 (image du binaire à la 4.5), C-2 (rôle `kongruenz_app` à créer avant les migrations, à régler à la fusion de 1.7), C-4 (82 constats datés, premier échu le 2026-12-19 ; k3s v1.35.11 côté terrain) dans `docs/pilotage/attente-plancher.md`.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
