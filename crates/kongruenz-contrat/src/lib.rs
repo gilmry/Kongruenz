@@ -491,6 +491,7 @@ impl CodeRefus {
             H::NiveauInsuffisant => Some(Self::NiveauInsuffisant),
             H::ActeurNonHumain => Some(Self::ActeurNonHumain),
             H::Discordante => Some(Self::JetonInvalide),
+            H::Revoquee => Some(Self::JetonRevoque),
             H::Indisponible => None,
         }
     }
@@ -605,6 +606,7 @@ mod tests_habilitation {
             (H::NiveauInsuffisant, Some("niveau_insuffisant")),
             (H::ActeurNonHumain, Some("acteur_non_humain")),
             (H::Discordante, Some("jeton_invalide")),
+            (H::Revoquee, Some("jeton_revoque")),
             (H::Indisponible, None),
         ];
         for (e, code) in cas {

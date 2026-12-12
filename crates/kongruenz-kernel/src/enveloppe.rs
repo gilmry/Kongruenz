@@ -141,6 +141,12 @@ texte_contraint!(
     ErreurForme::Opaque
 );
 texte_contraint!(
+    /// Identifiant de session du fournisseur d'identité (`sid`), opaque (story 1.10).
+    SessionId,
+    opaque,
+    ErreurForme::Opaque
+);
+texte_contraint!(
     /// Rôle sous lequel l'acteur agit (`associe`…).
     Role,
     segment,

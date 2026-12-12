@@ -26,10 +26,11 @@ use std::time::Duration;
 use async_trait::async_trait;
 use chrono::DateTime;
 use jsonwebtoken::{Algorithm, DecodingKey, Validation};
-use kongruenz_kernel::enveloppe::{ActeurId, JetonId, NatureActeur, Role};
+use kongruenz_kernel::enveloppe::{ActeurId, JetonId, NatureActeur, Role, SessionId};
 use kongruenz_kernel::habilitation::{
     ErreurJeton, Habilitation, JetonVerifie, Niveau, Portee, VerificateurJeton,
 };
+use kongruenz_kernel::revocation::{Deconnexion, VerificateurDeconnexion};
 use kongruenz_kernel::time::{Clock, OccurredAt};
 use serde::Deserialize;
 use serde_json::{Map, Value};
@@ -148,6 +149,10 @@ pub struct Configuration {
     pub emetteur: String,
     /// Valeur que `aud` doit contenir.
     pub audience: String,
+    /// Clients de connexion dont un `logout_token` est accepté : Keycloak met en `aud` d'un
+    /// `logout_token` le client de connexion notifié, non l'audience des jetons d'accès (relevé
+    /// sur Keycloak 26.8.2, A-14). Vide : aucune déconnexion acceptée.
+    pub audiences_deconnexion: Vec<String>,
     /// Décalage d'horloge toléré sur `exp` et `nbf` `[à confirmer : valeur d'exploitation]`.
     pub tolerance: Duration,
     /// Écart minimal entre deux lectures du JWKS.
@@ -162,6 +167,7 @@ impl Configuration {
         Self {
             emetteur: emetteur.into(),
             audience: audience.into(),
+            audiences_deconnexion: Vec::new(),
             tolerance: Duration::from_secs(30),
             intervalle_rafraichissement: Duration::from_secs(10),
             claims: NomsDeClaims::default(),
@@ -228,6 +234,14 @@ fn audience_contient(aud: Option<&Value>, attendue: &str) -> bool {
         Some(Value::Array(v)) => v.iter().any(|a| a.as_str() == Some(attendue)),
         _ => false,
     }
+}
+
+/// Un instant en secondes Unix (`iat`), obligatoire.
+fn instant(v: Option<&Value>) -> Result<OccurredAt, ErreurJeton> {
+    v.and_then(Value::as_i64)
+        .and_then(|s| DateTime::from_timestamp(s, 0))
+        .map(OccurredAt)
+        .ok_or(ErreurJeton::Invalide)
 }
 
 fn niveau(v: Option<&Value>) -> Option<Niveau> {
@@ -306,12 +320,9 @@ impl VerificateurKeycloak {
         self.cle(kid).ok_or(ErreurJeton::Invalide)
     }
 
-    /// Fenêtre de validité, puis droits. Les claims ont déjà passé la signature.
+    /// Fenêtre de validité, puis droits. Les claims ont déjà passé la signature et `iss`.
     fn lire(&self, claims: &Map<String, Value>) -> Result<JetonVerifie, ErreurJeton> {
         use ErreurJeton::{Expire, Invalide};
-        if texte(claims, "iss") != Some(self.config.emetteur.as_str()) {
-            return Err(Invalide);
-        }
         if !audience_contient(claims.get("aud"), &self.config.audience) {
             return Err(Invalide);
         }
@@ -347,6 +358,11 @@ impl VerificateurKeycloak {
             portees,
             niveau: niveau(claims.get(&noms.niveau)).ok_or(Invalide)?,
             expire_le: OccurredAt(DateTime::from_timestamp(exp, 0).ok_or(Invalide)?),
+            emis_le: instant(claims.get("iat"))?,
+            session: texte(claims, "sid")
+                .map(SessionId::try_from)
+                .transpose()
+                .map_err(|_| Invalide)?,
         };
         Ok(JetonVerifie {
             jti: JetonId::try_from(jti).map_err(|_| Invalide)?,
@@ -355,17 +371,20 @@ impl VerificateurKeycloak {
     }
 }
 
-#[async_trait]
-impl VerificateurJeton for VerificateurKeycloak {
-    async fn verifier(&self, jeton_brut: &str) -> Result<JetonVerifie, ErreurJeton> {
+impl VerificateurKeycloak {
+    /// Algorithme, `kid`, clé, signature et `iss` ; rend le `typ` de l'en-tête et les claims.
+    async fn decoder(
+        &self,
+        jeton_brut: &str,
+    ) -> Result<(Option<String>, Map<String, Value>), ErreurJeton> {
         let entete = jsonwebtoken::decode_header(jeton_brut).map_err(|_| ErreurJeton::Invalide)?;
         if entete.alg != Algorithm::RS256 {
             return Err(ErreurJeton::Invalide);
         }
         let kid = entete.kid.ok_or(ErreurJeton::Invalide)?;
         let cle = self.cle_pour(&kid).await?;
-        // Signature et algorithme seulement : le temps, `iss` et `aud` sont lus par `lire`,
-        // contre l'horloge injectée.
+        // Signature et algorithme seulement : le temps et `aud` sont lus ensuite, contre
+        // l'horloge injectée ; `iss`, commun aux deux jetons, est lu ici.
         let mut validation = Validation::new(Algorithm::RS256);
         validation.required_spec_claims.clear();
         validation.validate_exp = false;
@@ -374,6 +393,89 @@ impl VerificateurJeton for VerificateurKeycloak {
         validation.leeway = 0;
         let donnees = jsonwebtoken::decode::<Map<String, Value>>(jeton_brut, &cle, &validation)
             .map_err(|_| ErreurJeton::Invalide)?;
-        self.lire(&donnees.claims)
+        let claims = &donnees.claims;
+        if texte(claims, "iss") != Some(self.config.emetteur.as_str()) {
+            return Err(ErreurJeton::Invalide);
+        }
+        Ok((entete.typ, donnees.claims))
+    }
+
+    /// Un `logout_token` (OIDC Back-Channel Logout 1.0, § 2.4 et 2.6) : déjà signé et décodé.
+    ///
+    /// En-tête `typ` = [`TYP_DECONNEXION`] (un jeton d'accès posté ici est refusé) ; `iss` du
+    /// royaume, déjà vu au décodage ; `aud` parmi [`Configuration::audiences_deconnexion`] ; `exp` avec tolérance ;
+    /// `iat` obligatoire, pas dans le futur au-delà de la tolérance ; `jti` obligatoire ;
+    /// `events` porte [`EVENEMENT_DECONNEXION`] et sa valeur est un objet ; pas de `nonce` ;
+    /// `sub`, `sid` ou les deux. La borne de la révocation est `iat`.
+    fn lire_deconnexion(
+        &self,
+        typ: Option<&str>,
+        claims: &Map<String, Value>,
+    ) -> Result<Deconnexion, ErreurJeton> {
+        use ErreurJeton::{Expire, Invalide};
+        if typ != Some(TYP_DECONNEXION) {
+            return Err(Invalide);
+        }
+        if !self
+            .config
+            .audiences_deconnexion
+            .iter()
+            .any(|a| audience_contient(claims.get("aud"), a))
+        {
+            return Err(Invalide);
+        }
+        let maintenant = self.horloge.now().0.timestamp();
+        let tolerance = secondes(self.config.tolerance);
+        let exp = claims.get("exp").and_then(Value::as_i64).ok_or(Invalide)?;
+        if maintenant >= exp.saturating_add(tolerance) {
+            return Err(Expire);
+        }
+        let avant = instant(claims.get("iat"))?;
+        if avant.0.timestamp() > maintenant.saturating_add(tolerance) {
+            return Err(Invalide);
+        }
+        texte(claims, "jti").ok_or(Invalide)?;
+        let evenement = claims
+            .get("events")
+            .and_then(Value::as_object)
+            .and_then(|e| e.get(EVENEMENT_DECONNEXION));
+        if !evenement.is_some_and(Value::is_object) || claims.contains_key("nonce") {
+            return Err(Invalide);
+        }
+        let sujet = texte(claims, "sub")
+            .map(ActeurId::try_from)
+            .transpose()
+            .map_err(|_| Invalide)?;
+        let session = texte(claims, "sid")
+            .map(SessionId::try_from)
+            .transpose()
+            .map_err(|_| Invalide)?;
+        Deconnexion::new(sujet, session, avant).map_err(|_| Invalide)
+    }
+}
+
+/// `typ` d'en-tête d'un `logout_token` (relevé sur Keycloak 26.8.2).
+pub const TYP_DECONNEXION: &str = "logout+jwt";
+
+/// Clé de l'événement de déconnexion back-channel dans le claim `events`.
+pub const EVENEMENT_DECONNEXION: &str = "http://schemas.openid.net/event/backchannel-logout";
+
+#[async_trait]
+impl VerificateurJeton for VerificateurKeycloak {
+    async fn verifier(&self, jeton_brut: &str) -> Result<JetonVerifie, ErreurJeton> {
+        let (typ, claims) = self.decoder(jeton_brut).await?;
+        // Un `logout_token` n'est pas un jeton d'accès.
+        if typ.as_deref() == Some(TYP_DECONNEXION) {
+            return Err(ErreurJeton::Invalide);
+        }
+        self.lire(&claims)
+    }
+}
+
+#[async_trait]
+impl VerificateurDeconnexion for VerificateurKeycloak {
+    async fn verifier_deconnexion(&self, logout_token: &str) -> Result<Deconnexion, ErreurJeton> {
+        let (typ, claims) = self.decoder(logout_token).await?;
+        self.lire_deconnexion(typ.as_deref(), &claims)
     }
 }

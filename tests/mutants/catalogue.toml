@@ -399,3 +399,28 @@ fichier = "crates/kongruenz-keycloak/src/lib.rs"
 avant = "        if !audience_contient(claims.get(\"aud\"), &self.config.audience) {\n"
 apres = "        if false {\n"
 tests = ["kongruenz-keycloak::essais"]
+
+# Story 1.10 : port de révocation (noyau) et déconnexion back-channel (kongruenz-keycloak).
+[[mutant]]
+id = "M-ADR-012-5"
+protege = "ADR-012"
+fichier = "crates/kongruenz-kernel/src/revocation.rs"
+avant = "                && habilitation.emis_le.0 <= deconnexion.avant.0\n"
+apres = "                && habilitation.emis_le.0 < deconnexion.avant.0\n"
+tests = ["kongruenz-kernel::revocation"]
+
+[[mutant]]
+id = "M-DoD-2-3"
+protege = "DoD-2"
+fichier = "crates/kongruenz-kernel/src/habilitation.rs"
+avant = "        && revocations.est_revoque(h).await?\n"
+apres = "        && false\n"
+tests = ["kongruenz-kernel::habilitation"]
+
+[[mutant]]
+id = "M-DoD-2-4"
+protege = "DoD-2"
+fichier = "crates/kongruenz-keycloak/src/lib.rs"
+avant = "        if typ != Some(TYP_DECONNEXION) {\n"
+apres = "        if false {\n"
+tests = ["kongruenz-keycloak::essais"]

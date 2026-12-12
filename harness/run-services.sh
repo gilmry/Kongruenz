@@ -5,7 +5,7 @@
 #   mémoire plafonnée, lancés un à un. Le trap n'arrête QUE les conteneurs lancés ici.
 # - Mots de passe tirés au lancement (jamais écrits dans le dépôt), passés aux tests par
 #   l'environnement (KZ_SERVICES=1, KZ_PG_ADMIN, KZ_PG_APP, KZ_BAO_ADRESSE, KZ_BAO_JETON,
-#   KZ_BAO_RACINE, KZ_KC_ADRESSE, KZ_KC_MDP).
+#   KZ_BAO_RACINE, KZ_KC_ADRESSE, KZ_KC_MDP, KZ_KC_HOTE_DECONNEXION, KZ_KC_PORT_DECONNEXION).
 # - Tests `#[ignore]` joués avec `--ignored` ; le gate échoue si aucun test n'a tourné.
 # - Le verrou commun n'est tenu que pendant cargo (lourd), pas pendant la vie des conteneurs.
 #
@@ -93,11 +93,17 @@ port_bao="$(docker port "$bao" 8200/tcp | head -1 | sed 's/.*://')"
 # Mode dev, deux royaumes fictifs importés (kz-essai, kz-autre) depuis le modèle versionné ; le
 # mot de passe de l'utilisateur fictif est tiré ici. L'émetteur suit l'adresse appelée
 # (127.0.0.1:<port>), le jeton et le JWKS sont donc demandés à la même adresse.
+# Déconnexion back-channel (story 1.10) : Keycloak poste le `logout_token` à l'URL inscrite sur
+# le client de connexion ; le test l'écoute sur la passerelle du pont Docker, à un port libre tiré
+# ici (KZ_KC_HOTE_DECONNEXION, KZ_KC_PORT_DECONNEXION).
 kc="kz-test-kc-$$"
 mdp_kc="$(mot_de_passe)"
+hote_dec="$(docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}')"
+port_dec="$(python3 -I -c 'import socket,sys; s=socket.socket(); s.bind((sys.argv[1], 0)); print(s.getsockname()[1])' "$hote_dec")"
 for r in kz-essai kz-autre; do
-  sed -e "s/__ROYAUME__/$r/" -e "s/__MDP__/$mdp_kc/" harness/keycloak/royaume.json.modele \
-    > "$royaumes/$r.json"
+  sed -e "s/__ROYAUME__/$r/" -e "s/__MDP__/$mdp_kc/" \
+    -e "s/__HOTE_DECONNEXION__/$hote_dec/" -e "s/__PORT_DECONNEXION__/$port_dec/" \
+    harness/keycloak/royaume.json.modele > "$royaumes/$r.json"
 done
 # Le dossier reste en 700 : l'image tourne sous l'uid 1000, celui du poste [à confirmer ailleurs].
 docker run -d --rm --name "$kc" --memory 768m -e JAVA_OPTS_KC_HEAP="-Xms128m -Xmx384m" \
@@ -116,6 +122,8 @@ export KZ_PG_ADMIN="postgres://postgres:$admin@127.0.0.1:$port/postgres"
 export KZ_PG_APP="postgres://kongruenz_app:$app@127.0.0.1:$port/postgres"
 export KZ_KC_ADRESSE="http://127.0.0.1:$port_kc"
 export KZ_KC_MDP="$mdp_kc"
+export KZ_KC_HOTE_DECONNEXION="$hote_dec"
+export KZ_KC_PORT_DECONNEXION="$port_dec"
 
 lourd cargo test --quiet -p kongruenz-postgres -p kongruenz-openbao -p kongruenz-keycloak --test services \
   -- --ignored --test-threads=1 \

@@ -19,6 +19,7 @@
 //! - [`faits`] — faits audités, magasin d'audit, abonnés lecteurs vérifiants (FR-002, `DoD` 2).
 //! - [`publication`] — ajout à l'audit et publication sérialisés par flux (B-8) : les faits d'un flux partent dans l'ordre.
 //! - [`habilitation`] — habilitations relues par `jti`, plafond le plus strict (ADR-012).
+//! - [`revocation`] — port `Revocations` alimenté par la déconnexion back-channel (ADR-012, story 1.10).
 //! - [`audit`] — audit chaîné signé (ADR-011) : `EntreeAudit`, port `Signataire`, `Trousseau`.
 //! - [`cles`] — registre des clés publiques en ajout seul et ancre de zone 3 : la vérification ne dépend pas du signataire en ligne.
 //! - [`command_bus`] — CQRS write : `Command`, `CommandHandler`, `CommandBus`.
@@ -54,6 +55,7 @@ pub mod publication;
 pub mod query_bus;
 pub mod repository;
 pub mod result;
+pub mod revocation;
 pub mod time;
 pub mod vocabulaire;
 

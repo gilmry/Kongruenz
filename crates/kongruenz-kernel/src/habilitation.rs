@@ -16,8 +16,9 @@ use async_trait::async_trait;
 use thiserror::Error;
 
 use crate::enveloppe::{
-    ActeurId, Enveloppe, ErreurForme, JetonId, NatureActeur, Role, texte_contraint,
+    ActeurId, Enveloppe, ErreurForme, JetonId, NatureActeur, Role, SessionId, texte_contraint,
 };
+use crate::revocation::{ErreurRevocation, Revocations};
 use crate::time::OccurredAt;
 
 fn forme_portee(s: &str) -> bool {
@@ -55,6 +56,10 @@ pub struct Habilitation {
     pub portees: BTreeSet<Portee>,
     pub niveau: Niveau,
     pub expire_le: OccurredAt,
+    /// Émission du jeton (`iat`) : une révocation du sujet vaut pour les jetons émis jusqu'à elle.
+    pub emis_le: OccurredAt,
+    /// Session du fournisseur d'identité (`sid`), si le jeton en porte une.
+    pub session: Option<SessionId>,
 }
 
 /// Ce qu'une commande exige.
@@ -88,6 +93,9 @@ pub enum ErreurHabilitation {
     ActeurNonHumain,
     #[error("l'enveloppe ne correspond pas à l'habilitation")]
     Discordante,
+    /// Sujet ou session révoqué par une déconnexion (story 1.10).
+    #[error("habilitation révoquée")]
+    Revoquee,
     #[error("registre d'habilitations indisponible")]
     Indisponible,
 }
@@ -197,19 +205,36 @@ pub async fn verifier_et_deposer(
     }
 }
 
-/// Relit l'habilitation de l'enveloppe par son `jeton_id` et la revérifie.
+/// Relit l'habilitation de l'enveloppe par son `jeton_id`, la revérifie, puis interroge les
+/// révocations (architecture § 3 : après la revérification).
 ///
 /// # Errors
-/// Une variante de [`ErreurHabilitation`] par refus, ou registre indisponible.
+/// Une variante de [`ErreurHabilitation`] par refus ([`ErreurHabilitation::Revoquee`] si le
+/// sujet ou la session est révoqué), ou registre indisponible.
 pub async fn relire_et_verifier(
     registre: &dyn Habilitations,
+    revocations: &dyn Revocations,
     enveloppe: &Enveloppe,
     exigence: &Exigence,
     plafonds: Plafonds,
     maintenant: OccurredAt,
 ) -> Result<(), ErreurHabilitation> {
     let h = registre.lire(enveloppe.jeton_id()).await?;
-    verifier_habilitation(h.as_ref(), enveloppe, exigence, plafonds, maintenant)
+    verifier_habilitation(h.as_ref(), enveloppe, exigence, plafonds, maintenant)?;
+    if let Some(h) = &h
+        && revocations.est_revoque(h).await?
+    {
+        return Err(ErreurHabilitation::Revoquee);
+    }
+    Ok(())
+}
+
+impl From<ErreurRevocation> for ErreurHabilitation {
+    fn from(e: ErreurRevocation) -> Self {
+        match e {
+            ErreurRevocation::Indisponible => Self::Indisponible,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -223,6 +248,7 @@ mod tests {
 
     use super::*;
     use crate::audit::essai::enveloppe;
+    use crate::revocation::{Deconnexion, revoque_par};
 
     fn t0() -> OccurredAt {
         OccurredAt(Utc.with_ymd_and_hms(2026, 12, 12, 10, 0, 0).unwrap())
@@ -245,6 +271,8 @@ mod tests {
             portees: [portee("associe.rfc.consentir")].into(),
             niveau: Niveau(2),
             expire_le: plus(300),
+            emis_le: plus(-5),
+            session: Some(SessionId::try_from("sid-fictif-1").unwrap()),
         }
     }
 
@@ -391,17 +419,80 @@ mod tests {
             .unwrap();
         let e = enveloppe(Uuid::nil(), 1, 1);
         assert_eq!(
-            relire_et_verifier(&r, &e, &exigence(), LARGES, t0()).await,
+            relire_et_verifier(&r, &AucuneRevocation, &e, &exigence(), LARGES, t0()).await,
             Ok(())
         );
         assert_eq!(
-            relire_et_verifier(&r, &e, &exigence(), LARGES, plus(1)).await,
+            relire_et_verifier(&r, &AucuneRevocation, &e, &exigence(), LARGES, plus(1)).await,
             Err(ErreurHabilitation::Expiree)
         );
         let vide = RegistreEssai(Mutex::new(BTreeMap::new()));
         assert_eq!(
-            relire_et_verifier(&vide, &e, &exigence(), LARGES, t0()).await,
+            relire_et_verifier(&vide, &AucuneRevocation, &e, &exigence(), LARGES, t0()).await,
             Err(ErreurHabilitation::Absente)
+        );
+    }
+
+    struct AucuneRevocation;
+
+    #[async_trait]
+    impl Revocations for AucuneRevocation {
+        async fn revoquer(&self, _: Deconnexion) -> Result<(), ErreurRevocation> {
+            Ok(())
+        }
+        async fn est_revoque(&self, _: &Habilitation) -> Result<bool, ErreurRevocation> {
+            Ok(false)
+        }
+    }
+
+    /// Une seule déconnexion tenue, ou la panne.
+    struct UneRevocation(Option<Deconnexion>);
+
+    #[async_trait]
+    impl Revocations for UneRevocation {
+        async fn revoquer(&self, _: Deconnexion) -> Result<(), ErreurRevocation> {
+            Ok(())
+        }
+        async fn est_revoque(&self, h: &Habilitation) -> Result<bool, ErreurRevocation> {
+            self.0
+                .as_ref()
+                .map(|d| revoque_par(d, h))
+                .ok_or(ErreurRevocation::Indisponible)
+        }
+    }
+
+    // @happy @security — session fermée : la commande suivante est refusée (révoquée) ; une
+    // autre session passe ; le registre des révocations en panne n'est pas un refus. Une
+    // habilitation déjà refusée pour une autre raison garde son refus.
+    #[tokio::test]
+    async fn revocation_interrogee_apres_la_reverification() {
+        let r = RegistreEssai(Mutex::new(BTreeMap::new()));
+        r.deposer(JetonId::try_from("jti-fictif-1").unwrap(), hab())
+            .await
+            .unwrap();
+        let e = enveloppe(Uuid::nil(), 1, 1);
+        let sid = |s: &str| SessionId::try_from(s).unwrap();
+        let fermee = UneRevocation(Some(
+            Deconnexion::new(None, Some(sid("sid-fictif-1")), t0()).unwrap(),
+        ));
+        assert_eq!(
+            relire_et_verifier(&r, &fermee, &e, &exigence(), LARGES, t0()).await,
+            Err(ErreurHabilitation::Revoquee)
+        );
+        let autre = UneRevocation(Some(
+            Deconnexion::new(None, Some(sid("sid-fictif-2")), t0()).unwrap(),
+        ));
+        assert_eq!(
+            relire_et_verifier(&r, &autre, &e, &exigence(), LARGES, t0()).await,
+            Ok(())
+        );
+        assert_eq!(
+            relire_et_verifier(&r, &UneRevocation(None), &e, &exigence(), LARGES, t0()).await,
+            Err(ErreurHabilitation::Indisponible)
+        );
+        assert_eq!(
+            relire_et_verifier(&r, &fermee, &e, &exigence(), LARGES, plus(300)).await,
+            Err(ErreurHabilitation::Expiree)
         );
     }
 

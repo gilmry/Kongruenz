@@ -364,3 +364,52 @@ Crate `crates/kongruenz-keycloak`. Il implémente le port `VerificateurJeton` du
    - Un `kid` inconnu pendant l'intervalle est refusé sans relecture. Une rotation de clé de
      Keycloak peut donc faire refuser, pendant au plus 10 s, des jetons signés par la
      nouvelle clé. Le client réessaie.
+
+## A-14 — Déconnexion back-channel de Keycloak (story 1.10) · écarts avec l'architecture, une forme à trancher
+
+Port `Revocations` et `VerificateurDeconnexion` du noyau (`crates/kongruenz-kernel/src/revocation.rs`),
+adaptateur en mémoire (`RevocationsMemoire`), vérification du `logout_token` dans
+`crates/kongruenz-keycloak`. Le mécanisme a été observé sur un vrai Keycloak 26.8.2 (sonde du
+2026-12-12, rejouée par le gate `services`).
+
+1. **Ce que Keycloak envoie.** Un `POST` de formulaire à un seul champ, `logout_token`. Le jeton
+   est signé RS256 par la clé des jetons d'accès, d'en-tête `typ` `logout+jwt`. Il porte `iss`,
+   `sub`, `sid` (le même que celui du jeton d'accès), `iat`, `exp` (`iat` + 120 s), `jti` et
+   `events` avec la clé `http://schemas.openid.net/event/backchannel-logout`. Il part sur la
+   déconnexion par `refresh_token` (réponse 204) comme sur la déconnexion d'un utilisateur par
+   l'administration.
+2. **Écart 1 : `aud` est le client de connexion, pas l'audience des jetons d'accès.** Le
+   `logout_token` porte `aud = kz-essai` (le client qui a ouvert la session), pas `kongruenz`.
+   Le vérificateur prend donc une liste à part, `audiences_deconnexion`, vide par défaut : sans
+   configuration, aucune déconnexion n'est acceptée. Le gate prouve qu'attendre `kongruenz` fait
+   refuser la vraie déconnexion.
+3. **Écart 2 : l'URL vit sur chaque client de connexion.** Une URL posée sur un client qui n'a
+   ouvert aucune session (`kz-os` dans la sonde) n'a rien reçu. Keycloak n'accepte qu'une URL
+   par client. Chaque client de connexion du royaume doit donc porter
+   `POST /v1/revocations`, et figurer dans `audiences_deconnexion`. C'est une forme de la
+   configuration du royaume versionnée, que le noyau ne tranche pas.
+   - Option A : un seul client de connexion pour toutes les interfaces humaines. Une URL, une
+     audience. Le cas des jetons de client (agents, services) n'est pas couvert ici.
+   - Option B : un client par interface, chacun avec la même URL. La liste
+     `audiences_deconnexion` suit la liste des clients ; un client oublié laisse ses sessions
+     sans révocation.
+   - Recommandation : A tant qu'une seule interface existe ; B ensuite, avec un contrôle de la
+     configuration du royaume qui compare les deux listes.
+4. **Écart 3 : le port n'est pas celui du tableau de l'architecture.** Le tableau ne fixe que
+   le refus `jeton_revoque`. Le port porte deux opérations : `revoquer(Deconnexion)` et
+   `est_revoque(&Habilitation)`. La relecture (`relire_et_verifier`) interroge le port après la
+   revérification ; une panne du port rend `Indisponible`, jamais un accord.
+5. **Règle de révocation.** Avec `sid` : est révoquée l'habilitation de cette session (et de ce
+   sujet si `sub` est présent). Avec `sub` seul : toute habilitation de ce sujet émise au plus
+   tard à l'`iat` de la déconnexion, à la seconde. Un jeton d'une session ouverte ensuite passe.
+   Le jeton d'accès doit donc porter `iat` ; `sid` reste facultatif.
+6. **Limites.**
+   - Le rejeu d'un `jti` n'est pas suivi : la révocation est idempotente, rejouer une vraie
+     déconnexion ne révoque rien de plus.
+   - Les entrées sont gardées le temps de vie d'un jeton d'accès plus la tolérance, puis purgées
+     (`purger`). La valeur de cette rétention `[à confirmer : durée de vie des jetons du royaume]`.
+   - Hors du noyau : l'endpoint actix `POST /v1/revocations` (adaptateur HTTP) et la règle réseau
+     qui n'ouvre ce chemin qu'à Keycloak (@security, SEC-013). L'adaptateur en mémoire ne tient
+     pas entre deux redémarrages ni entre deux répliques : un port persistant reste à écrire.
+   - Branche « `sub` seul » : prouvée en mémoire seulement ; Keycloak 26.8.2 envoie toujours
+     `sid` pour une session.

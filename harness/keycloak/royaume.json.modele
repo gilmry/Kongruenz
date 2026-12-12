@@ -42,6 +42,12 @@
       "publicClient": true,
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": true,
+      "frontchannelLogout": false,
+      "attributes": {
+        "backchannel.logout.url": "http://__HOTE_DECONNEXION__:__PORT_DECONNEXION__/v1/revocations",
+        "backchannel.logout.session.required": "true",
+        "backchannel.logout.revoke.offline.tokens": "false"
+      },
       "fullScopeAllowed": false,
       "defaultClientScopes": ["basic", "acr", "associe.rfc.consentir"],
       "optionalClientScopes": [],

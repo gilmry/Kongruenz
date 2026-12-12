@@ -82,6 +82,11 @@ mod tests {
                     chrono::TimeZone::with_ymd_and_hms(&chrono::Utc, 2026, 12, 12, 11, 0, 0)
                         .unwrap(),
                 ),
+                emis_le: OccurredAt(
+                    chrono::TimeZone::with_ymd_and_hms(&chrono::Utc, 2026, 12, 12, 10, 55, 0)
+                        .unwrap(),
+                ),
+                session: None,
             },
         }
     }

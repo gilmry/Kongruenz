@@ -13,15 +13,20 @@ use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use chrono::{DateTime, Utc};
 use jsonwebtoken::{Algorithm, EncodingKey, Header};
-use kongruenz_kernel::enveloppe::NatureActeur;
+use kongruenz_kernel::enveloppe::{NatureActeur, SessionId};
 use kongruenz_kernel::habilitation::{ErreurJeton, Niveau, VerificateurJeton};
+use kongruenz_kernel::revocation::VerificateurDeconnexion;
 use kongruenz_kernel::time::{Clock, OccurredAt};
 use serde_json::{Value, json};
 
-use crate::{Configuration, Jwk, Jwks, JwksIndisponible, SourceJwks, VerificateurKeycloak};
+use crate::{
+    Configuration, EVENEMENT_DECONNEXION, Jwk, Jwks, JwksIndisponible, SourceJwks, TYP_DECONNEXION,
+    VerificateurKeycloak,
+};
 
 const EMETTEUR: &str = "http://127.0.0.1:1/realms/kz-essai";
 const AUDIENCE: &str = "kongruenz";
+const CLIENT_CONNEXION: &str = "kz-essai";
 const T0: i64 = 1_800_000_000;
 const TOL: i64 = 30;
 
@@ -155,6 +160,7 @@ fn banc() -> Banc {
     let mut config = Configuration::new(EMETTEUR, AUDIENCE);
     config.tolerance = Duration::from_secs(30);
     config.intervalle_rafraichissement = Duration::from_secs(10);
+    config.audiences_deconnexion = vec![CLIENT_CONNEXION.to_owned()];
     let verificateur = VerificateurKeycloak::new(source.clone(), horloge.clone(), config);
     Banc {
         source,
@@ -172,6 +178,7 @@ fn claims() -> Value {
         "iat": T0 - 5,
         "jti": "onrtro:jti-fictif-1",
         "sub": "0b7e5f0a-sujet-fictif",
+        "sid": "5d3c9e2a-sid-fictif",
         "scope": "openid associe.rfc.consentir",
         "acr": "1",
         "kz_nature": "personne",
@@ -192,8 +199,13 @@ fn avec(modif: &[(&str, Value)]) -> Value {
 }
 
 fn signer(kid: &str, cle: &CleEssai, claims: &Value) -> String {
+    signer_typ(kid, cle, Some("JWT"), claims)
+}
+
+fn signer_typ(kid: &str, cle: &CleEssai, typ: Option<&str>, claims: &Value) -> String {
     let mut entete = Header::new(Algorithm::RS256);
     entete.kid = Some(kid.to_owned());
+    entete.typ = typ.map(str::to_owned);
     jsonwebtoken::encode(&entete, claims, &EncodingKey::from_rsa_der(&cle.der)).unwrap()
 }
 
@@ -218,6 +230,17 @@ async fn jeton_valide_donne_l_habilitation() {
     assert_eq!(portees, ["associe.rfc.consentir", "openid"]);
     assert_eq!(h.niveau, Niveau(1));
     assert_eq!(h.expire_le.0.timestamp(), T0 + 300);
+    assert_eq!(h.emis_le.0.timestamp(), T0 - 5);
+    assert_eq!(
+        h.session.as_ref().map(SessionId::as_str),
+        Some("5d3c9e2a-sid-fictif")
+    );
+    let sans_sid = b
+        .verificateur
+        .verifier(&signer("a", &CLES.0, &avec(&[("sid", Value::Null)])))
+        .await
+        .unwrap();
+    assert_eq!(sans_sid.habilitation.session, None);
     let agent = avec(&[("kz_nature", json!("agent")), ("acr", json!(2))]);
     let v = b
         .verificateur
@@ -297,6 +320,21 @@ async fn refus_types() {
         (
             "niveau hors forme",
             a(&avec(&[("acr", json!("fort"))])),
+            ErreurJeton::Invalide,
+        ),
+        (
+            "iat absent",
+            a(&avec(&[("iat", Value::Null)])),
+            ErreurJeton::Invalide,
+        ),
+        (
+            "sid hors forme",
+            a(&avec(&[("sid", json!("a b"))])),
+            ErreurJeton::Invalide,
+        ),
+        (
+            "typ de déconnexion",
+            signer_typ("a", &CLES.0, Some(TYP_DECONNEXION), &claims()),
             ErreurJeton::Invalide,
         ),
     ];
@@ -460,4 +498,254 @@ async fn rien_du_jeton_dans_les_traces() {
     assert!(!traces.contains(signature));
     assert!(!traces.contains("jti-fictif"));
     assert!(!traces.contains(&CLES.0.n[..16]));
+}
+
+// --- Déconnexion back-channel (story 1.10) -------------------------------------------------
+
+/// Un `logout_token` tel que Keycloak 26.8.2 l'émet (relevé du 2026-12-12, valeurs fictives).
+fn deconnexion() -> Value {
+    json!({
+        "iss": EMETTEUR,
+        "aud": CLIENT_CONNEXION,
+        "iat": T0 - 1,
+        "exp": T0 - 1 + 120,
+        "jti": "4b8a7c1e-0d2f-4e6a-9b3c-jti-fictif",
+        "sub": "0b7e5f0a-sujet-fictif",
+        "sid": "5d3c9e2a-sid-fictif",
+        "typ": "Logout",
+        "events": { EVENEMENT_DECONNEXION: {} },
+    })
+}
+
+fn deconnexion_avec(modif: &[(&str, Value)]) -> Value {
+    let mut c = deconnexion();
+    for (k, v) in modif {
+        if v.is_null() {
+            c.as_object_mut().unwrap().remove(*k);
+        } else {
+            c[*k] = v.clone();
+        }
+    }
+    c
+}
+
+fn signer_deconnexion(c: &Value) -> String {
+    signer_typ("a", &CLES.0, Some(TYP_DECONNEXION), c)
+}
+
+// @happy — un `logout_token` de Keycloak donne sa session, son sujet et son émission ; sujet
+// seul ou session seule sont acceptés ; `aud` en tableau aussi.
+#[tokio::test]
+async fn deconnexion_valide() {
+    let b = banc();
+    let v = &b.verificateur;
+    let d = v
+        .verifier_deconnexion(&signer_deconnexion(&deconnexion()))
+        .await
+        .unwrap();
+    assert_eq!(
+        d.sujet().map(kongruenz_kernel::enveloppe::ActeurId::as_str),
+        Some("0b7e5f0a-sujet-fictif")
+    );
+    assert_eq!(
+        d.session().map(SessionId::as_str),
+        Some("5d3c9e2a-sid-fictif")
+    );
+    assert_eq!(d.avant().0.timestamp(), T0 - 1);
+    let sujet_seul = signer_deconnexion(&deconnexion_avec(&[("sid", Value::Null)]));
+    let d = v.verifier_deconnexion(&sujet_seul).await.unwrap();
+    assert_eq!(d.session(), None);
+    let session_seule = signer_deconnexion(&deconnexion_avec(&[("sub", Value::Null)]));
+    let d = v.verifier_deconnexion(&session_seule).await.unwrap();
+    assert_eq!(d.sujet(), None);
+    let tableau = deconnexion_avec(&[("aud", json!(["autre", CLIENT_CONNEXION]))]);
+    assert!(
+        v.verifier_deconnexion(&signer_deconnexion(&tableau))
+            .await
+            .is_ok()
+    );
+}
+
+// @negative @security — fausse déconnexion : chaque écart est refusé (400), rien n'est révoqué.
+#[tokio::test]
+async fn deconnexion_refus_types() {
+    let b = banc();
+    let d = |m: &[(&str, Value)]| signer_deconnexion(&deconnexion_avec(m));
+    let cas: Vec<(&str, String, ErreurJeton)> = vec![
+        (
+            "mal signé",
+            signer_typ("a", &CLES.1, Some(TYP_DECONNEXION), &deconnexion()),
+            ErreurJeton::Invalide,
+        ),
+        (
+            "expiré",
+            d(&[("exp", json!(T0 - TOL))]),
+            ErreurJeton::Expire,
+        ),
+        (
+            "exp absent",
+            d(&[("exp", Value::Null)]),
+            ErreurJeton::Invalide,
+        ),
+        (
+            "autre royaume",
+            d(&[("iss", json!("http://127.0.0.1:1/realms/kz-autre"))]),
+            ErreurJeton::Invalide,
+        ),
+        (
+            "aud des jetons d'accès",
+            d(&[("aud", json!(AUDIENCE))]),
+            ErreurJeton::Invalide,
+        ),
+        (
+            "aud absent",
+            d(&[("aud", Value::Null)]),
+            ErreurJeton::Invalide,
+        ),
+        (
+            "typ JWT",
+            signer_typ("a", &CLES.0, Some("JWT"), &deconnexion()),
+            ErreurJeton::Invalide,
+        ),
+        (
+            "typ absent",
+            signer_typ("a", &CLES.0, None, &deconnexion()),
+            ErreurJeton::Invalide,
+        ),
+        (
+            "events absent",
+            d(&[("events", Value::Null)]),
+            ErreurJeton::Invalide,
+        ),
+        (
+            "autre événement",
+            d(&[("events", json!({ "urn:autre": {} }))]),
+            ErreurJeton::Invalide,
+        ),
+        (
+            "événement non objet",
+            d(&[("events", json!({ EVENEMENT_DECONNEXION: true }))]),
+            ErreurJeton::Invalide,
+        ),
+        (
+            "nonce présent",
+            d(&[("nonce", json!("n-fictif"))]),
+            ErreurJeton::Invalide,
+        ),
+        (
+            "ni sub ni sid",
+            d(&[("sub", Value::Null), ("sid", Value::Null)]),
+            ErreurJeton::Invalide,
+        ),
+        (
+            "sid hors forme",
+            d(&[("sid", json!("a b"))]),
+            ErreurJeton::Invalide,
+        ),
+        (
+            "iat absent",
+            d(&[("iat", Value::Null)]),
+            ErreurJeton::Invalide,
+        ),
+        (
+            "iat dans le futur",
+            d(&[("iat", json!(T0 + TOL + 1))]),
+            ErreurJeton::Invalide,
+        ),
+        (
+            "jti absent",
+            d(&[("jti", Value::Null)]),
+            ErreurJeton::Invalide,
+        ),
+        (
+            "jeton d'accès posté",
+            signer("a", &CLES.0, &claims()),
+            ErreurJeton::Invalide,
+        ),
+    ];
+    for (nom, jeton, attendu) in cas {
+        assert_eq!(
+            (nom, b.verificateur.verifier_deconnexion(&jeton).await),
+            (nom, Err(attendu))
+        );
+    }
+}
+
+// @security — aucun client de connexion configuré : aucune déconnexion acceptée.
+#[tokio::test]
+async fn deconnexion_fermee_sans_client_de_connexion() {
+    let source = Arc::new(SourceFausse::default());
+    source.publier(vec![jwk("a", &CLES.0)]);
+    let horloge = Arc::new(HorlogeReglable(AtomicI64::new(T0)));
+    let ferme = VerificateurKeycloak::new(source, horloge, Configuration::new(EMETTEUR, AUDIENCE));
+    assert_eq!(
+        ferme
+            .verifier_deconnexion(&signer_deconnexion(&deconnexion()))
+            .await,
+        Err(ErreurJeton::Invalide)
+    );
+}
+
+// @edge — bornes : iat = maintenant + tolérance accepté ; exp + tolérance = maintenant expiré,
+// une seconde avant accepté.
+#[tokio::test]
+async fn deconnexion_bornes() {
+    let b = banc();
+    let d = |m: &[(&str, Value)]| signer_deconnexion(&deconnexion_avec(m));
+    assert!(
+        b.verificateur
+            .verifier_deconnexion(&d(&[("iat", json!(T0 + TOL))]))
+            .await
+            .is_ok()
+    );
+    assert!(
+        b.verificateur
+            .verifier_deconnexion(&d(&[("exp", json!(T0 - TOL + 1))]))
+            .await
+            .is_ok()
+    );
+}
+
+// @happy @edge @security — bout à bout en mémoire : la déconnexion reçue révoque le jeton
+// d'accès de la session ; une fausse déconnexion ne révoque rien ; un jeton d'une nouvelle
+// session émis après est accepté.
+#[tokio::test]
+async fn deconnexion_revoque_le_jeton_d_acces() {
+    use kongruenz_kernel::revocation::{Revocations, recevoir_deconnexion};
+    use kongruenz_memoire::RevocationsMemoire;
+
+    let b = banc();
+    let v = &b.verificateur;
+    let r = RevocationsMemoire::new(chrono::Duration::seconds(330));
+    let acces = v
+        .verifier(&signer("a", &CLES.0, &claims()))
+        .await
+        .unwrap()
+        .habilitation;
+    let fausse = signer_typ("a", &CLES.1, Some(TYP_DECONNEXION), &deconnexion());
+    assert_eq!(
+        recevoir_deconnexion(v, &r, &fausse).await,
+        Err(ErreurJeton::Invalide)
+    );
+    let posee = signer("a", &CLES.0, &claims());
+    assert_eq!(
+        recevoir_deconnexion(v, &r, &posee).await,
+        Err(ErreurJeton::Invalide)
+    );
+    assert!(r.is_empty());
+    assert_eq!(r.est_revoque(&acces).await, Ok(false));
+    recevoir_deconnexion(v, &r, &signer_deconnexion(&deconnexion()))
+        .await
+        .unwrap();
+    assert_eq!(r.est_revoque(&acces).await, Ok(true));
+    let nouvelle = v
+        .verifier(&signer(
+            "a",
+            &CLES.0,
+            &avec(&[("iat", json!(T0 + 1)), ("sid", json!("7f1e-sid-fictif-2"))]),
+        ))
+        .await
+        .unwrap()
+        .habilitation;
+    assert_eq!(r.est_revoque(&nouvelle).await, Ok(false));
 }
