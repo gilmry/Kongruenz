@@ -247,6 +247,7 @@ kit-origine: —
 - 2026-12-12 — PO : A11 (sops et age installés, épinglés) et A12 (glossaire partiel) tranchés ; 4.3 et 4.4 débloquées.
 - 2026-12-12 — PO : A4 (chrono gardé) et A7 (ADR-003 et ADR-008 remplacés en partie) tranchés ; statuts des deux ADR amendés.
 - 2026-12-12 — PO : A1 (plan et barreau signés) et A2 (fusion en bloc sur CI verte) tranchés ; plus aucun arbitrage en attente.
+- 2026-12-12 — Bloc 1 fusionné sur `main` (local, rien de poussé) : 0.1 à 0.3, 1.1 à 1.4, 1.6 et type parent, 3.2, T.1, T.3, 4.1, 4.2 ; CI complète verte (26 mutants tués, rendu 155 vérifications), ci-complet 9/9. Suite : stories en cours sur `story/1-noyau`, `story/4-terrain`, `story/2-associe`.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
