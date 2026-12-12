@@ -18,3 +18,33 @@ c'est le socle, pas la tranche. L'écart « disponible » entre repos et test es
 alors que `docker stats` attribue ≈ 520 Mio au conteneur serveur : ce compte inclut le cache de pages
 du cgroup, d'où la différence `[à confirmer]`. Les briques des stories 4.3 et 4.4 (OpenBao,
 Keycloak, CNPG, Garage) n'ont pas été levées : leur coût reste à mesurer `[à confirmer]`.
+
+## 2026-12-12 — story 4.3 : Flux, OpenBao, Keycloak (opérateur) et sa base CNPG
+
+Mesure de fin du gate `terrain` (`crictl stats`, working set), briques de confiance levées et
+royaume importé, sondes retirées :
+
+| Conteneur | Working set |
+|---|---|
+| `confiance/keycloak` | 633 Mio |
+| `confiance/keycloak-operator` | 227 Mio |
+| `confiance/keycloak-pg` (postgres, CNPG) | 114 Mio |
+| `flux-system/kustomize-controller` | 106 Mio |
+| `flux-system/source-controller` | 64 Mio |
+| `confiance/openbao` | 47 Mio |
+| `kube-system/coredns` | 46 Mio |
+| `flux-system/helm-controller` | 36 Mio |
+| `cnpg-system/cnpg` (opérateur) | 33 Mio |
+| `kube-system/local-path-provisioner` | 30 Mio |
+| **Total des conteneurs** | **1 339 Mio** |
+
+| Mesure | Valeur |
+|---|---|
+| Conteneur `k3d-kongruenz-terrain-server-0` (`docker stats`, cache de pages compris) | 2,86 Gio |
+| Poste pendant le test (`free -m`) | utilisée 2 946 Mo, disponible 4 902 Mo |
+
+A-6, option 1 (opérateur) **tient** : Keycloak et son opérateur pèsent ≈ 860 Mio, sous le plafond de
+la famille `confiance` (2 560 Mio de limites). L'opérateur coûte à lui seul ≈ 230 Mio de plus que le
+chart (option 2), écart accepté. L'import du royaume est un Job ponctuel (limite 512 Mio, ≈ 6 min à
+la limite de CPU de 1) : non compté ci-dessus, il est terminé au moment de la mesure. Reste pour la
+tranche : CNPG de l'OS et Garage (4.4), l'OS (4.5) `[à confirmer]`.

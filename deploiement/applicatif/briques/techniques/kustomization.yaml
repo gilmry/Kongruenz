@@ -1,0 +1,8 @@
+# Espaces techniques (hors zones, plomberie/flux.yaml `espaces_techniques`) et leurs opérateurs, par
+# chart officiel. CloudNativePG entre dès la story 4.3 : le Keycloak de plateforme a sa propre base
+# (A-1, option 1) et l'import de royaume de l'opérateur Keycloak exige une base partagée avec le pod.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- cnpg-system.yaml
+- cnpg.yaml

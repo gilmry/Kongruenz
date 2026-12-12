@@ -9,6 +9,7 @@ la déclaration (avec politiques, seuls les flux déclarés passent).
 
 Modes :
   espaces  <rendu.yaml>                     ne garde que les Namespace d'un rendu Kustomize
+  techniques <flux.yaml>                    espaces techniques (hors zones) de la déclaration
   serveurs <flux.yaml> <image>              pods serveurs + Services NodePort des flux du poste
   clients  <flux.yaml> <image> <pods.json> <phase>
                                             un Job par pod déclaré, cibles = IP des serveurs
@@ -16,6 +17,9 @@ Modes :
   sentinelle <flux.yaml> <pods.json>        un flux non déclaré : espace, pod source, IP, port
   juger    <flux.yaml> <phase> <résultats> <poste.txt>
                                             verdict ; code 1 si un écart
+Le poste est essayé en HTTP (une réponse, quel que soit son code), jamais par `nc -z` : sur
+127.0.0.1, le mandataire de Docker accepte toute connexion TCP d'un port publié, même sans rien
+derrière (constaté le 2026-12-12 ; c'était la cause du faux constat de l'ancien arrêt A-7).
 """
 import json
 import sys
@@ -35,19 +39,36 @@ def decl(chemin):
 
 
 def ports_de(d):
-    return sorted({p["port"] for f in d["flux"] for p in f["ports"]})
+    """Ports des flux entre pods (les sondes serveurs écoutent sur tous)."""
+    return sorted({p["port"] for f in d["flux"] if not isinstance(f["vers"], dict) for p in f["ports"]})
+
+
+def de_zone(d, pod):
+    return d["pods"][pod]["espace"] in d["espaces"]
+
+
+def cibles_testees(d):
+    """{cible: (adresse, [ports])} : destinations hors pods (l'API), essayées sur leurs seuls ports
+    déclarés (un autre port du nœud serait fermé même sans politique : le témoin ne prouverait rien)."""
+    out = {}
+    for f in d["flux"]:
+        if isinstance(f["vers"], dict):
+            c = f["vers"]["cible"]
+            adr = d["cibles"][c]["cidr"].split("/")[0]
+            out.setdefault(c, (adr, set()))[1].update(p["port"] for p in f["ports"])
+    return {c: (a, sorted(ps)) for c, (a, ps) in sorted(out.items())}
 
 
 def port_poste(d):
     """Port des flux venus du poste (un seul dans la matrice § 8 : 8080)."""
-    return sorted({p["port"] for f in d["flux"] if "origine" in f["de"] for p in f["ports"]})[0]
+    return sorted({p["port"] for f in d["flux"] if isinstance(f["de"], dict) for p in f["ports"]})[0]
 
 
 def poste_cibles(d):
     """Pods visés depuis le poste : ceux des flux déclarés `de: {origine: poste}`, plus un témoin
     non déclaré (le premier pod qui n'en reçoit aucun), chacun sur un NodePort fixe."""
-    declares = sorted({f["vers"] for f in d["flux"] if "origine" in f["de"]})
-    autres = [p for p in sorted(d["pods"]) if p not in declares]
+    declares = sorted({f["vers"] for f in d["flux"] if isinstance(f["de"], dict)})
+    autres = [p for p in sorted(d["pods"]) if p not in declares and de_zone(d, p)]
     cibles = declares + autres[:1]
     return [(p, NODEPORT_BASE + i, p in declares) for i, p in enumerate(cibles)]
 
@@ -79,8 +100,9 @@ def serveurs(d, image):
     for nom, port, _ in poste_cibles(d):
         p = d["pods"][nom]
         docs.append({"apiVersion": "v1", "kind": "Service",
-                     "metadata": {"name": f"sonde-poste-{nom}", "namespace": p["espace"]},
-                     "spec": {"type": "NodePort", "selector": {SONDE: "serveur", "kongruenz.coop/pod": nom},
+                     "metadata": {"name": f"sonde-poste-{nom}", "namespace": p["espace"], "labels": {SONDE: "service"}},
+                     "spec": {"type": "NodePort", "externalTrafficPolicy": "Local",
+                              "selector": {SONDE: "serveur", "kongruenz.coop/pod": nom},
                               "ports": [{"port": port_poste(d), "targetPort": port_poste(d), "nodePort": port}]}})
     return docs
 
@@ -96,6 +118,11 @@ def clients(d, image, pods_json, phase):
     docs = []
     for src, p in sorted(d["pods"].items()):
         lignes = [f"t {dst} {adr[dst]} {port}" for dst in sorted(d["pods"]) if dst != src for port in ports_de(d)]
+        if de_zone(d, src):  # un espace technique n'a pas de politique : rien à prouver vers l'API
+            lignes += [f"t {c} {a} {port}" for c, (a, ps) in cibles_testees(d).items() for port in ps]
+        internet = [
+            "d=$(date +%s); if nc -z -w " + str(DELAI) + f" {INTERNET} 443 2>/dev/null; then r=OK; else r=ECHEC; fi;"
+            " echo \"INTERNET " + src + " $r $(( $(date +%s) - d ))\""] if de_zone(d, src) else []
         script = "\n".join([
             # kube-router inscrit l'IP d'un pod neuf dans ses ensembles avec retard : avant, un flux
             # déclaré échoue (en position fermée). On laisse au contrôleur le temps de l'inscrire.
@@ -104,8 +131,7 @@ def clients(d, image, pods_json, phase):
             " echo \"R " + src + " $1 $3 $r $(( $(date +%s) - d ))\"; }",
             *lignes,
             "if nslookup kubernetes.default.svc.cluster.local >/dev/null 2>&1; then r=OK; else r=ECHEC; fi; echo \"DNS " + src + " $r\"",
-            "d=$(date +%s); if nc -z -w " + str(DELAI) + f" {INTERNET} 443 2>/dev/null; then r=OK; else r=ECHEC; fi;"
-            " echo \"INTERNET " + src + " $r $(( $(date +%s) - d ))\"",
+            *internet,
             "echo FIN-SONDE",
         ])
         docs.append({"apiVersion": "batch/v1", "kind": "Job",
@@ -121,13 +147,20 @@ def clients(d, image, pods_json, phase):
 
 
 def attendu(d):
-    """{(src, dst, port): bool} avec politiques : seuls les flux déclarés entre pods passent."""
-    ouverts = {(f["de"], f["vers"], p["port"]) for f in d["flux"] if "origine" not in f["de"] for p in f["ports"]}
-    return {(s, t, port): (s, t, port) in ouverts
-            for s in d["pods"] for t in d["pods"] if s != t for port in ports_de(d)}
+    """{(src, dst, port): bool} avec politiques : seuls les flux déclarés passent, entre pods et vers
+    les cibles hors pods (l'API) depuis un pod de zone."""
+    ouverts = {(f["de"], f["vers"]["cible"] if isinstance(f["vers"], dict) else f["vers"], p["port"])
+               for f in d["flux"] if not isinstance(f["de"], dict) for p in f["ports"]}
+    att = {(s, t, port): (s, t, port) in ouverts
+           for s in d["pods"] for t in d["pods"] if s != t for port in ports_de(d)}
+    for c, (_, ps) in cibles_testees(d).items():
+        for s in d["pods"]:
+            if de_zone(d, s):
+                att.update({(s, c, port): (s, c, port) in ouverts for port in ps})
+    return att
 
 
-def juger(d, phase, resultats, poste, noeud_local=0):
+def juger(d, phase, resultats, poste):
     ecarts, lignes = [], open(resultats, encoding="utf-8").read().splitlines()
     obtenu = {}
     dns, internet = {}, {}
@@ -156,18 +189,11 @@ def juger(d, phase, resultats, poste, noeud_local=0):
         voulu = phase == "temoin"
         if ok != voulu:
             ecarts.append(f"Internet depuis {src} : {'passe' if ok else 'échoue'} ({duree} s), attendu {'passe' if voulu else 'échoue'}")
-    if set(internet) != set(d["pods"]):
-        ecarts.append(f"Internet : {len(internet)} sondes lues sur {len(d['pods'])}")
+    zones = {p for p in d["pods"] if de_zone(d, p)}
+    if set(internet) != zones:
+        ecarts.append(f"Internet : {len(internet)} sondes lues sur {len(zones)} pods de zone")
     for ligne in open(poste, encoding="utf-8").read().splitlines():
         nom, port, declare, res = ligne.split()
-        if phase == "politiques" and declare != "declare" and res == "OK" and noeud_local > 0:
-            # kube-router accepte tout trafic dont la source est le nœud local (noeud_local = nombre
-            # de ces règles comptées dans la grappe), et le NodePort traduit la source du poste en
-            # 10.42.0.1 (cni0, locale) : la politique ne peut pas filtrer le poste. Exempté
-            # seulement si la règle est constatée ; sans elle, un passage redevient un ÉCART.
-            print(f"⚠ NON PROUVÉ poste → {nom} (NodePort {port}, non déclaré) : passe ; "
-                  f"kube-router admet le nœud local ({noeud_local} règles), arrêt A-7")
-            continue
         voulu = True if phase == "temoin" else declare == "declare"
         if (res == "OK") != voulu:
             ecarts.append(f"poste → {nom} (NodePort {port}, {declare}) : {res}, attendu {'OK' if voulu else 'ECHEC'}")
@@ -186,6 +212,11 @@ def main(a):
     if m == "espaces":
         with open(a[2], encoding="utf-8") as f:
             docs = [x for x in yaml.safe_load_all(f) if x and x.get("kind") == "Namespace"]
+    elif m == "techniques":
+        # Espaces techniques (hors zones) : sans politique, mais Pod Security « restricted ».
+        docs = [{"apiVersion": "v1", "kind": "Namespace",
+                 "metadata": {"name": e, "labels": {"pod-security.kubernetes.io/enforce": "restricted"}}}
+                for e in sorted(decl(a[2]).get("espaces_techniques") or {})]
     elif m == "serveurs":
         docs = serveurs(decl(a[2]), a[3])
     elif m == "clients":
@@ -200,7 +231,7 @@ def main(a):
         print(d["pods"][s_]["espace"], f"sonde-{s_}", adr[t], port)
         return 0
     elif m == "juger":
-        return juger(decl(a[2]), a[3], a[4], a[5], int(a[6]) if len(a) > 6 else 0)
+        return juger(decl(a[2]), a[3], a[4], a[5])
     else:
         print(__doc__, file=sys.stderr)
         return 2

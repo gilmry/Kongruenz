@@ -1,0 +1,67 @@
+# Royaume de test versionné (story 4.3) : comptes fictifs, un client « personne » et un client
+# « agent », jetons d'accès de 5 minutes [hypothèse à valider], déconnexion back-channel vers l'OS.
+# Aucun secret ici : mots de passe et secret du client agent sont des marqueurs remplis par
+# l'opérateur depuis le secret `royaume-essai` (chiffré par SOPS, généré par le gate `terrain`).
+# Le gate mesure la durée de vie d'un jeton (exp − iat = 300) pour les deux clients. L'URL de
+# déconnexion back-channel est seulement rendue : l'OS n'est déployé qu'à la story 4.5, et le nom de
+# son Service y est [à confirmer].
+# Le client « personne » accepte le mot de passe direct (directAccessGrants) pour que le gate obtienne
+# un jeton sans navigateur : commodité de test du royaume de dev [hypothèse à valider : à retirer
+# hors dev].
+apiVersion: k8s.keycloak.org/v2beta1
+kind: KeycloakRealmImport
+metadata:
+  name: royaume-essai
+  namespace: confiance
+spec:
+  keycloakCRName: keycloak
+  # Le Job d'import démarre Keycloak entier : sans ces bornes, l'opérateur demande 1,7 Gi.
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: "1", memory: 512Mi }
+  placeholders:
+    MOT_DE_PASSE_PERSONNE_1:
+      secret: { name: royaume-essai, key: mot-de-passe-personne-1 }
+    MOT_DE_PASSE_PERSONNE_2:
+      secret: { name: royaume-essai, key: mot-de-passe-personne-2 }
+    SECRET_AGENT:
+      secret: { name: royaume-essai, key: secret-agent }
+  realm:
+    realm: kongruenz-essai
+    enabled: true
+    accessTokenLifespan: 300
+    users:
+    - username: personne-fictive-1
+      enabled: true
+      emailVerified: true
+      firstName: Personne
+      lastName: Fictive-Un
+      email: personne-fictive-1@exemple.invalid
+      credentials:
+      - { type: password, value: "${MOT_DE_PASSE_PERSONNE_1}", temporary: false }
+    - username: personne-fictive-2
+      enabled: true
+      emailVerified: true
+      firstName: Personne
+      lastName: Fictive-Deux
+      email: personne-fictive-2@exemple.invalid
+      credentials:
+      - { type: password, value: "${MOT_DE_PASSE_PERSONNE_2}", temporary: false }
+    clients:
+    - clientId: os-personne
+      enabled: true
+      publicClient: true
+      standardFlowEnabled: true
+      directAccessGrantsEnabled: true
+      redirectUris: ["http://127.0.0.1:30081/*"]
+      frontchannelLogout: false
+      attributes:
+        backchannel.logout.url: "http://os-associe.os.svc.cluster.local:8080/v1/revocations"
+        backchannel.logout.session.required: "true"
+    - clientId: os-agent
+      enabled: true
+      publicClient: false
+      secret: "${SECRET_AGENT}"
+      standardFlowEnabled: false
+      directAccessGrantsEnabled: false
+      serviceAccountsEnabled: true

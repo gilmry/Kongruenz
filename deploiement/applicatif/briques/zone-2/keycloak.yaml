@@ -1,0 +1,50 @@
+# Keycloak de plateforme par l'opérateur (A-6, option 1), sur sa base propre (keycloak-pg). HTTP en
+# clair au cluster local (architecture § 8, hypothèse à valider). Le compte d'administration
+# d'amorçage vient d'un secret chiffré par SOPS (`keycloak-admin-amorce`, généré par le gate).
+# L'opérateur ne pose pas de contexte de sécurité : on le donne par `unsupported.podTemplate`, seule
+# voie offerte par la ressource Keycloak, exigée par Pod Security « restricted ».
+# `startOptimized: false` : l'image officielle n'est pas pré-construite (constaté : avec l'option
+# optimisée, premier démarrage refusé).
+apiVersion: k8s.keycloak.org/v2beta1
+kind: Keycloak
+metadata:
+  name: keycloak
+  namespace: confiance
+spec:
+  instances: 1
+  image: quay.io/keycloak/keycloak:26.8.2@sha256:b12c63c23040beff917078db3d32acfefae21383dc96362cd4b47dd7a9e3ec43
+  startOptimized: false
+  db:
+    vendor: postgres
+    host: keycloak-pg-rw
+    database: keycloak
+    usernameSecret: { name: keycloak-pg-app, key: username }
+    passwordSecret: { name: keycloak-pg-app, key: password }
+  http:
+    httpEnabled: true
+  hostname:
+    strict: false
+  bootstrapAdmin:
+    user:
+      secret: keycloak-admin-amorce
+  ingress:
+    enabled: false
+  # L'opérateur pose sinon sa propre NetworkPolicy, qui ouvre 8080 et 9000 à tout espace de noms
+  # (constaté le 2026-12-12) : une ouverture hors de plomberie/flux.yaml. Seule la plomberie ouvre.
+  networkPolicy:
+    enabled: false
+  resources:
+    requests: { cpu: 100m, memory: 512Mi }
+    limits: { cpu: "1", memory: 768Mi }
+  unsupported:
+    podTemplate:
+      spec:
+        nodeSelector:
+          kongruenz.coop/zone-2: oui
+        securityContext:
+          runAsNonRoot: true
+          seccompProfile: { type: RuntimeDefault }
+        containers:
+        - securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }

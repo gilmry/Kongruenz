@@ -1,0 +1,25 @@
+# Sources : l'artefact OCI du dossier deploiement/ et les charts officiels, poussés au registre local
+# (`k3d-kongruenz-registre`, port 5000 dans le réseau de la grappe, 5111 sur l'hôte). Registre local
+# en HTTP : `insecure` ne vaut que pour lui.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: deploiement
+  namespace: flux-system
+spec:
+  interval: 1m
+  url: oci://k3d-kongruenz-registre:5000/kongruenz/deploiement
+  ref:
+    tag: dev
+  insecure: true
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: charts
+  namespace: flux-system
+spec:
+  type: oci
+  interval: 10m
+  url: oci://k3d-kongruenz-registre:5000/charts
+  insecure: true

@@ -1,0 +1,28 @@
+# Ouverture nommée d'après la matrice de l'architecture § 8, déclarée dans plomberie/flux.yaml.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: import-royaume-vers-postgresql-entree
+  namespace: confiance
+  annotations:
+    kongruenz.coop/flux: import-royaume-vers-postgresql
+    kongruenz.coop/matrice: import du royaume (Job de l'opérateur Keycloak) → PostgreSQL
+      de Keycloak, 5432 (A-2)
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: keycloak-pg
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: confiance
+      podSelector:
+        matchLabels:
+          app: keycloak-realm-import
+          app.kubernetes.io/managed-by: keycloak-operator
+    ports:
+    - protocol: TCP
+      port: 5432

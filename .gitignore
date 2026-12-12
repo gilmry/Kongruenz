@@ -41,3 +41,7 @@ deploiement/**/charts/*.tgz
 deploiement/**/Chart.lock
 deploiement/secrets-test/
 *.agekey
+# Poste-k3d (story 4.3) : clés age de TEST par zone, parts de déverrouillage d'OpenBao chiffrées par
+# age, et tout ce que le gate `terrain` produit en local. Jamais versionné.
+deploiement/poste-k3d/local/
+__pycache__/

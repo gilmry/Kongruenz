@@ -163,6 +163,17 @@ Ordre : **Sprint 0**, puis épopées 1 → 2 → 3, l'épopée 4 en parallèle d
 ### Story 4.3 — Briques de confiance : OpenBao et Keycloak par Flux (FR-032)
 - **Gherkin** : `Flux, depuis un OCIRepository du registre local, installe OpenBao (transit, clé ed25519 non exportable) et Keycloak (royaume de test versionné, comptes fictifs, clients personne et agent, jetons d'accès de 5 minutes [hypothèse à valider], déconnexion back-channel vers l'OS).`
 - **Classes** : `@happy` réconciliation verte · `@negative` manifeste invalide bloque sa Kustomization seulement · `@edge` premier démarrage à vide (initialisation et descellement de test) · `@security` secrets d'amorçage chiffrés par SOPS avec une clé age de test ; aucun secret en clair dans `deploiement/`.
+- **Fait (2026-12-12, gate `terrain`)** : Flux depuis l'OCIRepository du registre local ; OpenBao en raft
+  persistant (pas de mode dev), initialisé et descellé au premier démarrage, redémarré puis déverrouillé
+  par `harness/deverrouiller-openbao.sh`, la signature d'avant le redémarrage se vérifie encore ;
+  instantané pris après la création de la clé ; Keycloak par l'opérateur sur sa base propre (CNPG entre
+  donc en 4.3, A-1), royaume importé, jetons mesurés à 300 s, faux secret refusé ; secrets d'amorçage
+  tirés au hasard, chiffrés par SOPS vers une clé age de test par zone (la clé de la zone 1 ne déchiffre
+  pas la zone 2), déchiffrés par Flux et comparés ; manifeste invalide : sa Kustomization seule échoue ;
+  aucune politique réseau hors `flux.yaml` (celle que l'opérateur Keycloak pose d'office est coupée) ;
+  depuis le poste, seul Keycloak répond, et ne répond plus sans son ouverture déclarée (A-7 levé).
+  Rendu seulement : déconnexion back-channel (l'OS arrive en 4.5). Consigné pour 4.5 : refus d'écrire
+  pendant qu'OpenBao est scellé (A-9). Mémoire : `docs/pilotage/memoire-terrain.md`.
 - **Couche** : IaC · **Taille** : L · **Tours** : 5
 
 ### Story 4.4 — Briques de données : CloudNativePG et Garage par Flux (FR-032)

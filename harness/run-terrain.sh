@@ -7,8 +7,18 @@
 #      l'adresse source du poste vue par les pods y est constatée ;
 #   4. plomberie complète appliquée, attente bornée que le contrôleur l'applique ;
 #   5. AVEC politiques : seuls les flux déclarés passent, le DNS interne passe, Internet échoue, et
-#      depuis le poste seuls les NodePort déclarés passent ;
-#   6. mémoire mesurée (free -m, docker stats) ; grappe et registre détruits (trap), eux seuls.
+#      depuis le poste (en HTTP) seuls les NodePort déclarés répondent ;
+#   6. mémoire mesurée (free -m, docker stats) ;
+# puis la story 4.3, sur la même grappe, sondes retirées :
+#   7. Flux installé ; secrets d'amorçage tirés au hasard, chiffrés par SOPS vers la clé age de test
+#      de la zone 2 (locale, ignorée par git) ; artefact OCI de deploiement/ et charts officiels
+#      (empreintes de versions.env) poussés au registre local ; une Kustomization par zone ;
+#   8. OpenBao : premier démarrage à vide, initialisation et descellement par
+#      harness/deverrouiller-openbao.sh ; transit, clé ed25519 non exportable ; instantané ;
+#      redémarrage → scellé → déverrouillé → la signature d'avant se vérifie encore ;
+#   9. Keycloak par l'opérateur, base propre (CNPG), royaume de test : jetons mesurés à 300 s ;
+#  10. exposition au poste par les seuls Services déclarés ; un manifeste invalide ne fait tomber que
+#      sa Kustomization ; mémoire par conteneur ; grappe et registre détruits (trap), eux seuls.
 # Les sondes portent les étiquettes déclarées, pas les vraies briques : elles prouvent les politiques.
 # Ne touche à aucun autre conteneur. KZ_TERRAIN_GARDER=1 garde la grappe pour l'enquête.
 set -uo pipefail
@@ -23,16 +33,26 @@ source "$D/versions.env"
 GRAPPE=kongruenz-terrain; REGISTRE=kongruenz-registre
 R="$KZ_RACINE/harness/rapports/terrain"; mkdir -p "$R"
 T="$(mktemp -d)"; export KUBECONFIG="$T/kubeconfig"
-for o in k3d kubectl kustomize docker python3; do command -v "$o" >/dev/null || { echo "terrain: 🔴 $o absent"; exit 1; }; done
+for o in k3d kubectl kustomize docker python3 flux helm sops age age-keygen curl nc; do command -v "$o" >/dev/null || { echo "terrain: 🔴 $o absent"; exit 1; }; done
 
 menage() {
   if [ -n "${KZ_TERRAIN_GARDER:-}" ]; then echo "grappe gardée : KUBECONFIG=$KUBECONFIG"; return; fi
   k3d cluster delete "$GRAPPE" >/dev/null 2>&1
   k3d registry delete "k3d-$REGISTRE" >/dev/null 2>&1
+  # Le réseau Docker de la grappe survit si le registre y était encore attaché : il est à nous
+  # (nommé d'après la grappe) et vide, on le retire, sinon la levée suivante reprendrait son adresse.
+  docker network rm "k3d-$GRAPPE" >/dev/null 2>&1
   rm -rf "$T"
 }
 trap menage EXIT
 echec() { echo "terrain: 🔴 $*"; exit 1; }
+ressources() {  # contrôle avant tout tirage d'images (règle du poste : 20 Go libres sur /mnt/z)
+  local dispo libre; dispo=$(free -m | awk '/^Mem:/ {print $7}')
+  libre=$(df -BG --output=avail /mnt/z 2>/dev/null | tail -1 | tr -dc 0-9); libre=${libre:-0}
+  echo "  mémoire disponible ${dispo} Mo ; /mnt/z libre ${libre} Go"
+  [ "$dispo" -ge 2500 ] || echec "moins de 2,5 Go de mémoire disponible"
+  [ "$libre" -ge 20 ] || echec "moins de 20 Go libres sur /mnt/z : aucun tirage d'images"
+}
 etape() { echo ""; echo "▶ $*"; }
 
 etape "ports et noms libres"
@@ -43,6 +63,12 @@ k3d cluster list -o json | python3 -c 'import json,sys; sys.exit(any(c["name"]==
   || echec "une grappe $GRAPPE existe déjà (reste d'une session ? k3d cluster delete $GRAPPE)"
 
 etape "grappe k3d $GRAPPE ($K3S_IMAGE)"
+ressources
+# Un réseau resté d'une session (vide, à notre nom) garderait son ancien sous-réseau.
+if docker network inspect "k3d-$GRAPPE" >/dev/null 2>&1; then
+  [ "$(docker network inspect "k3d-$GRAPPE" --format '{{len .Containers}}')" = 0 ] || echec "réseau k3d-$GRAPPE occupé"
+  docker network rm "k3d-$GRAPPE" >/dev/null || echec "réseau k3d-$GRAPPE resté d'une session"
+fi
 k3d registry create "$REGISTRE" --port 127.0.0.1:5111 >"$T/k3d.log" 2>&1 || { cat "$T/k3d.log"; echec "registre"; }
 timeout 300 k3d cluster create --config "$D/poste-k3d/k3d.yaml" --image "$K3S_IMAGE" --wait --timeout 240s >>"$T/k3d.log" 2>&1 \
   || { tail -20 "$T/k3d.log"; echec "création de la grappe"; }
@@ -51,21 +77,36 @@ kubectl wait --for=condition=Ready node --all --timeout=180s >/dev/null || echec
 timeout 180 bash -c 'until kubectl -n kube-system get deploy coredns >/dev/null 2>&1; do sleep 3; done' || echec "coredns absent"
 kubectl -n kube-system rollout status deploy/coredns --timeout=180s >/dev/null || echec "coredns non prêt"
 kubectl version -o json | python3 -c 'import json,sys; print("  serveur", json.load(sys.stdin)["serverVersion"]["gitVersion"])'
+# L'API vue par une politique est l'adresse du nœud serveur (après traduction) : elle doit être la
+# cible déclarée dans flux.yaml, sinon les ouvertures vers l'API viseraient une autre machine.
+api_vue="$(kubectl get endpointslice -n default -l kubernetes.io/service-name=kubernetes -o jsonpath='{.items[0].endpoints[0].addresses[0]}')"
+api_decl="$(python3 -c 'import yaml,sys; print(yaml.safe_load(open(sys.argv[1]))["cibles"]["api"]["cidr"])' "$FLUX")"
+echo "  API de la grappe : $api_vue ; déclarée : $api_decl"
+[ "$api_vue/32" = "$api_decl" ] || echec "l'API de la grappe ($api_vue) n'est pas la cible déclarée ($api_decl)"
 
 etape "espaces de noms de chaque zone (poste-k3d × dev), sans politique"
 for z in "$P"/environnements/dev/poste-k3d/zone-*; do kustomize build "$z"; echo "---"; done >"$T/plomberie.yaml"
 python3 "$S" espaces "$T/plomberie.yaml" | kubectl apply -f - >/dev/null || echec "espaces"
+python3 "$S" techniques "$FLUX" | kubectl apply -f - >/dev/null || echec "espaces techniques"
 
 etape "sondes serveurs ($SONDE_IMAGE)"
 python3 "$S" serveurs "$FLUX" "$SONDE_IMAGE" | kubectl apply -f - >/dev/null || echec "sondes serveurs refusées (Pod Security ?)"
 kubectl wait --for=condition=Ready pod -A -l kongruenz.coop/sonde=serveur --timeout=240s >/dev/null || { kubectl get pods -A -o wide; echec "sondes non prêtes"; }
 kubectl get pods -A -l kongruenz.coop/sonde=serveur -o json >"$T/pods.json"
 
-# poste <phase> : chaque NodePort de `sondes.py poste`, depuis l'hôte (nc -z, délai 2 s).
+# poste <phase> : chaque NodePort de `sondes.py poste`, depuis l'hôte, en HTTP (délai 5 s).
 poste() {
   : >"$T/poste-$1.txt"
   python3 "$S" poste "$FLUX" | while read -r nom port declare; do
-    if timeout 5 nc -z -w 2 127.0.0.1 "$port" 2>/dev/null; then r=OK; else r=ECHEC; fi
+    # Une réponse HTTP (même 404) prouve le passage ; `nc -z` ne prouve rien ici : le mandataire de
+    # Docker accepte toute connexion sur un port publié de 127.0.0.1, même sans rien derrière.
+    # Jusqu'à 15 s d'essais : juste après le départ des pods, le NodePort n'est pas encore câblé
+    # (constaté : un essai immédiat sans réponse, puis 404 quelques secondes après).
+    r=ECHEC
+    for _ in 1 2 3 4 5; do
+      if [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 "http://127.0.0.1:$port/" 2>/dev/null)" != 000 ]; then r=OK; break; fi
+      sleep 1
+    done
     echo "$nom $port $declare $r" >>"$T/poste-$1.txt"
   done
 }
@@ -94,6 +135,7 @@ ns_pod="$(python3 -c 'import json,sys; i=[x for x in json.load(open(sys.argv[1])
 vu="$(kubectl -n "${ns_pod%% *}" logs "${ns_pod#* }" | grep -o '^\[[^]]*\]' | tail -1 | sed -e 's/^\[//' -e 's/\]$//' -e 's/^::ffff://' -e 's/:[0-9]*$//')"
 declare_cidr="$(python3 -c 'import yaml,sys; print(yaml.safe_load(open(sys.argv[1]))["origines"]["poste"]["cidr"])' "$FLUX")"
 echo "  adresse du poste vue par le pod : ${vu:-inconnue} ; déclarée : $declare_cidr" | tee "$R/adresse-poste.txt"
+[ "${vu:-inconnue}/32" = "$declare_cidr" ] || echec "le poste arrive avec l'adresse ${vu:-inconnue}, la déclaration dit $declare_cidr"
 
 etape "plomberie complète (poste-k3d × dev, toutes les zones)"
 kubectl apply -f "$T/plomberie.yaml" >/dev/null || echec "plomberie refusée"
@@ -106,20 +148,239 @@ timeout 120 bash -c "while kubectl -n $s_ns exec $s_pod -- nc -z -w 2 $s_ip $s_p
   || echec "le contrôleur n'a pas appliqué les politiques en 120 s (k3s sous k3d : arrêt à noter, pas de Calico ni Cilium)"
 echo "  politiques effectives après $(( $(date +%s) - debut )) s"
 
-# Constat du substrat (arrêt A-7) : kube-router admet tout trafic venu du nœud local.
-n_local="$(docker exec "k3d-$GRAPPE-server-0" sh -c 'iptables-save | grep -c "addrtype --src-type LOCAL -j ACCEPT"')" || n_local=0
-echo "  règles kube-router « nœud local admis » : $n_local (le poste passe par le nœud : non filtrable ici)" | tee "$R/constat-noeud-local.txt"
-
 etape "avec politiques : seuls les flux déclarés passent"
 poste politiques
 sonder politiques
-python3 "$S" juger "$FLUX" politiques "$T/politiques.txt" "$T/poste-politiques.txt" "${n_local:-0}" | tee "$R/verdict-politiques.txt"
+python3 "$S" juger "$FLUX" politiques "$T/politiques.txt" "$T/poste-politiques.txt" | tee "$R/verdict-politiques.txt"
 verdict=${PIPESTATUS[0]}
 
-etape "mémoire"
+[ "$verdict" -eq 0 ] || echec "un flux ne se comporte pas comme déclaré (rapports : $R)"
+
+etape "mémoire (sondes seules)"
 { echo "# $(date -Iseconds) — poste-k3d × dev, sondes seules"; free -m
   docker stats --no-stream --format '{{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}' $(docker ps --format '{{.Names}}' | grep -E "^k3d-($GRAPPE|$REGISTRE)") ; } | tee "$R/memoire.txt"
 
+# ------------------------------------------------------------------------------------------------
+# Story 4.3 : briques de confiance par Flux, depuis le registre local.
+# ------------------------------------------------------------------------------------------------
+etape "fin des sondes"
+kubectl delete job,pod,service -A -l kongruenz.coop/phase --wait=false >/dev/null 2>&1
+kubectl delete pod,service -A -l kongruenz.coop/sonde --wait=true --timeout=120s >/dev/null 2>&1
+kubectl delete job -A -l kongruenz.coop/phase --wait=true --timeout=120s >/dev/null 2>&1
+ressources
+
+etape "Flux ($FLUX_VERSION : $FLUX_COMPOSANTS)"
+timeout 600 flux install --components "$FLUX_COMPOSANTS" --network-policy=false >"$T/flux.log" 2>&1 \
+  || { tail -5 "$T/flux.log"; echec "installation de Flux"; }
+
+etape "secrets d'amorçage : tirés au hasard, chiffrés par SOPS vers la clé age de test de leur zone"
+L="$D/poste-k3d/local"; mkdir -p "$L"; chmod 700 "$L"
+CLE="$L/cle-age-test-zone-2.txt"
+for z in 1 2; do  # un destinataire SOPS par zone (Sluis ADR-043 § 5) ; clés locales, ignorées par git
+  c="$L/cle-age-test-zone-$z.txt"
+  [ -f "$c" ] || { age-keygen -o "$c" 2>/dev/null && echo "  clé de test de la zone $z créée (locale, ignorée par git)"; }
+  chmod 600 "$c"
+  kubectl -n flux-system create secret generic "sops-age-zone-$z" --from-file=age.agekey="$c" >/dev/null \
+    || echec "secret de déchiffrement de Flux (zone $z)"
+done
+ART="$T/artefact"; mkdir -p "$ART"
+tar -C "$D" --exclude=./poste-k3d/local --exclude='*.tgz' --exclude=Chart.lock -cf - . | tar -C "$ART" -xf -
+CLAIR="$T/clair"; ( umask 077; python3 "$D/poste-k3d/secrets-dev.py" "$CLAIR" "$T/empreintes.txt" ) || echec "génération des secrets"
+for zd in "$CLAIR"/zone-*; do
+  z="${zd##*/}"; pub="$(age-keygen -y "$L/cle-age-test-$z.txt")"; mkdir -p "$ART/secrets/dev/$z"
+  # Configuration SOPS explicite : celle du dépôt (.sops.yaml du gabarit initial) ne vaut pas ici.
+  printf 'creation_rules:\n  - age: %s\n    encrypted_regex: "^(data|stringData)$"\n' "$pub" >"$T/sops-$z.yaml"
+  for f in "$zd"/*.yaml; do
+    sops --config "$T/sops-$z.yaml" --encrypt "$f" >"$ART/secrets/dev/$z/$(basename "$f" .yaml).sops.yaml" \
+      || echec "chiffrement SOPS de $(basename "$f")"
+  done
+done
+# Aucun clair dans l'artefact : chaque valeur tirée est cherchée telle quelle, elle doit être absente.
+python3 - "$CLAIR" "$ART" <<'PY' || echec "une valeur de secret en clair dans l'artefact"
+import os, sys, yaml
+clair, art = sys.argv[1], sys.argv[2]
+vals = [v for r, _, fs in os.walk(clair) for f in fs for v in yaml.safe_load(open(os.path.join(r, f)))["stringData"].values() if len(v) > 16]
+for racine, _, fichiers in os.walk(art):
+    for n in fichiers:
+        texte = open(os.path.join(racine, n), "rb").read()
+        if any(v.encode() in texte for v in vals):
+            sys.exit(f"clair trouvé dans {n}")
+print(f"  {len(vals)} valeurs tirées, aucune en clair dans l'artefact")
+PY
+rm -rf "$CLAIR"
+grep -L '^sops:' "$ART"/secrets/dev/zone-*/*.sops.yaml | grep -q . && echec "un secret sans métadonnées SOPS"
+# La clé de la zone 1 ne déchiffre pas les secrets de la zone 2 (destinataires distincts).
+if SOPS_AGE_KEY_FILE="$L/cle-age-test-zone-1.txt" sops --config "$T/sops-zone-2.yaml" --decrypt "$(ls "$ART"/secrets/dev/zone-2/*.sops.yaml | head -1)" >/dev/null 2>&1; then
+  echec "la clé de la zone 1 déchiffre un secret de la zone 2"
+fi
+echo "  la clé de la zone 1 ne déchiffre pas la zone 2"
+
+etape "artefact OCI et charts officiels au registre local"
+rev="$(git -C "$KZ_RACINE" branch --show-current 2>/dev/null || echo local)@sha1:$(git -C "$KZ_RACINE" rev-parse HEAD 2>/dev/null || echo 0000000000000000000000000000000000000000)"
+timeout 120 flux push artifact "oci://127.0.0.1:5111/kongruenz/deploiement:dev" --path="$ART" \
+  --source="kongruenz-terrain" --revision="$rev" >"$T/push.log" 2>&1 || { cat "$T/push.log"; echec "poussée de l'artefact"; }
+CACHE="$HOME/.cache/kongruenz-terrain/charts"; mkdir -p "$CACHE"
+pousser_chart() {  # <dépôt> <nom> <version> <sha256>
+  local tgz="$CACHE/$2-$3.tgz"
+  [ -f "$tgz" ] || timeout 120 helm pull "$2" --repo "$1" --version "$3" -d "$CACHE" >/dev/null 2>&1 || echec "tirage du chart $2 $3"
+  [ "$(sha256sum "$tgz" | cut -d' ' -f1)" = "$4" ] || echec "empreinte du chart $2 $3 différente de versions.env"
+  timeout 120 helm push "$tgz" oci://127.0.0.1:5111/charts --plain-http >/dev/null 2>&1 || echec "poussée du chart $2"
+  echo "  $2 $3 : empreinte conforme, poussé"
+}
+pousser_chart https://openbao.github.io/openbao-helm openbao "$OPENBAO_CHART_VERSION" "$OPENBAO_CHART_SHA256"
+pousser_chart https://cloudnative-pg.github.io/charts cloudnative-pg "$CNPG_CHART_VERSION" "$CNPG_CHART_SHA256"
+
+etape "amorce Flux : une Kustomization par zone, secrets déchiffrés par Flux"
+kubectl apply -k "$D/poste-k3d/flux-dev" >/dev/null || echec "amorce Flux"
+attendre_ks() {  # <délai> <kustomization…>
+  local delai=$1; shift
+  kubectl -n flux-system wait kustomization "$@" --for=condition=Ready --timeout="$delai" >/dev/null \
+    || { kubectl -n flux-system get kustomization,helmrelease -A; echec "Kustomization non prête : $*"; }
+}
+attendre_ks 600s plomberie-zone-1 plomberie-zone-2 techniques secrets-zone-2
+# Flux a déchiffré : la valeur du secret dans la grappe a l'empreinte de la valeur tirée.
+while read -r ns nom cle emp; do
+  v="$(kubectl -n "$ns" get secret "$nom" -o jsonpath="{.data.$cle}" | base64 -d | sha256sum | cut -d' ' -f1)"
+  [ "$v" = "$emp" ] || echec "secret $ns/$nom ($cle) : déchiffré par Flux ≠ valeur tirée"
+done <"$T/empreintes.txt"
+echo "  $(wc -l <"$T/empreintes.txt") valeurs déchiffrées par Flux, égales aux valeurs tirées"
+
+etape "OpenBao : premier démarrage à vide, initialisation et descellement de test"
+timeout 900 bash -c 'until kubectl -n confiance get pod openbao-0 >/dev/null 2>&1; do sleep 5; done' || echec "pod openbao-0 absent"
+kubectl -n confiance wait --for=jsonpath='{.status.phase}'=Running pod/openbao-0 --timeout=600s >/dev/null || echec "OpenBao ne démarre pas"
+timeout 120 bash -c 'until kubectl -n confiance exec openbao-0 -- bao status >/dev/null 2>&1; [ $? -eq 2 ]; do sleep 3; done' \
+  || echec "OpenBao ne répond pas scellé"
+rm -f "$L/parts-openbao.age"
+bash "$KZ_RACINE/harness/deverrouiller-openbao.sh" --initialiser || echec "initialisation ou descellement"
+# bao_racine <commande bao…> : jeton racine de test lu dans les parts chiffrées, passé par l'entrée
+# standard (jamais en argument ni à l'écran).
+bao_racine() {
+  age -d -i "$CLE" "$L/parts-openbao.age" | python3 -c 'import json,sys; print(json.load(sys.stdin)["root_token"])' \
+    | kubectl -n confiance exec -i openbao-0 -- sh -c "read -r BAO_TOKEN; export BAO_TOKEN; $*"
+}
+
+etape "OpenBao : transit, clé ed25519 non exportable"
+bao_racine "bao secrets enable transit" >/dev/null || echec "moteur transit"
+bao_racine "bao write -f transit/keys/signature-audit type=ed25519 exportable=false" >/dev/null || echec "clé de transit"
+bao_racine "bao read -format=json transit/keys/signature-audit" \
+  | python3 -c 'import json,sys; d=json.load(sys.stdin)["data"]; assert d["type"]=="ed25519" and d["exportable"] is False, d; print("  clé signature-audit : ed25519, exportable=false")' \
+  || echec "clé de transit : type ou exportabilité"
+if bao_racine "bao read transit/export/signing-key/signature-audit" >/dev/null 2>&1; then echec "la clé de transit s'exporte"; fi
+echo "  export de la clé : refusé"
+entree="$(printf 'entree-audit-essai-4.3' | base64)"
+sig="$(bao_racine "bao write -field=signature transit/sign/signature-audit input=$entree")" || echec "signature"
+[ "$(bao_racine "bao write -field=valid transit/verify/signature-audit input=$entree signature=$sig")" = true ] || echec "vérification"
+echo "  signature et vérification : OK"
+
+etape "OpenBao : instantané après création de la clé"
+bao_racine "bao operator raft snapshot save /tmp/instantane.snap" >/dev/null || echec "instantané"
+kubectl -n confiance exec openbao-0 -- cat /tmp/instantane.snap >"$T/instantane-openbao.snap"
+kubectl -n confiance exec openbao-0 -- rm -f /tmp/instantane.snap
+[ -s "$T/instantane-openbao.snap" ] || echec "instantané vide"
+echo "  instantané : $(stat -c %s "$T/instantane-openbao.snap") octets (vers le bucket « sauvegardes de la confiance » en 4.4 ; restauration : story 4.6)"
+
+etape "OpenBao : redémarrage → scellé → déverrouillé par script → la clé de transit a survécu"
+kubectl -n confiance delete pod openbao-0 --wait=true --timeout=120s >/dev/null
+timeout 300 bash -c 'until kubectl -n confiance get pod openbao-0 -o jsonpath="{.status.phase}" 2>/dev/null | grep -q Running; do sleep 3; done' \
+  || echec "OpenBao ne redémarre pas"
+timeout 120 bash -c 'until kubectl -n confiance exec openbao-0 -- bao status >/dev/null 2>&1; [ $? -eq 2 ]; do sleep 3; done' \
+  || echec "OpenBao redémarré n'est pas scellé"
+echo "  redémarré : scellé"
+bash "$KZ_RACINE/harness/deverrouiller-openbao.sh" || echec "déverrouillage après redémarrage"
+[ "$(bao_racine "bao write -field=valid transit/verify/signature-audit input=$entree signature=$sig")" = true ] \
+  || echec "la signature d'avant le redémarrage ne se vérifie plus : clé perdue"
+echo "  signature d'avant le redémarrage : toujours vérifiée (stockage persistant)"
+
+etape "Keycloak : opérateur, base propre, royaume de test"
+attendre_ks 1500s briques-zone-2
+kubectl -n confiance wait keycloak/keycloak --for=condition=Ready --timeout=900s >/dev/null || echec "Keycloak non prêt"
+kubectl -n confiance wait keycloakrealmimport/royaume-essai --for=condition=Done --timeout=1200s >/dev/null || echec "royaume non importé"
+echo "  Keycloak prêt, royaume kongruenz-essai importé"
+jeton() {  # <client> <données…> : imprime exp − iat du jeton d'accès, ou ECHEC
+  curl -s --max-time 20 "http://127.0.0.1:30080/realms/kongruenz-essai/protocol/openid-connect/token" -d "client_id=$1" "${@:2}" \
+    | python3 -c 'import json,sys,base64
+d=json.load(sys.stdin); t=d.get("access_token")
+if not t: print("ECHEC"); sys.exit()
+p=t.split(".")[1]; p+="="*(-len(p)%4); c=json.loads(base64.urlsafe_b64decode(p)); print(c["exp"]-c["iat"])'
+}
+lire() { kubectl -n confiance get secret royaume-essai -o jsonpath="{.data.$1}" | base64 -d; }
+d1="$(jeton os-personne -d grant_type=password -d username=personne-fictive-1 --data-urlencode "password@"<(lire mot-de-passe-personne-1))"  # gitleaks:allow (compte fictif du royaume de test ; le mot de passe est lu du secret déchiffré)
+d2="$(jeton os-agent -d grant_type=client_credentials --data-urlencode "client_secret@"<(lire secret-agent))"
+d3="$(jeton os-agent -d grant_type=client_credentials -d client_secret=faux)"
+echo "  durée de vie mesurée (exp − iat) : personne ${d1} s ; agent ${d2} s ; agent au faux secret : ${d3}" | tee "$R/jetons.txt"
+[ "$d1" = 300 ] && [ "$d2" = 300 ] || echec "durée de vie des jetons ≠ 300 s"
+[ "$d3" = ECHEC ] || echec "un faux secret d'agent obtient un jeton"
+
+etape "aucune politique réseau hors déclaration dans les zones (une brique n'ouvre rien d'elle-même)"
+hors="$(kubectl get netpol -A -o json | python3 -c 'import json,sys,yaml
+d=yaml.safe_load(open(sys.argv[1])); zones=set(d["espaces"])
+for n in json.load(sys.stdin)["items"]:
+    m=n["metadata"]
+    if m["namespace"] in zones and m["name"] not in ("refus-par-defaut","dns-sortant") and "kongruenz.coop/flux" not in (m.get("annotations") or {}):
+        print(m["namespace"]+"/"+m["name"])' "$FLUX")"
+[ -z "$hors" ] || echec "politique réseau posée hors de flux.yaml : $hors"
+echo "  $(kubectl get netpol -A --no-headers | wc -l) politiques, toutes déclarées"
+
+etape "exposition au poste : seuls les Services déclarés, et la politique déclarée les ouvre"
+exposes="$(kubectl get svc -A -o json | python3 -c 'import json,sys
+for s in json.load(sys.stdin)["items"]:
+    if s["spec"].get("type") in ("NodePort", "LoadBalancer"):
+        print(s["metadata"]["namespace"] + "/" + s["metadata"]["name"], (s["metadata"].get("annotations") or {}).get("kongruenz.coop/flux", "-"))')"
+echo "$exposes" | sed 's/^/  /'
+[ "$exposes" = "confiance/keycloak-poste associe-vers-keycloak" ] || echec "un Service exposé au poste n'est pas déclaré"
+code_poste() { curl -s -o /dev/null -w '%{http_code}' --max-time 8 "http://127.0.0.1:$1${2:-/}" 2>/dev/null; }
+[ "$(code_poste 30080 /realms/kongruenz-essai)" = 200 ] || echec "Keycloak injoignable depuis le poste par son Service déclaré"
+for p in 30081 30082; do [ "$(code_poste "$p")" = 000 ] || echec "le port $p du poste répond sans Service déclaré"; done
+echo "  30080 → Keycloak (déclaré, HTTP 200) ; 30081 et 30082 : aucune réponse"
+# Contre-épreuve : sans son ouverture déclarée (ipBlock de l'origine poste), Keycloak ne répond plus
+# au poste ; la politique, pas le Service seul, porte l'ouverture.
+flux suspend kustomization plomberie-zone-2 >/dev/null 2>&1 || echec "suspension de plomberie-zone-2"
+kubectl -n confiance get netpol associe-vers-keycloak-entree -o yaml >"$T/np-poste.yaml"
+kubectl -n confiance delete netpol associe-vers-keycloak-entree >/dev/null
+sleep 8; sans="$(code_poste 30080 /realms/kongruenz-essai)"
+flux resume kustomization plomberie-zone-2 >/dev/null 2>&1 || echec "reprise de plomberie-zone-2"
+attendre_ks 300s plomberie-zone-2
+timeout 60 bash -c 'until [ "$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 http://127.0.0.1:30080/realms/kongruenz-essai)" = 200 ]; do sleep 3; done' \
+  || echec "ouverture rétablie par Flux, Keycloak toujours injoignable"
+[ "$sans" = 000 ] || echec "sans son ouverture déclarée, Keycloak répond encore au poste (HTTP $sans)"
+echo "  contre-épreuve : ouverture retirée → aucune réponse ; rétablie par Flux → 200"
+
+etape "manifeste invalide : sa Kustomization seule échoue (@negative)"
+kubectl apply -f - >/dev/null <<'KS' || echec "Kustomization d'essai"
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: essai-invalide
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./tests/flux-invalide
+  prune: true
+  sourceRef:
+    kind: OCIRepository
+    name: deploiement
+KS
+timeout 180 bash -c 'until kubectl -n flux-system get kustomization essai-invalide -o jsonpath="{.status.conditions[?(@.type==\"Ready\")].status}" 2>/dev/null | grep -q False; do sleep 3; done' \
+  || echec "le manifeste invalide n'a pas fait échouer sa Kustomization"
+etats="$(kubectl -n flux-system get kustomization -o jsonpath='{range .items[*]}{.metadata.name}={.status.conditions[?(@.type=="Ready")].status} {end}')"
+echo "  $etats"
+for k in plomberie-zone-1 plomberie-zone-2 techniques secrets-zone-2 briques-zone-2; do
+  grep -q "$k=True" <<<"$etats" || echec "la Kustomization $k est tombée avec le manifeste invalide"
+done
+kubectl -n flux-system delete kustomization essai-invalide >/dev/null
+
+etape "mémoire (briques de confiance levées)"
+{ echo "# $(date -Iseconds) — poste-k3d × dev, Flux + OpenBao + Keycloak (opérateur, base, royaume)"; free -m
+  docker stats --no-stream --format '{{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}' $(docker ps --format '{{.Names}}' | grep -E "^k3d-($GRAPPE|$REGISTRE)")
+  echo "# par conteneur (crictl, working set)"
+  docker exec "k3d-$GRAPPE-server-0" crictl stats -o json 2>/dev/null | python3 -c 'import json,sys
+d=json.load(sys.stdin)["stats"]
+m=lambda s: int(((s.get("memory") or {}).get("workingSetBytes") or {}).get("value", 0))/1048576
+for s in sorted(d, key=m, reverse=True):
+    l=s["attributes"]["labels"]
+    n="/".join(l.get("io.kubernetes."+k, "?") for k in ("pod.namespace", "pod.name", "container.name"))
+    if m(s) > 0: print(f"{m(s):7.0f} Mio  {n}")
+print(f"{sum(map(m, d)):7.0f} Mio  total")'; } | tee "$R/memoire-briques.txt"
+
 echo ""
-[ "$verdict" -eq 0 ] || echec "un flux ne se comporte pas comme déclaré (rapports : $R)"
-echo "terrain: 🟢 refus par défaut prouvé entre pods sur poste-k3d × dev ; origine poste non prouvée (arrêt A-7) (rapports : $R)."
+echo "terrain: 🟢 refus par défaut prouvé entre espaces de noms et depuis le poste sur poste-k3d × dev ; OpenBao (transit, redémarrage, déverrouillage) et Keycloak (royaume, jetons de 300 s) levés par Flux ; exposition au poste par Services et politiques déclarés (rapports : $R)."

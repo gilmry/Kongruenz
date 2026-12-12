@@ -1,0 +1,86 @@
+# Une Kustomization par zone et par environnement : la plomberie (espaces, refus par défaut,
+# ouvertures), puis les secrets d'amorçage de la zone (déchiffrés par Flux avec la clé age de test de
+# la zone : un destinataire SOPS par zone, Sluis ADR-043 § 5), puis les briques. Les opérateurs hors
+# zones ont leur propre Kustomization (`techniques`).
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: plomberie-zone-1
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./plomberie/environnements/dev/poste-k3d/zone-1
+  prune: true
+  wait: true
+  timeout: 3m
+  sourceRef:
+    kind: OCIRepository
+    name: deploiement
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: plomberie-zone-2
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./plomberie/environnements/dev/poste-k3d/zone-2
+  prune: true
+  wait: true
+  timeout: 3m
+  sourceRef:
+    kind: OCIRepository
+    name: deploiement
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: techniques
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./applicatif/briques/techniques
+  prune: true
+  wait: true
+  timeout: 5m
+  sourceRef:
+    kind: OCIRepository
+    name: deploiement
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: secrets-zone-2
+  namespace: flux-system
+spec:
+  dependsOn:
+  - name: plomberie-zone-2
+  interval: 10m
+  path: ./secrets/dev/zone-2
+  prune: true
+  sourceRef:
+    kind: OCIRepository
+    name: deploiement
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age-zone-2
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: briques-zone-2
+  namespace: flux-system
+spec:
+  dependsOn:
+  - name: plomberie-zone-2
+  - name: techniques
+  - name: secrets-zone-2
+  interval: 10m
+  path: ./applicatif/briques/zone-2
+  prune: true
+  wait: true
+  timeout: 20m
+  sourceRef:
+    kind: OCIRepository
+    name: deploiement

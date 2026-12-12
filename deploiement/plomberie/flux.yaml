@@ -16,20 +16,51 @@ espaces:
   applicatifs: { zone: 1, role: "applicatifs des associés ; vide dans la tranche" }
   confiance:   { zone: 2, role: "OpenBao, Keycloak de plateforme et sa base" }
 
-# Les pods sont désignés par leurs étiquettes. Celles des briques tierces sont [à confirmer] à
-# l'installation (stories 4.3 et 4.4) : le test 4.1 les porte sur des sondes, pas sur les briques.
-pods:
-  os:          { espace: os,        etiquettes: { app.kubernetes.io/name: os-associe } }
-  os-pg:       { espace: donnees,   etiquettes: { cnpg.io/cluster: os-pg } }
-  garage:      { espace: donnees,   etiquettes: { app.kubernetes.io/name: garage } }
-  openbao:     { espace: confiance, etiquettes: { app.kubernetes.io/name: openbao } }
-  keycloak:    { espace: confiance, etiquettes: { app.kubernetes.io/name: keycloak } }
-  keycloak-pg: { espace: confiance, etiquettes: { cnpg.io/cluster: keycloak-pg } }
+# Espaces techniques : opérateurs installés par leur chart officiel, hors des zones, sans refus par
+# défaut (ils parlent à l'API et aux pods qu'ils gèrent). Seul le côté « zone » d'un flux qui les
+# touche est une politique (A-2, option 1 retenue par défaut sous le mandat le 2026-12-12).
+# `flux-system` (contrôleurs Flux) est aussi hors zones ; il ne parle qu'à l'API et au registre local,
+# il n'a donc aucun flux vers une zone (la ligne « Flux → registre local » de la matrice § 8 ne touche
+# aucun espace de zone).
+espaces_techniques:
+  cnpg-system: { role: "opérateur CloudNativePG (chart officiel)" }
 
-# Origine hors grappe : le poste de l'associé (port local k3d). Le bloc d'adresses est celui que
-# voit le pod, constaté sur le substrat (story 4.1) ; il n'est jamais 0.0.0.0/0.
+# Les pods sont désignés par leurs étiquettes. Celles des briques de confiance (OpenBao, Keycloak,
+# son opérateur, son import de royaume, les instances CNPG) sont constatées sur la grappe le
+# 2026-12-12 (story 4.3, `kubectl get pods --show-labels`). Celles de l'OS et de Garage restent
+# [à confirmer] aux stories 4.4 et 4.5.
+pods:
+  os:                 { espace: os,          etiquettes: { app.kubernetes.io/name: os-associe } }
+  os-pg:              { espace: donnees,     etiquettes: { cnpg.io/cluster: os-pg } }
+  garage:             { espace: donnees,     etiquettes: { app.kubernetes.io/name: garage } }
+  openbao:            { espace: confiance,   etiquettes: { app.kubernetes.io/name: openbao } }
+  # Posé par l'opérateur sur le pod serveur seulement ; le pod d'import porte `app: keycloak-realm-import`.
+  keycloak:           { espace: confiance,   etiquettes: { app: keycloak, app.kubernetes.io/managed-by: keycloak-operator } }
+  import-royaume:     { espace: confiance,   etiquettes: { app: keycloak-realm-import, app.kubernetes.io/managed-by: keycloak-operator } }
+  keycloak-operateur: { espace: confiance,   etiquettes: { app.kubernetes.io/name: keycloak-operator } }
+  # Instance et Jobs d'amorçage (initdb) d'un cluster CNPG portent tous `cnpg.io/cluster`.
+  keycloak-pg:        { espace: confiance,   etiquettes: { cnpg.io/cluster: keycloak-pg } }
+  cnpg-operateur:     { espace: cnpg-system, etiquettes: { app.kubernetes.io/name: cloudnative-pg } }
+
+# Origine hors grappe : le poste de l'associé (port local k3d). Sur poste-k3d, le poste arrive par
+# le mandataire de Docker : la source vue est la passerelle du réseau Docker fixé (172.28.0.1),
+# À CONDITION que le Service garde la source (`externalTrafficPolicy: Local`). En mode `Cluster`, le
+# NodePort traduit la source en 10.42.0.1 (adresse du nœud dans le réseau des pods), et kube-router
+# n'ouvre pas un ipBlock pris dans le réseau des pods (constaté le 2026-12-12 : refus avec l'ouverture
+# déclarée). Le gate `terrain` vérifie que l'adresse vue par la sonde est celle déclarée. Jamais
+# 0.0.0.0/0. Autres substrats : [à confirmer] (entrée réelle : répartiteur, ingress).
 origines:
-  poste: { cidr: "10.42.0.1/32" }
+  poste: { cidr: "172.28.0.1/32" }
+
+# Destinations hors grappe de pods. L'API de la grappe est vue par la politique APRÈS traduction
+# d'adresse : 10.43.0.1:443 devient l'adresse du nœud serveur sur 6443 (constaté sur poste-k3d le
+# 2026-12-12 : une politique vers 10.43.0.1/32:443 ne laisse rien passer, vers le nœud:6443 si).
+# Sur poste-k3d, le réseau Docker est fixé (deploiement/poste-k3d/k3d.yaml, 172.28.0.0/16) : le
+# registre y prend .2, l'outil de k3d .3, le serveur .4 (constaté stable sur trois levées) ; le
+# gate `terrain` vérifie que l'API annoncée (Endpoints `kubernetes`) est bien celle-ci.
+# Autres substrats : [à confirmer] à leur levée (adresse des serveurs, souvent plusieurs).
+cibles:
+  api: { cidr: "172.28.0.4/32" }
 
 flux:
   - id: associe-vers-os
@@ -80,5 +111,24 @@ flux:
     de: os-pg
     vers: garage
     ports: [{ protocole: TCP, port: 3900 }]
-# Hors déclaration, donc non ouverts (arrêt A-2) : « Flux → registre local » (flux-system est
-# hors zones), et les flux des opérateurs et des pods vers l'API de la grappe.
+  # Flux techniques (A-2, option 1 : nommés dans la matrice § 8, constatés nécessaires en 4.3).
+  - id: keycloak-operateur-vers-api
+    matrice: "opérateur Keycloak → API de la grappe, 6443 (A-2)"
+    de: keycloak-operateur
+    vers: { cible: api }
+    ports: [{ protocole: TCP, port: 6443 }]
+  - id: import-royaume-vers-postgresql
+    matrice: "import du royaume (Job de l'opérateur Keycloak) → PostgreSQL de Keycloak, 5432 (A-2)"
+    de: import-royaume
+    vers: keycloak-pg
+    ports: [{ protocole: TCP, port: 5432 }]
+  - id: keycloak-pg-vers-api
+    matrice: "instance CNPG de Keycloak → API de la grappe, 6443 (A-2)"
+    de: keycloak-pg
+    vers: { cible: api }
+    ports: [{ protocole: TCP, port: 6443 }]
+  - id: cnpg-operateur-vers-keycloak-pg
+    matrice: "opérateur CNPG → instance de Keycloak, état 8000 (A-2)"
+    de: cnpg-operateur
+    vers: keycloak-pg
+    ports: [{ protocole: TCP, port: 8000 }]
