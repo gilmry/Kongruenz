@@ -51,7 +51,15 @@ name = "associe-application"
 version = "0.1.0"
 dependencies = [
  "associe-domain",
+ "async-trait",
+ "chrono",
+ "kongruenz-contrat",
  "kongruenz-kernel",
+ "kongruenz-memoire",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]
@@ -59,6 +67,7 @@ name = "associe-domain"
 version = "0.1.0"
 dependencies = [
  "kongruenz-kernel",
+ "thiserror",
 ]
 
 [[package]]

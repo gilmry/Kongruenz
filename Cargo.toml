@@ -34,6 +34,7 @@ associe-domain = { path = "modules/associe/associe-domain" }
 associe-application = { path = "modules/associe/associe-application" }
 kongruenz-test-support = { path = "crates/kongruenz-test-support" }
 kongruenz-memoire = { path = "crates/kongruenz-memoire" }
+kongruenz-contrat = { path = "crates/kongruenz-contrat" }
 
 # Frugal external dependencies — kernel-allowed only
 async-trait = "0.1"

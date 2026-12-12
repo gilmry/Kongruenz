@@ -1,0 +1,126 @@
+# Attente du rôle d'associé : arrêts et écarts consignés (épopée 2, story 3.1)
+
+Ce registre est tenu par le fabricant du rôle d'associé, au même format qu'`attente-noyau.md`.
+Chaque entrée donne le contexte, deux options et une recommandation. Aucun agent ne tranche ici :
+le PO ou l'architecte décide, puis l'entrée passe en « décidé », avec sa date. Une entrée marquée
+« faite » décrit l'option réversible retenue pour continuer le travail qui n'est pas bloqué.
+
+## B-1 — actix-web ne passe pas `cargo deny` sous Rust 1.85 (story 2.3) · arrêt
+
+**Contexte.** ADR-016 accepte `actix-web` et le dépôt épingle Rust 1.85 (`rust-toolchain.toml`).
+Sous 1.85, le résolveur MSRV retient `actix-web` 4.12.1 et `actix-http` 3.11.2. J'ai lancé un
+essai hors dépôt, le 2026-12-12, avec le `deny.toml` du dépôt. `cargo deny check` y rougit sur
+huit alertes de vulnérabilité :
+
+- `actix-http` 3.11.2 : RUSTSEC-2026-0446, -0447, -0448, -0455, -0552, -0553 et -0554
+  (contrebande de requêtes, décompression sans borne, délai d'en-tête contourné) ;
+- `time` 0.3.45 : RUSTSEC-2026-0009 (épuisement de pile).
+
+Les versions corrigées exigent une toolchain plus récente : `actix-http` ≥ 3.21.3 et
+`actix-web` 4.18.2 demandent Rust 1.89 ; `time` ≥ 0.3.47 demande Rust 1.88. Le gate `plancher`
+bloquerait donc toute la CI. Les toolchains 1.85 et 1.97.0 sont installées sur le poste. Je n'ai
+rien ajouté au workspace.
+
+- **Option 1** : monter `rust-toolchain.toml` (et `rust-version`) à 1.89 au moins, pour tout le
+  workspace. Cela touche aussi le travail du noyau mené en parallèle : c'est une décision du PO,
+  puis une story à part (rejouer la CI complète, clippy pédantique d'une version plus récente).
+- **Option 2** : épingler `actix-web` 4.12.1 et ignorer les huit alertes dans `deny.toml`, chacune
+  avec sa raison. Cela assouplit le gate `plancher` sur des failles réelles du serveur exposé :
+  contraire à la lettre.
+
+**Recommandation** : option 1. Sans décision, la story 2.3 ne commence pas. J'ai fait ce qui n'en
+dépend pas : les cas d'usage (2.1, 2.2), la projection et la lecture (3.1) et le script
+`harness/registre-faits.sh`, prouvé contre un serveur d'essai qui sert une vraie `PageFaits`.
+
+## B-2 — Ports que le noyau n'offre pas encore (stories 2.1 à 3.1) · trait manquant
+
+**Contexte.** L'architecture (§ 2) range ces ports au noyau : `MagasinAudit`, `MessagesTraites`,
+`VerificateurJeton`, `Projection`, et le `FaitAudite` porté par le bus. Le noyau de la branche
+n'en a aucun (recherche du 2026-12-12). Ils arrivent avec les stories 1.5, 1.7 et 1.8, menées en
+parallèle. Je ne touche pas au noyau.
+
+- **Option 1** (faite, réversible) : `associe-application` déclare le port minimal dont il a
+  besoin, `JournalAudit`. Ce port ajoute une entrée et marque la commande ensemble, avec une
+  concurrence optimiste. Il est implémenté en mémoire par `JournalAuditMemoire`. Quand le noyau
+  livrera ses ports, `JournalAudit` deviendra un adaptateur vers eux.
+- **Option 2** : attendre les stories 1.5 et 1.7 avant d'écrire les cas d'usage.
+
+**Recommandation** : option 1. À la livraison des stories 1.5 et 1.7, remplacer `JournalAudit`
+par les ports du noyau, sans toucher au domaine.
+
+## B-3 — Objection puis consentement ; proposition « close » (story 2.1) · hypothèses
+
+**Contexte.** FR-012 laisse ouverte la règle « objection puis consentement du même associé » :
+le dernier acte l'emporte, ou l'objection doit être levée explicitement
+`[hypothèse à valider en phase B]`. Par ailleurs, aucun des dix types du contrat ne clôt une
+proposition, et FR-011 cite pourtant une « proposition close ».
+
+- **Option 1** (faite) : le dernier acte l'emporte. Toutes les règles du « second acte » tiennent
+  dans une seule table, `associe-domain/src/regles.rs` (`TABLE_DES_ACTES`), où chaque ligne
+  porte son statut, exigence ou hypothèse. Aucune transition de clôture n'est inventée :
+  `objet_clos` n'est atteint que par un conflit déjà tranché (story 2.2). L'état affiché dérive
+  des positions courantes : `objectee` s'il reste une objection, `consentie` s'il y a au moins un
+  consentement, `ouverte` sinon.
+- **Option 2** : l'objection doit être levée explicitement. Il faut alors une commande de plus au
+  contrat (changement de forme, arbitrage), et une règle de clôture (unanimité, délai) que le
+  glossaire partiel ne donne pas.
+
+**Recommandation** : option 1 pour la tranche, à relire avec le glossaire validé.
+
+## B-4 — Table ADCON/OPCON et charge d'un fait (stories 2.1, 2.2) · reprise d'A-2
+
+**Contexte.** A-2 (attente du noyau) renvoyait deux points à l'épopée 2 : le déplacement de la
+table type → vocabulaire de `kongruenz-contrat` vers `associe-domain`, et la charge d'un fait,
+qui serait celle de la commande qui l'a causé.
+
+- **Option 1** (faite) : la table reste dans `kongruenz-contrat` ; le domaine ne la recopie pas,
+  car deux tables pourraient diverger (un mutant existant, M-FR-005-2, la garde déjà). Le fait
+  porte la charge de sa commande : `Charge::convient_a` l'admet déjà, et les cas d'usage la
+  relisent pour replier l'état.
+- **Option 2** : déplacer la table dans le domaine. Le domaine dépendrait alors des types de
+  transport, ou devrait réécrire leurs dix noms.
+
+**Recommandation** : option 1, en gardant la charge d'un fait égale à celle de sa commande
+`[à confirmer]`.
+
+## B-5 — Valeurs de la tranche pour l'enveloppe et les droits (stories 2.1, 2.2) · hypothèses
+
+**Contexte.** Ni le contrat ni le royaume ne fixent encore ces valeurs.
+
+- **Option 1** (faite, marquée `[hypothèse à valider]` dans le code) :
+  - l'enveloppe d'une commande porte `agregat_version = 0` : la commande ne connaît pas la
+    version de l'objet, c'est le fait qui la fixe ;
+  - portées exigées : `associe.rfc.proposer`, `associe.rfc.consentir`, `associe.rfc.objecter`,
+    `associe.conflit.signaler`, `associe.conflit.decider_escalade` ;
+  - niveau exigé 1, plafonds du rôle et de l'entité 3 (`Politique::default`) ;
+  - un second `Proposer` ou `Signaler` (nouveau message) sur un objet existant est refusé
+    `conflit_de_version` ; un second consentement identique rend l'accusé du premier fait avec
+    `doublon: true` (aucun effet, FR-011) ;
+  - une proposition qui cite un conflit inconnu est refusée `conflit_non_escalade`, comme un
+    conflit non escaladé.
+- **Option 2** : fixer ces valeurs dans la configuration du royaume (story 1.8) avant
+  l'adaptateur HTTP.
+
+**Recommandation** : option 1, puis les relire à la story 1.8.
+
+## B-6 — Codes de refus et statuts HTTP (stories 2.1 et 2.3) · forme du contrat
+
+**Contexte.** Le contrat énumère les codes de refus et les statuts possibles de chaque route,
+sans dire quel code va avec quel statut. Il n'a pas non plus de code pour une panne technique
+(journal ou registre d'habilitations indisponible), ni de borne pour la taille du corps.
+`PageFaits.chaine` est unique, alors que les chaînes sont tenues par flux.
+
+- **Option 1** (proposée, à appliquer à la story 2.3) :
+  - 400 pour `schema_invalide`, `type_inconnu` et `vocabulaire_incompatible` ;
+  - 401 pour `jeton_*` ;
+  - 403 pour `hors_portee`, `niveau_insuffisant` et `acteur_non_humain` ;
+  - 409 pour `conflit_de_version` ;
+  - 422 pour `objet_inconnu`, `objet_clos` et `conflit_non_escalade` ;
+  - 503 pour `signataire_indisponible` ;
+  - une panne technique répond 500 sans corps (`ErreurCommande::code` rend `None`) ;
+  - corps borné à 16 Kio, sinon `schema_invalide` ;
+  - `PageFaits.chaine.resultat` vaut `rompue` dès qu'un flux l'est.
+- **Option 2** : écrire ces correspondances dans `openapi.yaml`. C'est un changement de forme du
+  contrat, donc un arbitrage.
+
+**Recommandation** : option 1 dans le code, puis l'option 2 à la prochaine révision du contrat.

@@ -13,7 +13,17 @@ readme.workspace = true
 
 [dependencies]
 kongruenz-kernel = { workspace = true }
+kongruenz-contrat = { workspace = true }
 associe-domain = { workspace = true }
+async-trait = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+
+[dev-dependencies]
+chrono = { workspace = true }
+kongruenz-memoire = { workspace = true }
+tokio = { workspace = true }
 
 [lints]
 workspace = true

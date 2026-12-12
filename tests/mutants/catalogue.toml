@@ -215,3 +215,38 @@ fichier = "apps/kongruenz-monolith/src/main.rs"
 avant = "const MODULES: [&str; 3] = [\"noyau\", \"bus\", associe_application::MODULE];\n"
 apres = "const MODULES: [&str; 3] = [\"noyau\", \"bus\", \"\"];\n"
 tests = ["kongruenz-monolith"]
+
+# Story 2.1 — proposer, consentir, objecter (FR-010 à FR-012). Le refus d'agent existe à deux
+# étages (habilitation du noyau, domaine) : le mutant du domaine est jugé par les tests qui
+# appellent la décision du domaine directement.
+[[mutant]]
+id = "M-SEC-002-1"
+protege = "SEC-002"
+fichier = "modules/associe/associe-domain/src/lib.rs"
+avant = "        NatureActeur::Agent | NatureActeur::Service => Err(ErreurDomaine::ActeurNonHumain),\n"
+apres = "        NatureActeur::Agent | NatureActeur::Service => Ok(()),\n"
+tests = ["associe-domain"]
+
+[[mutant]]
+id = "M-FR-011-1"
+protege = "FR-011"
+fichier = "modules/associe/associe-domain/src/regles.rs"
+avant = "        Situation::AConsenti,\n        Acte::Consentir,\n        Effet::SansEffet,\n"
+apres = "        Situation::AConsenti,\n        Acte::Consentir,\n        Effet::Enregistrer,\n"
+tests = ["associe-application::second_consentement_du_meme_associe_sans_effet"]
+
+[[mutant]]
+id = "M-FR-012-1"
+protege = "FR-012"
+fichier = "modules/associe/associe-domain/src/regles.rs"
+avant = "        (Some(Position::Objection(m)), Some(r)) if m == r => Situation::AObjecteMemeMotif,\n"
+apres = "        (Some(Position::Objection(m)), Some(r)) if m != r => Situation::AObjecteMemeMotif,\n"
+tests = ["associe-domain"]
+
+[[mutant]]
+id = "M-DoD-5-1"
+protege = "DoD-5"
+fichier = "modules/associe/associe-application/src/service.rs"
+avant = "        if let Some(a) = self.journal.deja_traite(env.message_id()).await? {\n"
+apres = "        if let Some(a) = None::<Accuse> {\n"
+tests = ["associe-application::le_meme_message_rejoue_un_seul_effet"]
