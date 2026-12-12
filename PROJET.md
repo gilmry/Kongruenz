@@ -216,7 +216,7 @@ kit-origine: —
 | A1 · plan et barreau | « plan et barreau signés » : `docs/pilotage/plan.md` signé, ADR-017 (Scrum) accepté ; sa clause de révision (agents en parallèle) est atteinte, réexamen Nexus à proposer | PO | 2026-12-12 | ADR-017 |
 | A2 · fusion sur `main` | « fusion en bloc sur CI verte » : les stories closes entrent sur `main` en bloc, chaque bloc après `bash harness/ci.sh` vert ; rien n'est poussé | PO | 2026-12-12 | ADR-015 |
 | Type parent | « Types au format `module.agrégat.Nom`, avec version du type et type parent » : chaque type déclare son parent | PO (synthèse) | 2026-12-12 | story 1.2 |
-| **B-1 · version de Rust (EN ATTENTE)** | Story 2.3 arrêtée : `cargo deny` rouge sur 8 alertes (actix-http, time), dont les correctifs exigent rustc ≥ 1.88 ; MSRV 1.85 fixée par ADR-002. Option 1 (recommandée) : amender ADR-002, MSRV 1.89, `rust-toolchain.toml` et `rust-version` suivent, CI rejouée. Option 2 : rester en 1.85 et ignorer les 8 alertes avec raison et échéance dans `deny.toml` (affaiblit le plancher). | — | — | ADR-002 |
+| B-1 · version de Rust | « amende ADR-002, passe à Rust 1.89 » : MSRV 1.89, `rust-toolchain.toml` et `rust-version` suivent ; CI complète verte sous 1.89 ; la 2.3 reprend ; option écartée : ignorer les 8 alertes | PO | 2026-12-12 | ADR-002 amendé |
 
 ## Journal (chronologie courte)
 
@@ -250,6 +250,7 @@ kit-origine: —
 - 2026-12-12 — PO : A1 (plan et barreau signés) et A2 (fusion en bloc sur CI verte) tranchés ; plus aucun arbitrage en attente.
 - 2026-12-12 — Bloc 1 fusionné sur `main` (local, rien de poussé) : 0.1 à 0.3, 1.1 à 1.4, 1.6 et type parent, 3.2, T.1, T.3, 4.1, 4.2 ; CI complète verte (26 mutants tués, rendu 155 vérifications), ci-complet 9/9. Suite : stories en cours sur `story/1-noyau`, `story/4-terrain`, `story/2-associe`.
 - 2026-12-12 — Associé (`story/2-associe`) : 2.1, 2.2, 3.1 et T.1 (cinq flux liés, doc-vivante dans ci.sh) faits, CI verte, 39/39 mutants tués ; 2.3 arrêtée par B-1 ; B-2 à B-8 consignés dans `docs/pilotage/attente-associe.md`, dont B-8 (ordre de publication aux abonnés, risque réel) confié au noyau.
+- 2026-12-12 — PO : B-1 tranché, ADR-002 amendé (MSRV 1.89) ; CI complète verte sous 1.89 sur `main` (26 mutants tués), après une correction de doc exigée par clippy 1.89.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
