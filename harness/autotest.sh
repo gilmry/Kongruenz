@@ -243,13 +243,25 @@ rendu "ouverture élargie à tout port" "ouverture-differente" \
 rendu "socle pris par une plage" "version-socle" \
   "sed -i 's/^  version: 0.1.0$/  version: \">=0.1.0\"/' deploiement/applicatif/os-associe/Chart.yaml"
 
-# --- verrou commun : un second gate lourd attend ---
+# --- verrou commun : une place prise, un second gate passe ; toutes prises, il attend ---
 ( flock -o "$KZ_VERROU" sleep 3 ) &
 sleep 0.5
 debut=$(date +%s)
-( source "$H/commun.sh"; lourd true )
+( source "$H/commun.sh"; KZ_VERROU_PLACES=2 lourd true )
 attente=$(( $(date +%s) - debut )); wait
-[ "$attente" -ge 2 ] && ok "verrou : le second gate a attendu ${attente} s" || ko "verrou : pas d'attente (${attente} s)"
+[ "$attente" -lt 2 ] && ok "verrou : une place libre, le second gate passe (${attente} s)" || ko "verrou : seconde place non prise (${attente} s)"
+( flock -o "$KZ_VERROU" sleep 3 ) & ( flock -o "$KZ_VERROU.2" sleep 3 ) &
+sleep 0.5
+debut=$(date +%s)
+( source "$H/commun.sh"; KZ_VERROU_PLACES=2 lourd true )
+attente=$(( $(date +%s) - debut )); wait
+[ "$attente" -ge 2 ] && ok "verrou : deux places prises, le troisième gate a attendu ${attente} s" || ko "verrou : pas d'attente (${attente} s)"
+( source "$H/commun.sh"; KZ_VERROU_PLACES=2 lourd sh -c 'exit 3' ); c=$?
+[ "$c" -eq 3 ] && ok "verrou : le code de la commande est rendu tel quel" || ko "verrou : code $c au lieu de 3"
+( flock -o "$KZ_VERROU" sleep 3 ) &
+sleep 0.5
+( set -e; source "$H/commun.sh"; KZ_VERROU_PLACES=2 lourd true ); c=$?; wait
+[ "$c" -eq 0 ] && ok "verrou : sous set -e, une place prise ne fait pas sortir le gate" || ko "verrou : sous set -e, sortie $c"
 
 # --- a-confirmer : marquage absent de l'inventaire, repère périmé, état hors liste ---
 A="$T/ac"; rm -rf "$A"; mkdir -p "$A/harness" "$A/docs/pilotage"; cp "$H/commun.sh" "$H/run-a-confirmer.sh" "$A/harness/"

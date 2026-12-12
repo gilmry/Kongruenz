@@ -175,14 +175,24 @@ fédérations. Les points qui en dépendent restent marqués.
 | 125 | `docs/pilotage/attente-terrain.md` | `back-channel vers l'OS est rendue, non jouée` | nom du Service de l'OS pour la déconnexion back-channel | toujours marqué | — | terrain, story 4.5 |
 | 126 | `docs/pilotage/memoire-terrain.md` | `CNPG de l'OS et Garage (mesurés en 4.4, ci-dessous)` | mémoire de l'OS sur le poste | toujours marqué | — | terrain, story 4.5 |
 | 127 | `docs/pilotage/memoire-terrain.md` | `reste à mesurer` | mémoire de l'OS sur le poste | toujours marqué | — | terrain, story 4.5 |
+| 128 | `docs/propositions/sluis-depuis-terrain.md` | `Point à confirmer pour Garage v2.6.0` | verrouillage d'objets absent de Garage v2.6.0 | toujours marqué | S1 en partie (page sans version) | terrain, story 4.6 |
+| 129 | `docs/adr/ADR-019-sluis-lite-deploiement-consenti.md` | `au premier déploiement consenti,` | le passage en ADM raccourcit le délai de livraison | toujours marqué | — | PO, à la première livraison mesurée |
+| 130 | `docs/adr/ADR-019-sluis-lite-deploiement-consenti.md` | `Le moteur OpenBao qui délivre ces identifiants` | OpenBao sait délivrer des identifiants éphémères par type (OVH, SSH signé, kubeconfig borné) | toujours marqué | documentation OpenBao, à lire avant la story L.6 | superviseur |
 
 ## Décompte
 
-128 marquages, 127 lignes (la ligne 45 du PRD en porte deux ; n° 103 à 116 : associé ; n° 117 à 127 :
+131 marquages, 130 lignes (la ligne 45 du PRD en porte deux ; n° 103 à 116 : associé ; n° 117 à 127 :
 stories 4.3 et 4.4 du terrain, renumérotées à la fusion du 2026-12-12) :
 
 - **confirmé** : 10 lignes (n° 5, 34, 41, 45, 51, 52, 59, 117, 120, 123), sur trois sources (S1, S2, S5) ;
-- **toujours marqué** : 92 lignes, dont 7 « en partie » (n° 47, 48, 60, 74, 95, 98, 124) ; S3 et S4
+- **toujours marqué** : 95 lignes, dont 7 « en partie » (n° 47, 48, 60, 74, 95, 98, 124) ; S3 et S4
+
+## Décompte
+
+131 marquages, 130 lignes (la ligne 45 du PRD en porte deux) :
+
+- **confirmé** : 10 lignes (n° 5, 34, 41, 45, 51, 52, 59), sur trois sources (S1, S2, S5) ;
+- **toujours marqué** : 95 lignes, dont 6 « en partie » (n° 47, 48, 60, 74, 95, 98) ; S3 et S4
   ne lèvent les restaurations qu'en partie, partout où elles sont citées ;
 - **tranché par le PO** : 8 lignes (n° 2, 3, 32, 33, 39, 73, 93, 99 : A6, A9, R1, ADR-018) ;
 - **règle** : 17 lignes.
