@@ -21,7 +21,7 @@ mapfile -t ups < <(cd "$KZ_RACINE" && find . \( -path ./target -o -path ./.git -
 # Sous le verrou commun, priorité basse (ne pas envelopper ce script dans `lourd`).
 if [ -z "${KZ_MIGRATIONS_VERROUILLE:-}" ]; then
   export KZ_MIGRATIONS_VERROUILLE=1; mkdir -p "$(dirname "$KZ_VERROU")"
-  exec flock -o "$KZ_VERROU" nice -n 19 bash "${BASH_SOURCE[0]}" "$@"
+  verrouille nice -n 19 bash "${BASH_SOURCE[0]}" "$@"; exit $?
 fi
 
 manque=0
