@@ -25,7 +25,9 @@ Les gates lourds attendent le verrou commun du poste (`~/.cache/gates-lourds.loc
 | `unit` (cargo test, crates jugés) | `bash harness/run-tests.sh` | bash, curl, python3 (test du registre de faits) |
 | `contrat` (ADR-013 : schémas de `docs/contrat/schemas/` sans dérive d'`openapi.yaml`, exemples et contre-exemples jugés pareil par schéma et types Rust, aucun texte libre) | `bash harness/run-contrat.sh` | python3, PyYAML |
 | `mutants` (mutants déclarés de `tests/mutants/catalogue.toml`, sur une copie ; `MUTANTS_BASE=<commit>` pour les seuls fichiers changés) | `bash harness/run-mutants.sh` | rsync |
-| `harnais` (les gates savent rougir : mutants, avertissement, licence, secret, domaine impur, tranche non bornée, lien hors du dépôt, doc vivante, verrou) | `bash harness/autotest.sh` | — |
+| `rendu` (terrain sans grappe, ADR-018 : chaque substrat × environnement rendu par Helm et Kustomize ; garde-fous de l'architecture § 5 jugés sur le rendu ; plomberie égale à `deploiement/plomberie/flux.yaml` ; OS fautifs refusés pour leur seule faute ; un OS dépend d'une version précise du socle ; une mutation par règle) | `bash harness/run-rendu.sh` | helm, kustomize, python3 + PyYAML (`deploiement/versions.env`) |
+| `terrain` (lourd : poste-k3d × dev levé ; témoin sans politique puis plomberie appliquée ; chaque flux non déclaré refusé par un Job de sonde, chaque flux déclaré passe, DNS interne permis, Internet refusé ; origine poste non prouvée sur ce substrat, arrêt A-7 ; mémoire mesurée ; grappe détruite ; joué par `ci.sh` si `KONGRUENZ_TERRAIN=1`) | `bash harness/run-terrain.sh` | k3d, kubectl, kustomize, docker, nc (`deploiement/versions.env`) |
+| `harnais` (les gates savent rougir : mutants, avertissement, licence, secret, domaine impur, tranche non bornée, lien hors du dépôt, doc vivante, rendu, socle en plage, verrou) | `bash harness/autotest.sh` | — |
 | `doc-vivante` (story T.1 : chaque scénario de `docs/vivante/*.feature` lié à un test qui existe, sans jeton ni donnée réelle ; `KZ_DOC_VIVANTE_REJOUER=1` rejoue les tests) | `bash harness/run-doc-vivante.sh` | python3 |
 | **tous** | `bash harness/ci.sh` | — |
 

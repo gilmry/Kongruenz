@@ -1,0 +1,10 @@
+apiVersion: v2
+name: os-durci
+description: >-
+  OS conforme qui durcit : limites plus basses, aucune variable d'environnement. Doit passer.
+type: application
+version: 0.1.0
+dependencies:
+- name: socle
+  version: 0.1.0
+  repository: file://../../../applicatif/socle

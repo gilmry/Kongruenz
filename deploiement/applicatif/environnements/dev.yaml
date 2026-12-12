@@ -1,0 +1,4 @@
+# Environnement dev : valeurs fictives, limites serrées (poste de 7 Go).
+os-associe:
+  env:
+    RUST_LOG: debug

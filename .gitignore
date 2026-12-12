@@ -35,3 +35,9 @@ koprogo_labels.json
 
 # Rapports des gates (régénérés à chaque passage)
 harness/rapports/
+# Terrain : archives de dépendances Helm (produites sur une copie jetable par le gate `rendu`) et
+# clé age de TEST, générée localement, jamais commitée.
+deploiement/**/charts/*.tgz
+deploiement/**/Chart.lock
+deploiement/secrets-test/
+*.agekey

@@ -40,7 +40,7 @@ Delivery (Web, CLI, API, Tauri, DB, Brokers)
 
 ## Stack Kongruenz
 
-- **Langage** : Rust uniquement (édition 2024, MSRV 1.85).
+- **Langage** : Rust uniquement (édition 2024, MSRV 1.89).
 - **Licence** : AGPL-3.0-or-later.
 - **Repo** : monorepo Cargo workspace.
 - **Shared Kernel** : crate `kongruenz-kernel` — frugal.

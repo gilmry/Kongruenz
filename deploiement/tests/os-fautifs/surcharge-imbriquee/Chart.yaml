@@ -1,0 +1,10 @@
+apiVersion: v2
+name: os-surcharge-imbriquee
+description: >-
+  OS fautif : tente de desserrer le securityContext par une valeur imbriquée. Seule faute du chart.
+type: application
+version: 0.1.0
+dependencies:
+- name: socle
+  version: 0.1.0
+  repository: file://../../../applicatif/socle

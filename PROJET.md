@@ -71,7 +71,7 @@ kit-origine: —
 ## Position courante
 
 - **Phase / étape** : C · vague V0 · stories 0.1, 0.1b, 0.2 closes ; 0.3 close (`story/0.3-associe`) ; épopée 1 et terrain confiés aux deux sous-agents
-- **Mandat** : `/goal` du PO (2026-12-11) « terminer le projet, options par défaut les plus proches de la vision ». Plan et barreau Scrum **retenus par défaut**, non signés : `signature_humaine` du plan reste vide, ADR-017 reste proposé.
+- **Mandat** : `/goal` du PO (2026-12-11) « terminer le projet, options par défaut les plus proches de la vision ». Plan et barreau Scrum **signés** par le PO le 2026-12-12 (A1) ; fusion sur `main` en bloc sur CI verte (A2).
 - **Branches** : une par story, empilées (0.1 → 0.1b → 0.2 → …), **rien sur `main`, rien de poussé** ; la fusion attend l'acceptation humaine (🔴 A2).
 - **Prochaine action attendue** : story 0.3 (OS associé) puis épopée 1 (noyau, sous-agent) ; terrain 4.x en parallèle (sous-agent) ; pilotage : 1 superviseur + 2 sous-agents (PO, 2026-12-12)
 - **Rôle à jouer** : `pilote/roles/extracteur-couche.md` (cycle-dev), gate-runner à chaque story
@@ -198,10 +198,6 @@ kit-origine: —
 ### 🔴 En attente (l'humain doit trancher une MODALITÉ)
 
 <!-- Une entrée par point irréversible atteint. L'agent NE tranche PAS. -->
-- **A1 · Plan et barreau** : `docs/pilotage/plan.md` et ADR-017 (Scrum) appliqués par défaut sous le mandat du 2026-12-11, sans signature.
-  - **Options** : A signer tels quels · B amender (le travail déjà fait reste sur ses branches).
-- **A2 · Fusion sur `main`** : les branches `story/*` empilées attendent l'acceptation humaine ; rien n'est poussé.
-  - **Options** : A accepter story par story (revue de chaque branche) · B accepter la chaîne en bloc sur la preuve `harness/ci.sh` verte.
 
 | Point | Décision (modalité) | Par | Le | ADR |
 |---|---|---|---|---|
@@ -217,7 +213,10 @@ kit-origine: —
 | A12 · sources de droit | « glossaire partiel pour la tranche » : domaine minimal, aucune règle de droit français ; recherche à reprendre avec un accès officiel | PO | 2026-12-12 | — |
 | A4 · chrono | « garde chrono » : alerte « non maintenu » RUSTSEC-2026-0543 gardée ignorée avec raison dans `deny.toml` jusqu'à une alerte de vulnérabilité réelle | PO | 2026-12-12 | ADR-016 |
 | A7 · ADR-003 et ADR-008 | « marque ADR-003 et ADR-008 remplacés en partie » : statuts amendés (ADR-011 et inventaire des modules retirés) | PO | 2026-12-12 | ADR-003, ADR-008 |
+| A1 · plan et barreau | « plan et barreau signés » : `docs/pilotage/plan.md` signé, ADR-017 (Scrum) accepté ; sa clause de révision (agents en parallèle) est atteinte, réexamen Nexus à proposer | PO | 2026-12-12 | ADR-017 |
+| A2 · fusion sur `main` | « fusion en bloc sur CI verte » : les stories closes entrent sur `main` en bloc, chaque bloc après `bash harness/ci.sh` vert ; rien n'est poussé | PO | 2026-12-12 | ADR-015 |
 | Type parent | « Types au format `module.agrégat.Nom`, avec version du type et type parent » : chaque type déclare son parent | PO (synthèse) | 2026-12-12 | story 1.2 |
+| B-1 · version de Rust | « amende ADR-002, passe à Rust 1.89 » : MSRV 1.89, `rust-toolchain.toml` et `rust-version` suivent ; CI complète verte sous 1.89 ; la 2.3 reprend ; option écartée : ignorer les 8 alertes | PO | 2026-12-12 | ADR-002 amendé |
 
 ## Journal (chronologie courte)
 
@@ -248,6 +247,10 @@ kit-origine: —
 - 2026-12-12 — T.3 : agent lecteur (lecture web seule, aucun droit d'écriture ni d'action) ; Légifrance 403, les-scop.coop anti-robot ; glossaire proposé partiel ; A12 en attente.
 - 2026-12-12 — PO : A11 (sops et age installés, épinglés) et A12 (glossaire partiel) tranchés ; 4.3 et 4.4 débloquées.
 - 2026-12-12 — PO : A4 (chrono gardé) et A7 (ADR-003 et ADR-008 remplacés en partie) tranchés ; statuts des deux ADR amendés.
+- 2026-12-12 — PO : A1 (plan et barreau signés) et A2 (fusion en bloc sur CI verte) tranchés ; plus aucun arbitrage en attente.
+- 2026-12-12 — Bloc 1 fusionné sur `main` (local, rien de poussé) : 0.1 à 0.3, 1.1 à 1.4, 1.6 et type parent, 3.2, T.1, T.3, 4.1, 4.2 ; CI complète verte (26 mutants tués, rendu 155 vérifications), ci-complet 9/9. Suite : stories en cours sur `story/1-noyau`, `story/4-terrain`, `story/2-associe`.
+- 2026-12-12 — Associé (`story/2-associe`) : 2.1, 2.2, 3.1 et T.1 (cinq flux liés, doc-vivante dans ci.sh) faits, CI verte, 39/39 mutants tués ; 2.3 arrêtée par B-1 ; B-2 à B-8 consignés dans `docs/pilotage/attente-associe.md`, dont B-8 (ordre de publication aux abonnés, risque réel) confié au noyau.
+- 2026-12-12 — PO : B-1 tranché, ADR-002 amendé (MSRV 1.89) ; CI complète verte sous 1.89 sur `main` (26 mutants tués), après une correction de doc exigée par clippy 1.89.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 

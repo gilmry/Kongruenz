@@ -17,5 +17,10 @@ run unit     bash "$ROOT/harness/run-tests.sh"     # cargo test
 run contrat  bash "$ROOT/harness/run-contrat.sh"   # ADR-013 : schémas et types d'accord
 run doc-vivante bash "$ROOT/harness/run-doc-vivante.sh" # T.1 : chaque scénario lié à un test qui existe
 run mutants  bash "$ROOT/harness/run-mutants.sh"   # mutants déclarés
+run rendu    bash "$ROOT/harness/run-rendu.sh"     # terrain rendu sans grappe : garde-fous, plomberie
 run harnais  lourd bash "$ROOT/harness/autotest.sh" # les gates savent rougir
+# Terrain levé (k3d, plusieurs minutes, ~1 Go) : seulement sur demande. Se verrouille lui-même.
+if [ "${KONGRUENZ_TERRAIN:-}" = 1 ]; then
+  run terrain  bash "$ROOT/harness/run-terrain.sh"   # refus par défaut prouvé sur poste-k3d × dev
+fi
 echo ""; echo "ci: 🟢 tous les gates bloquants sont verts."

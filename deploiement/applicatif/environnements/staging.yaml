@@ -1,0 +1,5 @@
+# Environnement staging : aucun secret ni domaine réel dans la tranche (ADR-018, conséquences).
+os-associe:
+  image:
+    depot: registre.invalid/kongruenz/os-associe
+    etiquette: "0.0.0-tranche"

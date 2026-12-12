@@ -1,0 +1,12 @@
+apiVersion: v2
+name: os-associe
+description: >-
+  Niveau 1 (ADR-018 § 2) : l'OS associé. Il n'écrit aucune ressource lui-même, il appelle les
+  gabarits du socle (architecture § 5) ; le gate `rendu` refuse toute autre écriture.
+type: application
+version: 0.1.0
+appVersion: "0.0.0-tranche"
+dependencies:
+- name: socle
+  version: 0.1.0
+  repository: file://../socle

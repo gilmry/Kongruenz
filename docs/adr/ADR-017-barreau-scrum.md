@@ -1,6 +1,6 @@
 # ADR-017 — Barreau de delivery : Scrum
 
-- **Statut** : proposé (2026-12-11), à accepter par le PO
+- **Statut** : accepté par le PO (Gilles) le 2026-12-12 (« plan et barreau signés ») ; proposé le 2026-12-11. Note : la clause de révision ci-dessous est déjà atteinte (trois sous-agents en parallèle depuis le 2026-12-12) : réexamen Nexus à proposer au PO.
 - **Contexte** : plan de pilotage `docs/pilotage/plan.md` : un agent, un PO, `ratio_supervision = 1`,
   sept vagues séquentielles, une branche de story à la fois (ADR-015).
 - **Décision proposée** : Scrum. Une vague = un sprint ; la barrière de vague = la revue de sprint,

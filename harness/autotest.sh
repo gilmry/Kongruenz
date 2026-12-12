@@ -8,6 +8,8 @@
 #   verify   un domaine qui dépend d'un crate non permis → rouge « V2 » ; un binaire de tranche qui
 #            lie un autre module → rouge « V5 » ; un lien versionné hors du dépôt → rouge « V6 » ;
 #   doc-vivante un scénario non lié, un test renommé, un jeton dans un scénario → rouge ;
+#   rendu    l'OS associé en racine, un OS fautif corrigé, une ouverture élargie, le socle pris
+#            par une plage → rouge ;
 #   verrou   un gate lourd attend qu'un autre rende le verrou commun, il ne joue pas en double.
 set -uo pipefail
 H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -187,6 +189,22 @@ s="$(dv @test:mini-domain/src/lib.rs::mineur_refuse 'hvs.ABCDEFGHIJKL passe')"; 
 if [ "$c" -ne 0 ] && grep -q "secret" <<<"$s"; then ok "doc-vivante : jeton dans un scénario → rouge"; else ko "doc-vivante : jeton non vu (code $c)"; fi
 s="$(dv @test:mini-domain/src/lib.rs::mineur_refuse ok)"; c=$?
 if [ "$c" -eq 0 ]; then ok "doc-vivante : scénario lié → vert"; else ko "doc-vivante : scénario lié refusé (code $c) $s"; fi
+
+# --- rendu : le gate du terrain sait rougir (sur une copie de deploiement/) ---
+rendu() {  # rendu <libellé> <motif attendu dans la sortie> <mutation shell sur $T/r>
+  rm -rf "$T/r"; mkdir -p "$T/r/harness"; cp -r "$H/../deploiement" "$T/r/"; cp "$H/commun.sh" "$H/run-rendu.sh" "$T/r/harness/"
+  ( cd "$T/r" && eval "$3" )
+  s="$(KZ_RACINE="$T/r" bash "$T/r/harness/run-rendu.sh" 2>&1)"; c=$?
+  if [ "$c" -ne 0 ] && grep -q -- "$2" <<<"$s"; then ok "rendu : $1 → rouge"; else ko "rendu : $1 non vu (code $c)"; fi
+}
+rendu "OS associé en racine" "REFUS racine" \
+  "sed -i 's/^  utilisateur: 10001/  utilisateur: 0/' deploiement/applicatif/os-associe/values.yaml"
+rendu "OS fautif devenu conforme" "racine : accepté" \
+  "sed -i 's/^  utilisateur: 0/  utilisateur: 10001/' deploiement/tests/os-fautifs/racine/values.yaml"
+rendu "ouverture élargie à tout port" "ouverture-differente" \
+  "sed -i '/ports:/,\$d' deploiement/plomberie/composants/ouvertures/associe-vers-os/entree/networkpolicy.yaml"
+rendu "socle pris par une plage" "version-socle" \
+  "sed -i 's/^  version: 0.1.0$/  version: \">=0.1.0\"/' deploiement/applicatif/os-associe/Chart.yaml"
 
 # --- verrou commun : un second gate lourd attend ---
 ( flock -o "$KZ_VERROU" sleep 3 ) &

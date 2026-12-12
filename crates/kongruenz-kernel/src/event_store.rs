@@ -233,7 +233,7 @@ pub trait EventStore: Send + Sync {
 /// `Pkcs11HsmSigner` phase 2 (prod banking), `VaultTransitSigner` alt.
 #[async_trait]
 pub trait EventSigner: Send + Sync {
-    /// Signe un hash. Retourne (signature, key_id).
+    /// Signe un hash. Retourne (signature, `key_id`).
     async fn sign(&self, entry_hash: &Hash32) -> KernelResult<(Vec<u8>, String)>;
 
     /// Vérifie une signature.

@@ -1,0 +1,4 @@
+# Substrat federation (étape 7 de la RFC : une grappe par coopérative, fédérées ; zones éclatées). Non levé dans la tranche : rendu seulement.
+# [à confirmer : l'OS tient à plusieurs répliques ; l'idempotence passe par la base (story 1.7)]
+os-associe:
+  repliques: 2
