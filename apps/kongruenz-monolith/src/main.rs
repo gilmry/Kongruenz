@@ -17,7 +17,9 @@ use associe_application::lecture::SourceTrousseau;
 use associe_application::memoire::JournalAuditMemoire;
 use associe_application::{Lecture, Politique, Projection, ServiceAssocie};
 use associe_http::Assemblage;
-use associe_http::absents::{HabilitationsAbsentes, JetonsAbsents, NonPret, SignataireAbsent};
+use associe_http::absents::{
+    HabilitationsAbsentes, JetonsAbsents, NonPret, RevocationsAbsentes, SignataireAbsent,
+};
 use kongruenz_event_bus_inmemory::InMemoryEventBus;
 use kongruenz_kernel::audit::{CleId, Trousseau};
 use kongruenz_kernel::event_bus::EventBus;
@@ -60,6 +62,7 @@ fn main() -> ExitCode {
         jetons: Arc::new(JetonsAbsents),
         horloge,
         sonde: Arc::new(NonPret),
+        revocations: Arc::new(RevocationsAbsentes),
     };
 
     let adresse = std::env::var("KZ_ECOUTE").unwrap_or_else(|_| ECOUTE.to_owned());

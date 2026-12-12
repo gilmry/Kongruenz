@@ -15,7 +15,7 @@ use kongruenz_kernel::enveloppe::JetonId;
 use kongruenz_kernel::event_store::Hash32;
 use kongruenz_kernel::habilitation::{ErreurHabilitation, Habilitation, Habilitations};
 
-use crate::{RefusJeton, Sonde, VerificateurJeton};
+use crate::{RefusJeton, Revocations, Sonde, VerificateurJeton};
 
 /// Aucun vérificateur : tout jeton est `jeton_invalide`.
 #[derive(Debug, Default, Clone, Copy)]
@@ -76,5 +76,16 @@ pub struct NonPret;
 impl Sonde for NonPret {
     async fn pret(&self) -> bool {
         false
+    }
+}
+
+/// Aucun port de révocation : tout `logout_token` est `jeton_invalide`, rien n'est inscrit.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct RevocationsAbsentes;
+
+#[async_trait]
+impl Revocations for RevocationsAbsentes {
+    async fn inscrire(&self, _logout_token: &str) -> Result<(), RefusJeton> {
+        Err(RefusJeton::Invalide)
     }
 }

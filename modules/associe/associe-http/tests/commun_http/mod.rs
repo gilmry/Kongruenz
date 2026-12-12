@@ -16,7 +16,7 @@ use actix_web::http::StatusCode;
 use actix_web::test::{self, TestRequest};
 use actix_web::{App, web};
 use associe_application::Emetteur;
-use associe_http::{Assemblage, RefusJeton, Sonde, VerificateurJeton, configurer};
+use associe_http::{Assemblage, RefusJeton, Revocations, Sonde, VerificateurJeton, configurer};
 use async_trait::async_trait;
 use kongruenz_kernel::time::FixedClock;
 use serde_json::Value;
@@ -60,6 +60,19 @@ impl VerificateurJeton for Jetons {
     }
 }
 
+/// Double du port de révocation : un `logout_token` égal à un jeton émis le révoque (le vrai
+/// port vérifiera un jeton signé de Keycloak, lot 4).
+#[async_trait]
+impl Revocations for Jetons {
+    async fn inscrire(&self, logout_token: &str) -> Result<(), RefusJeton> {
+        if !self.table.lock().unwrap().contains_key(logout_token) {
+            return Err(RefusJeton::Invalide);
+        }
+        self.revoquer(logout_token);
+        Ok(())
+    }
+}
+
 /// Sonde fixe.
 #[derive(Debug, Clone, Copy)]
 pub struct Pret(pub bool);
@@ -76,9 +89,10 @@ pub fn assemblage(b: &Banc, jetons: Arc<Jetons>) -> Assemblage {
     Assemblage {
         service: b.service.clone(),
         lecture: b.lecture.clone(),
-        jetons,
+        jetons: jetons.clone(),
         horloge: Arc::new(FixedClock::new(b.maintenant)),
         sonde: Arc::new(Pret(true)),
+        revocations: jetons,
     }
 }
 

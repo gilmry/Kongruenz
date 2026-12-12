@@ -164,6 +164,8 @@ fédérations. Les points qui en dépendent restent marqués.
 | 114 | `modules/associe/associe-http/src/lib.rs` | `16 Kio` | borne du corps d'une commande à 16 Kio | toujours marqué | attente-associe B-6 | PO |
 | 115 | `modules/associe/associe-http/src/lib.rs` | `Le statut HTTP d'un code de refus` | statut HTTP d'un code de refus | toujours marqué | attente-associe B-6 | PO |
 | 116 | `modules/associe/associe-http/tests/http.rs` | `B-6,` | statuts attendus par les tests HTTP (B-6) | toujours marqué | attente-associe B-6 | PO |
+| 117 | `modules/associe/associe-http/src/lib.rs` | `dont le contrat ne déclare que 400` | un refus de `POST /v1/revocations` répond 400 avec le code du refus de jeton | toujours marqué | attente-associe B-10 | PO |
+| 118 | `modules/associe/associe-http/src/lib.rs` | `pour les cinq événements` | schéma servi : `Commande.1.json` pour une commande, `Fait.1.json` pour un événement | toujours marqué | attente-associe B-10 | PO |
 
 ## Décompte
 

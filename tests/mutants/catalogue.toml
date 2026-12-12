@@ -401,3 +401,28 @@ fichier = "modules/associe/associe-http/src/lib.rs"
 avant = "        C::ConflitDeVersion => StatusCode::CONFLICT,\n"
 apres = "        C::ConflitDeVersion => StatusCode::BAD_REQUEST,\n"
 tests = ["associe-http::chaque_code_de_refus_atteint_sans_echo"]
+
+# Story 2.3 (B-9, B-10) — révocations et schémas servis.
+[[mutant]]
+id = "M-SEC-013-1"
+protege = "SEC-013"
+fichier = "modules/associe/associe-http/src/lib.rs"
+avant = "        Err(r) => refus_revocation(r.code()),\n"
+apres = "        Err(_) => HttpResponse::Ok().finish(),\n"
+tests = ["associe-http::revocation_inscrite_puis_jeton_refuse"]
+
+[[mutant]]
+id = "M-ADR-013-4"
+protege = "ADR-013"
+fichier = "modules/associe/associe-http/src/lib.rs"
+avant = "    if version.parse::<u64>().ok()? != contrat::vocabulaires::VERSION_COURANTE.get() {\n"
+apres = "    if version.parse::<u64>().ok()? == 0 {\n"
+tests = ["associe-http::schema_inconnu_et_traversee_refuses"]
+
+[[mutant]]
+id = "M-ADR-013-5"
+protege = "ADR-013"
+fichier = "modules/associe/associe-http/src/lib.rs"
+avant = "    Some(if vocabulaire.est_commande() {\n"
+apres = "    Some(if true {\n"
+tests = ["associe-http::schemas_servis_tels_que_generes"]
