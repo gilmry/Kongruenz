@@ -1,0 +1,590 @@
+# Exceptions du plancher « vulnérabilités des conteneurs » (harness/run-plancher.sh, juge :
+# harness/juge-images.py). Format d'ignorance de Trivy, sur le modèle des ignorances de deny.toml :
+# une exception = un tri du plan de gestion des vulnérabilités (docs/conception/03b, § 3 et 4),
+# jamais un silence. Chacune porte son identifiant, une raison vérifiable (`statement`) et une
+# échéance (`expired_at`) dans le délai du plan : 7 jours pour une critique, 30 pour une haute.
+# À l'échéance le gate repasse au rouge. Aller au-delà est un arbitrage du PO, pas une exception.
+#
+#   vulnerabilities:
+#     - id: CVE-AAAA-NNNNN
+#       statement: >-
+#         Image, paquet, pourquoi non atteignable ou pourquoi pas encore corrigeable, et ce qui
+#         lèvera l'exception.
+#       expired_at: AAAA-MM-JJ
+vulnerabilities:
+# Constats du premier passage (Trivy 0.77.0, 2026-12-12), générés depuis les rapports : une entrée
+# par identifiant et par image, binaires nommés. Arrêt C-4 de docs/pilotage/attente-plancher.md.
+  - id: CVE-2026-111943
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
+    statement: >-
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.25.9 → 1.26.10, 1.27.3). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-27145
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
+    statement: >-
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.25.9 → 1.25.11, 1.26.4). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-33811
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
+    statement: >-
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.25.9 → 1.25.10, 1.26.3). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-33814
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
+    statement: >-
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.25.9 → 1.25.10, 1.26.3; golang.org/x/net v0.47.0 → 0.53.0; golang.org/x/net v0.43.0 → 0.53.0). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-33818
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
+    statement: >-
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.25.9 → 1.25.13, 1.26.6, 1.27.0-rc.3). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-39820
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
+    statement: >-
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.25.9 → 1.25.10, 1.26.3). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-39821
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
+    statement: >-
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.25.9 → 1.25.13, 1.26.6, 1.27.0-rc.3; golang.org/x/net v0.47.0 → 0.57.0; golang.org/x/net v0.43.0 → 0.57.0). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-39822
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
+    statement: >-
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.25.9 → 1.25.12, 1.26.5, 1.27.0-rc.2). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-39836
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
+    statement: >-
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.25.9 → 1.25.10, 1.26.3). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-42499
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
+    statement: >-
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.25.9 → 1.25.10, 1.26.3). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-42504
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
+    statement: >-
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.25.9 → 1.25.11, 1.26.4). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-56853
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
+    statement: >-
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.25.9 → 1.25.13, 1.26.6, 1.27.0-rc.3). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-56858
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
+    statement: >-
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.25.9 → 1.25.13, 1.26.6, 1.27.0-rc.3). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-56859
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
+    statement: >-
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.25.9 → 1.25.13, 1.26.6, 1.27.0-rc.3). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-56860
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
+    statement: >-
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.25.9 → 1.25.13, 1.26.6, 1.27.0-rc.3). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-56862
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
+    statement: >-
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.25.9 → 1.25.13, 1.26.6, 1.27.0-rc.3). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-78667
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
+    statement: >-
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.25.9 → 1.26.9, 1.27.2). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-78669
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
+    statement: >-
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.25.9 → 1.26.9, 1.27.2; golang.org/x/net v0.47.0 → 0.60.0; golang.org/x/net v0.43.0 → 0.60.0). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-97031
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
+    statement: >-
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.25.9 → 1.26.9, 1.27.2). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-46680
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/containerd-shim-runc-v2"]
+    statement: >-
+      HIGH dans bin/containerd-shim-runc-v2 (github.com/containerd/containerd/v2 v2.2.3-k3s1 → 2.0.9, 2.2.4, 2.3.1). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-53488
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/containerd-shim-runc-v2"]
+    statement: >-
+      HIGH dans bin/containerd-shim-runc-v2 (github.com/containerd/containerd/v2 v2.2.3-k3s1 → 2.0.10, 2.1.9, 2.2.5, 2.3.2). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-53489
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/containerd-shim-runc-v2"]
+    statement: >-
+      HIGH dans bin/containerd-shim-runc-v2 (github.com/containerd/containerd/v2 v2.2.3-k3s1 → 2.1.9, 2.2.5, 2.3.2). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-53492
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/containerd-shim-runc-v2"]
+    statement: >-
+      HIGH dans bin/containerd-shim-runc-v2 (github.com/containerd/containerd/v2 v2.2.3-k3s1 → 2.1.9, 2.2.5, 2.3.2). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-95837
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/containerd-shim-runc-v2"]
+    statement: >-
+      HIGH dans bin/containerd-shim-runc-v2 (github.com/containerd/containerd/v2 v2.2.3-k3s1 → 2.2.7, 2.3.4). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-95839
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/containerd-shim-runc-v2"]
+    statement: >-
+      HIGH dans bin/containerd-shim-runc-v2 (github.com/containerd/containerd/v2 v2.2.3-k3s1 → 2.2.10, 2.3.7, 2.4.2). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; encore présente dans rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-25681
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
+    statement: >-
+      HIGH dans bin/containerd-shim-runc-v2, bin/k3s, bin/runc (golang.org/x/net v0.47.0 → 0.55.0; golang.org/x/net v0.43.0 → 0.55.0). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-27136
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
+    statement: >-
+      HIGH dans bin/containerd-shim-runc-v2, bin/k3s, bin/runc (golang.org/x/net v0.47.0 → 0.55.0; golang.org/x/net v0.43.0 → 0.55.0). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-46600
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
+    statement: >-
+      HIGH dans bin/containerd-shim-runc-v2, bin/k3s, bin/runc (golang.org/x/net v0.47.0 → 0.56.0; golang.org/x/net v0.43.0 → 0.56.0). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-78661
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
+    statement: >-
+      HIGH dans bin/containerd-shim-runc-v2, bin/k3s, bin/runc (golang.org/x/net v0.47.0 → 0.62.0; golang.org/x/net v0.43.0 → 0.62.0). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; encore présente dans rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-56851
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/containerd-shim-runc-v2", "bin/k3s"]
+    statement: >-
+      HIGH dans bin/containerd-shim-runc-v2, bin/k3s (golang.org/x/text v0.31.0 → 0.41.0; golang.org/x/text v0.36.0 → 0.41.0). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-56852
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/containerd-shim-runc-v2", "bin/k3s"]
+    statement: >-
+      HIGH dans bin/containerd-shim-runc-v2, bin/k3s (golang.org/x/text v0.31.0 → 0.39.0; golang.org/x/text v0.36.0 → 0.39.0). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-33186
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/containerd-shim-runc-v2", "bin/k3s"]
+    statement: >-
+      CRITICAL dans bin/containerd-shim-runc-v2, bin/k3s (google.golang.org/grpc v1.78.0 → 1.79.3; google.golang.org/grpc v1.72.2 → 1.79.3). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; encore présente dans rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2026-12-19
+  - id: CVE-2026-84304
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/containerd-shim-runc-v2", "bin/k3s"]
+    statement: >-
+      HIGH dans bin/containerd-shim-runc-v2, bin/k3s (google.golang.org/grpc v1.78.0 → 1.83.1; google.golang.org/grpc v1.72.2 → 1.83.1). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; encore présente dans rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-84445
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/containerd-shim-runc-v2", "bin/k3s"]
+    statement: >-
+      HIGH dans bin/containerd-shim-runc-v2, bin/k3s (google.golang.org/grpc v1.78.0 → 1.82.2, 1.83.2, 1.84.0-dev.0.20260825144003-d5a41119e0e3, 1.85.0-dev.0.20260825072537-93e31b48545e; google.golang.org/grpc v1.72.2 → 1.82.2, 1.83.2, 1.84.0-dev.0.20260825144003-d5a41119e0e3, 1.85.0-dev.0.20260825072537-93e31b48545e). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; encore présente dans rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: GHSA-hrxh-6v49-42gf
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/containerd-shim-runc-v2", "bin/k3s"]
+    statement: >-
+      HIGH dans bin/containerd-shim-runc-v2, bin/k3s (google.golang.org/grpc v1.78.0 → 1.82.1; google.golang.org/grpc v1.72.2 → 1.82.1). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; encore présente dans rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-116587
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/k3s"]
+    statement: >-
+      HIGH dans bin/k3s (github.com/go-jose/go-jose/v4 v4.1.4 → 4.1.6). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-116591
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/k3s"]
+    statement: >-
+      HIGH dans bin/k3s (github.com/klauspost/compress v1.18.6 → 1.20.2). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-63209
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/k3s"]
+    statement: >-
+      HIGH dans bin/k3s (github.com/klauspost/compress v1.18.6 → 1.18.7). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-58210
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/k3s"]
+    statement: >-
+      HIGH dans bin/k3s (github.com/nats-io/nats-server/v2 v2.14.0 → 2.12.12, 2.14.3). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-58213
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/k3s"]
+    statement: >-
+      HIGH dans bin/k3s (github.com/nats-io/nats-server/v2 v2.14.0 → 2.12.9, 2.14.1). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-135388
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/k3s"]
+    statement: >-
+      CRITICAL dans bin/k3s (github.com/pion/dtls/v3 v3.1.2 → 3.1.13). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; encore présente dans rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2026-12-19
+  - id: CVE-2026-135389
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/k3s"]
+    statement: >-
+      CRITICAL dans bin/k3s (github.com/pion/dtls/v3 v3.1.2 → 3.1.14). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; encore présente dans rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2026-12-19
+  - id: CVE-2026-135390
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/k3s"]
+    statement: >-
+      HIGH dans bin/k3s (github.com/pion/dtls/v3 v3.1.2 → 3.1.14). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; encore présente dans rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-135392
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/k3s"]
+    statement: >-
+      HIGH dans bin/k3s (github.com/pion/dtls/v3 v3.1.2 → 3.1.13). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; encore présente dans rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-39828
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/k3s"]
+    statement: >-
+      HIGH dans bin/k3s (golang.org/x/crypto v0.45.0 → 0.52.0). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; encore présente dans rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-39829
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/k3s"]
+    statement: >-
+      HIGH dans bin/k3s (golang.org/x/crypto v0.45.0 → 0.52.0). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; encore présente dans rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-39830
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/k3s"]
+    statement: >-
+      HIGH dans bin/k3s (golang.org/x/crypto v0.45.0 → 0.52.0). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; encore présente dans rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-39831
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/k3s"]
+    statement: >-
+      HIGH dans bin/k3s (golang.org/x/crypto v0.45.0 → 0.52.0). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; encore présente dans rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-39832
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/k3s"]
+    statement: >-
+      HIGH dans bin/k3s (golang.org/x/crypto v0.45.0 → 0.52.0). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; encore présente dans rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-39835
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/k3s"]
+    statement: >-
+      HIGH dans bin/k3s (golang.org/x/crypto v0.45.0 → 0.52.0). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; encore présente dans rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-42508
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/k3s"]
+    statement: >-
+      HIGH dans bin/k3s (golang.org/x/crypto v0.45.0 → 0.52.0). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; encore présente dans rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-46595
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/k3s"]
+    statement: >-
+      HIGH dans bin/k3s (golang.org/x/crypto v0.45.0 → 0.52.0). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; encore présente dans rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-46597
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/k3s"]
+    statement: >-
+      HIGH dans bin/k3s (golang.org/x/crypto v0.45.0 → 0.52.0). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; encore présente dans rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-56854
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/k3s"]
+    statement: >-
+      HIGH dans bin/k3s (golang.org/x/crypto v0.45.0 → 0.55.0). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; encore présente dans rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-56864
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/k3s"]
+    statement: >-
+      HIGH dans bin/k3s (golang.org/x/mod v0.35.0 → 0.40.0). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-56865
+    images: ["rancher/k3s:v1.35.5-k3s1"]
+    paths: ["bin/k3s"]
+    statement: >-
+      HIGH dans bin/k3s (golang.org/x/mod v0.35.0 → 0.40.0). Substrat de la grappe du poste (gate terrain), données fictives. Constat daté, pas une acceptation : la correction est la montée de K3S_IMAGE par le terrain ; absente du scan de rancher/k3s:v1.35.11-k3s1 le 2026-12-12. Arrêt C-4.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2025-68121
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      CRITICAL dans gosu (stdlib v1.24.6 → 1.24.13, 1.25.7, 1.26.0-rc.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2026-12-19
+  - id: CVE-2025-61726
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.24.12, 1.25.6). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2025-61729
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.24.11, 1.25.5). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-111943
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.26.10, 1.27.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-25679
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.8, 1.26.1). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-27145
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.11, 1.26.4). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-32280
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.9, 1.26.2). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-32281
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.9, 1.26.2). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-32283
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.9, 1.26.2). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-33811
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.10, 1.26.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-33814
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.10, 1.26.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-33818
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.13, 1.26.6, 1.27.0-rc.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-39820
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.10, 1.26.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-39821
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.13, 1.26.6, 1.27.0-rc.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-39822
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.12, 1.26.5, 1.27.0-rc.2). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-39836
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.10, 1.26.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-42499
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.10, 1.26.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-42504
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.11, 1.26.4). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-56853
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.13, 1.26.6, 1.27.0-rc.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-56858
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.13, 1.26.6, 1.27.0-rc.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-56859
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.13, 1.26.6, 1.27.0-rc.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-56860
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.13, 1.26.6, 1.27.0-rc.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-56862
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.13, 1.26.6, 1.27.0-rc.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-78667
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.26.9, 1.27.2). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-78669
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.26.9, 1.27.2). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-97031
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.26.9, 1.27.2). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
