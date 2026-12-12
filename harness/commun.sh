@@ -24,7 +24,7 @@ verrouille() {
   while :; do
     for ((i = 1; i <= KZ_VERROU_PLACES; i++)); do
       f="$KZ_VERROU"; [ "$i" -gt 1 ] && f="$KZ_VERROU.$i"
-      flock -n -E 197 -o "$f" "$@"; c=$?
+      c=0; flock -n -E 197 -o "$f" "$@" || c=$?
       [ "$c" -ne 197 ] && return "$c"
     done
     sleep 2
