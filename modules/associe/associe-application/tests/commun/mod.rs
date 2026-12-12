@@ -119,6 +119,10 @@ impl Banc {
         self.service.executer(self.commande(json, e)).await
     }
 
+    pub fn abonner(&mut self, a: Arc<dyn associe_application::AbonneFaits>) {
+        self.service.abonner(a);
+    }
+
     /// Le rejeu de la chaîne d'un flux, avec le trousseau du signataire.
     pub async fn verdict(&self, flux: &StreamId) -> Verdict {
         use associe_application::JournalAudit;

@@ -59,6 +59,18 @@ pub enum ErreurJournal {
     Indisponible,
 }
 
+/// Un abonné aux faits audités (bus d'événements de la tranche, en attendant le `FaitAudite` du
+/// noyau, story 1.5).
+///
+/// Un abonné reçoit un fait **après** son ajout au journal, et ne rend rien : il n'a aucun moyen
+/// d'émettre une commande ni d'écrire au journal. Aucun signal ne devient donc un fait ADCON par
+/// un abonné (FR-013, SEC-010).
+#[async_trait]
+pub trait AbonneFaits: Send + Sync {
+    /// Reçoit le fait audité de séquence `sequence`.
+    async fn recevoir(&self, sequence: u64, entree: &EntreeAudit);
+}
+
 /// Journal d'audit et registre des commandes traitées (ADR-011, FR-002).
 #[async_trait]
 pub trait JournalAudit: Send + Sync {

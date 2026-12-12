@@ -1,7 +1,7 @@
 //! # associe-domain
 //!
-//! Domaine du rôle d'associé (épopée 2) : l'agrégat [`Proposition`], reconstruit par repli de ses
-//! faits, et ses fonctions de décision (architecture § 1, ADR-011).
+//! Domaine du rôle d'associé (épopée 2) : les agrégats [`Proposition`] et [`Conflit`], reconstruits
+//! par repli de leurs faits, et leurs fonctions de décision (architecture § 1, ADR-011).
 //!
 //! Le domaine est pur : il ne dépend que de `kongruenz-kernel` et de `thiserror` (gate `verify`,
 //! V2). Il ne code **aucune règle de droit** : le glossaire du domaine est partiel et le PO l'a
@@ -14,10 +14,12 @@ use kongruenz_kernel::enveloppe::NatureActeur;
 use kongruenz_kernel::event_store::Version;
 use thiserror::Error;
 
+pub mod conflit;
 pub mod proposition;
 pub mod regles;
 
-pub use proposition::{EtatProposition, FaitProposition, Proposition};
+pub use conflit::{Conflit, EtatConflit, FaitConflit};
+pub use proposition::{Citation, EtatProposition, FaitProposition, Proposition};
 pub use regles::MotifObjection;
 
 /// Nom du module tel que le binaire de la tranche l'annonce au démarrage.
@@ -34,6 +36,8 @@ pub enum ErreurDomaine {
     ObjetClos,
     #[error("objet déjà ouvert sous cet identifiant")]
     ObjetExistant,
+    #[error("le conflit cité n'a pas été escaladé par une décision humaine")]
+    ConflitNonEscalade,
 }
 
 /// Suite de faits qui ne se replie pas : la chaîne lue n'est pas celle d'un agrégat valide.
@@ -43,6 +47,8 @@ pub enum ErreurRepli {
     PremierFaitAttendu,
     #[error("un agrégat ne s'ouvre qu'une fois")]
     SecondeOuverture,
+    #[error("un conflit ne se tranche qu'une fois")]
+    DejaTranche,
 }
 
 /// Résultat d'une décision : un nouveau fait, ou aucun effet (l'acte est déjà tenu par le fait de

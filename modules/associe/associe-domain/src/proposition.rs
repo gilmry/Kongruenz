@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use kongruenz_kernel::enveloppe::{ActeurId, NatureActeur};
 use kongruenz_kernel::event_store::Version;
 
+use crate::conflit::Conflit;
 use crate::regles::{self, Acte, Effet, MotifObjection, Position};
 use crate::{Decision, ErreurDomaine, ErreurRepli, exiger_personne};
 
@@ -37,6 +38,14 @@ pub enum EtatProposition {
     Consentie,
     /// Au moins une objection courante.
     Objectee,
+}
+
+/// Ce que cite une proposition : rien, ou un conflit (FR-014). `Conflit(None)` : le conflit cité
+/// est inconnu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Citation<'a> {
+    Aucune,
+    Conflit(Option<&'a Conflit>),
 }
 
 /// Une proposition de RFC, repliée.
@@ -93,17 +102,25 @@ impl Proposition {
         Ok(())
     }
 
-    /// Ouvrir une proposition (FR-010).
+    /// Ouvrir une proposition (FR-010). Une proposition qui cite un conflit ne s'ouvre que si ce
+    /// conflit a été escaladé par une décision humaine (FR-014, DoD-6).
     ///
     /// # Errors
-    /// Acteur non humain ; proposition déjà ouverte sous cet identifiant.
+    /// Acteur non humain ; proposition déjà ouverte sous cet identifiant ; conflit cité inconnu
+    /// ou non escaladé.
     pub fn proposer(
         existante: Option<&Self>,
         nature: NatureActeur,
+        citation: Citation<'_>,
     ) -> Result<FaitProposition, ErreurDomaine> {
         exiger_personne(nature)?;
         if existante.is_some() {
             return Err(ErreurDomaine::ObjetExistant);
+        }
+        if let Citation::Conflit(cite) = citation {
+            if !cite.is_some_and(Conflit::est_escalade) {
+                return Err(ErreurDomaine::ConflitNonEscalade);
+            }
         }
         Ok(FaitProposition::Proposee)
     }
@@ -215,7 +232,7 @@ mod tests {
     // @happy — proposer, consentir, objecter ; l'état suit le repli.
     #[test]
     fn proposer_consentir_objecter() {
-        let f = Proposition::proposer(None, NatureActeur::Personne).unwrap();
+        let f = Proposition::proposer(None, NatureActeur::Personne, Citation::Aucune).unwrap();
         assert_eq!(f, FaitProposition::Proposee);
         let mut p = Proposition::replier([&f]).unwrap().unwrap();
         assert_eq!(p.etat(), EtatProposition::Ouverte);
@@ -253,7 +270,7 @@ mod tests {
             Err(ErreurDomaine::ObjetInconnu)
         );
         assert_eq!(
-            Proposition::proposer(Some(&ouverte()), personne),
+            Proposition::proposer(Some(&ouverte()), personne, Citation::Aucune),
             Err(ErreurDomaine::ObjetExistant)
         );
     }
@@ -319,7 +336,7 @@ mod tests {
         let p = ouverte();
         for nature in [NatureActeur::Agent, NatureActeur::Service] {
             assert_eq!(
-                Proposition::proposer(None, nature),
+                Proposition::proposer(None, nature, Citation::Aucune),
                 Err(ErreurDomaine::ActeurNonHumain)
             );
             assert_eq!(
@@ -336,6 +353,29 @@ mod tests {
                 Err(ErreurDomaine::ActeurNonHumain)
             );
         }
+    }
+
+    // @security — citer un conflit : seulement s'il a été escaladé (DoD 6).
+    #[test]
+    fn citer_un_conflit_exige_son_escalade() {
+        use crate::conflit::FaitConflit;
+        let personne = NatureActeur::Personne;
+        let signale = Conflit::replier(&[FaitConflit::Signale]).unwrap().unwrap();
+        let escalade = Conflit::replier(&[FaitConflit::Signale, FaitConflit::EscaladeDecidee])
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            Proposition::proposer(None, personne, Citation::Conflit(Some(&signale))),
+            Err(ErreurDomaine::ConflitNonEscalade)
+        );
+        assert_eq!(
+            Proposition::proposer(None, personne, Citation::Conflit(None)),
+            Err(ErreurDomaine::ConflitNonEscalade)
+        );
+        assert_eq!(
+            Proposition::proposer(None, personne, Citation::Conflit(Some(&escalade))),
+            Ok(FaitProposition::Proposee)
+        );
     }
 
     // @negative — un repli qui ne commence pas par l'ouverture, ou en contient deux.

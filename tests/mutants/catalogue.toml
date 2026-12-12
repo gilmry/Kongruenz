@@ -250,3 +250,36 @@ fichier = "modules/associe/associe-application/src/service.rs"
 avant = "        if let Some(a) = self.journal.deja_traite(env.message_id()).await? {\n"
 apres = "        if let Some(a) = None::<Accuse> {\n"
 tests = ["associe-application::le_meme_message_rejoue_un_seul_effet"]
+
+# Story 2.2 — signaler un conflit, décider l'escalade (FR-013, FR-014, DoD 6).
+[[mutant]]
+id = "M-DoD-6-1"
+protege = "DoD-6"
+fichier = "modules/associe/associe-domain/src/proposition.rs"
+avant = "            if !cite.is_some_and(Conflit::est_escalade) {\n"
+apres = "            if cite.is_none() {\n"
+tests = ["associe-application::proposition_citant_un_conflit_non_escalade_refusee"]
+
+[[mutant]]
+id = "M-FR-014-1"
+protege = "FR-014"
+fichier = "modules/associe/associe-application/src/memoire.rs"
+avant = "        if entree.version() != derniere.next() {\n"
+apres = "        if false {\n"
+tests = ["associe-application::deux_decisions_concurrentes_une_seule_gagne"]
+
+[[mutant]]
+id = "M-FR-014-2"
+protege = "FR-014"
+fichier = "modules/associe/associe-domain/src/conflit.rs"
+avant = "        if c.etat == EtatConflit::Escalade {\n            return Err(ErreurDomaine::ObjetClos);\n"
+apres = "        if false {\n            return Err(ErreurDomaine::ObjetClos);\n"
+tests = ["associe-domain"]
+
+[[mutant]]
+id = "M-SEC-010-1"
+protege = "SEC-010"
+fichier = "modules/associe/associe-application/src/service.rs"
+avant = "        T::ConflitSignaler => Some(T::ConflitSignale),\n"
+apres = "        T::ConflitSignaler => Some(T::ConflitEscaladeDecidee),\n"
+tests = ["associe-application::aucun_abonne_ne_produit_de_fait_adcon_a_partir_d_un_signal"]

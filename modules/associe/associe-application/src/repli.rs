@@ -4,7 +4,7 @@
 //! La charge d'un fait est celle de la commande qui l'a causé `[à confirmer, attente-noyau A-2]` :
 //! elle se relit comme une charge du contrat.
 
-use associe_domain::{FaitProposition, MotifObjection, Proposition};
+use associe_domain::{Conflit, FaitConflit, FaitProposition, MotifObjection, Proposition};
 use kongruenz_contrat as contrat;
 use kongruenz_kernel::audit::EntreeAudit;
 
@@ -70,4 +70,32 @@ pub fn proposition(entrees: &[EntreeAudit]) -> Result<Option<Proposition>, Erreu
         .map(fait_proposition)
         .collect::<Result<Vec<_>, _>>()?;
     Proposition::replier(&faits).map_err(|_| ErreurCommande::ChaineIllisible)
+}
+
+/// Le fait d'un conflit porté par une entrée.
+///
+/// # Errors
+/// [`ErreurCommande::ChaineIllisible`] si l'entrée n'est pas un fait de conflit lisible.
+pub fn fait_conflit(e: &EntreeAudit) -> Result<FaitConflit, ErreurCommande> {
+    match (type_de(e)?, charge_de(e)?) {
+        (contrat::TypeMessage::ConflitSignale, contrat::Charge::Signaler(_)) => {
+            Ok(FaitConflit::Signale)
+        }
+        (contrat::TypeMessage::ConflitEscaladeDecidee, contrat::Charge::DeciderEscalade(_)) => {
+            Ok(FaitConflit::EscaladeDecidee)
+        }
+        _ => Err(ErreurCommande::ChaineIllisible),
+    }
+}
+
+/// Le conflit replié depuis les entrées de son flux.
+///
+/// # Errors
+/// [`ErreurCommande::ChaineIllisible`] si une entrée ne se relit pas ou ne se replie pas.
+pub fn conflit(entrees: &[EntreeAudit]) -> Result<Option<Conflit>, ErreurCommande> {
+    let faits = entrees
+        .iter()
+        .map(fait_conflit)
+        .collect::<Result<Vec<_>, _>>()?;
+    Conflit::replier(&faits).map_err(|_| ErreurCommande::ChaineIllisible)
 }

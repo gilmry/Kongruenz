@@ -1,6 +1,7 @@
 //! # associe-application
 //!
-//! Cas d'usage du rôle d'associé (épopée 2) : proposer, consentir, objecter. Ils ne connaissent
+//! Cas d'usage du rôle d'associé (épopée 2) : proposer, consentir, objecter, signaler un conflit,
+//! décider l'escalade. Ils ne connaissent
 //! que des ports : habilitations et signataire du noyau, journal d'audit ([`ports::JournalAudit`],
 //! en attendant le magasin du noyau, attente-associe B-2).
 //!
@@ -14,7 +15,7 @@ pub mod repli;
 pub mod service;
 
 pub use commande::{CommandeRecue, Emetteur};
-pub use ports::{Accuse, ErreurJournal, JournalAudit};
+pub use ports::{AbonneFaits, Accuse, ErreurJournal, JournalAudit};
 pub use service::{ErreurCommande, Politique, ServiceAssocie};
 
 /// Nom du module, repris du domaine.

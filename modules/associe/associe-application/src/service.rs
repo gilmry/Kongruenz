@@ -8,7 +8,7 @@
 
 use std::sync::Arc;
 
-use associe_domain::{Decision, ErreurDomaine, Proposition};
+use associe_domain::{Citation, Conflit, Decision, ErreurDomaine, Proposition};
 use kongruenz_contrat as contrat;
 use kongruenz_contrat::vocabulaires::{ErreurTableTranche, VERSION_COURANTE, table_vocabulaires};
 use kongruenz_kernel::audit::{EntreeAudit, ErreurAudit, Signataire, sceller};
@@ -23,7 +23,7 @@ use thiserror::Error;
 use uuid::Uuid;
 
 use crate::commande::{CommandeRecue, uuid};
-use crate::ports::{Accuse, ErreurJournal, JournalAudit};
+use crate::ports::{AbonneFaits, Accuse, ErreurJournal, JournalAudit};
 use crate::repli;
 
 /// Refus d'une commande, ou échec technique. Ne porte jamais la charge ni le jeton.
@@ -68,6 +68,7 @@ impl ErreurCommande {
             Self::Domaine(ErreurDomaine::ActeurNonHumain) => Some(C::ActeurNonHumain),
             Self::Domaine(ErreurDomaine::ObjetInconnu) => Some(C::ObjetInconnu),
             Self::Domaine(ErreurDomaine::ObjetClos) => Some(C::ObjetClos),
+            Self::Domaine(ErreurDomaine::ConflitNonEscalade) => Some(C::ConflitNonEscalade),
             Self::Domaine(ErreurDomaine::ObjetExistant) | Self::ConflitDeVersion => {
                 Some(C::ConflitDeVersion)
             }
@@ -168,6 +169,7 @@ pub struct ServiceAssocie {
     horloge: Arc<dyn Clock>,
     politique: Politique,
     table: TableVocabulaires,
+    abonnes: Vec<Arc<dyn AbonneFaits>>,
 }
 
 impl std::fmt::Debug for ServiceAssocie {
@@ -198,7 +200,13 @@ impl ServiceAssocie {
             horloge,
             politique,
             table: table_vocabulaires()?,
+            abonnes: Vec::new(),
         })
+    }
+
+    /// Abonne `abonne` aux faits audités : il les reçoit après leur ajout au journal.
+    pub fn abonner(&mut self, abonne: Arc<dyn AbonneFaits>) {
+        self.abonnes.push(abonne);
     }
 
     /// Traite une commande et rend son accusé.
@@ -257,10 +265,19 @@ impl ServiceAssocie {
         let nature = env.nature_acteur();
         let associe = env.acteur();
         match &c.charge {
-            contrat::Charge::Proposer(_) => {
+            contrat::Charge::Proposer(ch) => {
                 let entrees = self.journal.charger(&flux("rfc", objet)).await?;
                 let p = repli::proposition(&entrees)?;
-                Proposition::proposer(p.as_ref(), nature)?;
+                let cite = match &ch.conflit_escalade {
+                    Some(id) => Some(repli::conflit(
+                        &self.journal.charger(&flux("conflit", uuid(id)?)).await?,
+                    )?),
+                    None => None,
+                };
+                let citation = cite
+                    .as_ref()
+                    .map_or(Citation::Aucune, |c| Citation::Conflit(c.as_ref()));
+                Proposition::proposer(p.as_ref(), nature, citation)?;
                 Ok((entrees, Decision::Fait(())))
             }
             contrat::Charge::Consentir(_) => {
@@ -275,8 +292,17 @@ impl ServiceAssocie {
                 let d = Proposition::objecter(p.as_ref(), associe, nature, repli::motif(o.motif))?;
                 Ok((entrees, d.map(|_| ())))
             }
-            contrat::Charge::Signaler(_) | contrat::Charge::DeciderEscalade(_) => {
-                Err(ErreurCommande::PasUneCommande)
+            contrat::Charge::Signaler(_) => {
+                let entrees = self.journal.charger(&flux("conflit", objet)).await?;
+                let c = repli::conflit(&entrees)?;
+                Conflit::signaler(c.as_ref(), nature)?;
+                Ok((entrees, Decision::Fait(())))
+            }
+            contrat::Charge::DeciderEscalade(_) => {
+                let entrees = self.journal.charger(&flux("conflit", objet)).await?;
+                let c = repli::conflit(&entrees)?;
+                Conflit::decider_escalade(c.as_ref(), nature)?;
+                Ok((entrees, Decision::Fait(())))
             }
         }
     }
@@ -314,8 +340,18 @@ impl ServiceAssocie {
                 let entree =
                     sceller(entrees.last(), env, &c.charge, self.signataire.as_ref()).await?;
                 let accuse = Accuse::de(commande, &entree, false);
-                match self.journal.ajouter(entree, commande, accuse.clone()).await {
-                    Ok(_sequence) => Ok(accuse),
+                match self
+                    .journal
+                    .ajouter(entree.clone(), commande, accuse.clone())
+                    .await
+                {
+                    Ok(sequence) => {
+                        // Publication après l'ajout : un abonné ne voit jamais un fait non audité.
+                        for a in &self.abonnes {
+                            a.recevoir(sequence, &entree).await;
+                        }
+                        Ok(accuse)
+                    }
                     Err(ErreurJournal::DejaTraite) => self.deja_traite(commande).await,
                     Err(e) => Err(e.into()),
                 }
@@ -330,6 +366,14 @@ impl ServiceAssocie {
             .await?
             .map(|a| Accuse { doublon: true, ..a })
             .ok_or(ErreurCommande::Journal)
+    }
+
+    /// L'état replié d'un conflit.
+    ///
+    /// # Errors
+    /// Journal indisponible ; chaîne illisible.
+    pub async fn conflit(&self, id: Uuid) -> Result<Option<Conflit>, ErreurCommande> {
+        repli::conflit(&self.journal.charger(&flux("conflit", id)).await?)
     }
 
     /// L'état replié d'une proposition (lecture, pour les tests et la vue).
