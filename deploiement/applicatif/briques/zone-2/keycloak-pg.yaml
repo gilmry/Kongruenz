@@ -1,0 +1,24 @@
+# Base propre du Keycloak de plateforme, dans `confiance` (A-1, option 1 ; Sluis ADR-043 § 5.4 :
+# jamais partagée avec les SaaS). Une instance, sans archive dans la story 4.3 (l'archive continue
+# vers Garage est l'objet de la story 4.4). Les identifiants de l'application sont créés par
+# l'opérateur (secret `keycloak-pg-app`), jamais écrits ici.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: keycloak-pg
+  namespace: confiance
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:d8fa1853a8fa8f124d1396b410ab1f94ba5d143dc631ce8b017e32122225e4b3
+  storage:
+    size: 1Gi
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 384Mi }
+  affinity:
+    nodeSelector:
+      kongruenz.coop/zone-2: oui
+  bootstrap:
+    initdb:
+      database: keycloak
+      owner: keycloak

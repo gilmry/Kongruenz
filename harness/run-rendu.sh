@@ -116,12 +116,29 @@ for c in "$D"/tests/os-conformes/*/; do
   then echo "  🟢 $nom accepté"; verts=$((verts + 1)); else ko "$nom refusé : $(cat "$T/s" "$T/err" 2>/dev/null | head -3)"; fi
 done
 
+echo "▶ briques tierces (story 4.3) : manifestes officiels intacts, rendus, aucun secret versionné"
+if ( cd "$D/applicatif/briques/keycloak-operateur/officiel" && sha256sum --quiet -c SHA256SUMS ) >/dev/null 2>&1; then
+  ok "opérateur Keycloak : manifestes officiels conformes à leurs empreintes"
+else ko "opérateur Keycloak : manifestes officiels modifiés (officiel/SHA256SUMS)"; fi
+for k in applicatif/briques/techniques applicatif/briques/zone-1 applicatif/briques/zone-2 poste-k3d/flux-dev; do
+  if kustomize build "$D/$k" >"$T/b.yaml" 2>"$T/err"; then ok "kustomize build $k"; else ko "kustomize build $k : $(tail -1 "$T/err")"; fi
+done
+# Un Secret ne s'écrit jamais dans deploiement/ : les secrets d'amorçage sont tirés et chiffrés par
+# SOPS au montage (deploiement/poste-k3d/secrets-dev.py), jamais versionnés.
+secrets_ecrits="$(grep -rlE '^kind:[[:space:]]*Secret[[:space:]]*$' "$D" --include='*.yaml' --include='*.yml' 2>/dev/null | grep -v '/poste-k3d/local/' || true)"
+if [ -z "$secrets_ecrits" ]; then ok "aucun Secret écrit dans deploiement/"; else ko "Secret écrit dans deploiement/ : $secrets_ecrits"; fi
+
 echo "▶ autotest du contrôle (une mutation par règle)"
 helm template kz "$A/piles/tranche" -n os -f "$A/substrats/poste-k3d.yaml" -f "$A/environnements/dev.yaml" >"$T/h.yaml" 2>/dev/null
-kustomize build "$D/plomberie/environnements/dev/poste-k3d/zone-1" >"$T/p.yaml" 2>/dev/null
-if s="$(python3 "$V" autotest "$T/h.yaml" "$T/p.yaml" --flux "$FLUX" --substrat poste-k3d --zone 1 2>&1)"; then
-  ok "autotest"; tail -1 <<<"$s" | sed 's/^/  /'
-else ko "autotest :"; grep -v '^autotest \[' <<<"$s" | sed 's/^/     /'; fi
+# Zone 1 et zone 2 : les bouts ajoutés en 4.3 (API, espaces techniques) ne vivent qu'en zone 2 ; on
+# exige que leurs mutations y aient bien été jouées (sinon un « sans objet » masquerait un trou).
+for z in 1 2; do
+  kustomize build "$D/plomberie/environnements/dev/poste-k3d/zone-$z" >"$T/p.yaml" 2>/dev/null
+  if s="$(python3 "$V" autotest "$T/h.yaml" "$T/p.yaml" --flux "$FLUX" --substrat poste-k3d --zone "$z" 2>&1)"; then
+    if [ "$z" = 2 ] && grep -q 'bouts.*sans objet' <<<"$s"; then ko "autotest zone 2 : mutation des bouts sans objet"
+    else ok "autotest zone $z"; tail -1 <<<"$s" | sed 's/^/  /'; fi
+  else ko "autotest zone $z :"; grep -v '^autotest \[' <<<"$s" | sed 's/^/     /'; fi
+done
 
 echo ""
 if [ "$rouges" -gt 0 ]; then echo "rendu: 🔴 $rouges écart(s), $verts vérification(s) verte(s)."; exit 1; fi

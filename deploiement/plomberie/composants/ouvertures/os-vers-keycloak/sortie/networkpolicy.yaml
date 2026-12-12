@@ -20,7 +20,8 @@ spec:
           kubernetes.io/metadata.name: confiance
       podSelector:
         matchLabels:
-          app.kubernetes.io/name: keycloak
+          app: keycloak
+          app.kubernetes.io/managed-by: keycloak-operator
     ports:
     - protocol: TCP
       port: 8080

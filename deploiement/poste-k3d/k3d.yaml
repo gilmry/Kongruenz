@@ -8,6 +8,9 @@ metadata:
   name: kongruenz-terrain
 servers: 1
 agents: 0
+# Réseau Docker fixé (story 4.3) : la politique vers l'API voit l'adresse du nœud serveur, déclarée
+# dans plomberie/flux.yaml (bloc `cibles`) ; le gate `terrain` vérifie qu'elle n'a pas bougé.
+subnet: "172.28.0.0/16"
 ports:
   - port: 127.0.0.1:30080:30080
     nodeFilters: [server:0:direct]  # sans répartiteur, accès direct au nœud
@@ -22,6 +25,14 @@ options:
   k3d:
     disableLoadbalancer: true
   k3s:
+    # Étiquettes de zone du nœud (A-4, option 1 : étiquettes seules sur poste-k3d, sans taint ;
+    # Sluis ADR-043 § 6). Le nœud unique porte les deux zones ; les briques s'y rangent par
+    # nodeSelector, pour qu'un second nœud les reçoive sans réécrire les manifestes.
+    nodeLabels:
+      - label: kongruenz.coop/zone-1=oui
+        nodeFilters: [server:0]
+      - label: kongruenz.coop/zone-2=oui
+        nodeFilters: [server:0]
     extraArgs:
       - arg: --disable=traefik
         nodeFilters: [server:0]

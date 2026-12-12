@@ -67,7 +67,7 @@ fédérations. Les points qui en dépendent restent marqués.
 | 17 | `deploiement/applicatif/substrats/federation.yaml` | `l'OS tient à plusieurs répliques` | l'OS tient à plusieurs répliques | toujours marqué | table `messages_traites` de la story 1.7 lue sur `story/1-noyau`, pas sur cette branche ; plusieurs répliques non prouvées | noyau, story 1.7 ; terrain |
 | 18 | `deploiement/applicatif/substrats/grappe-k3s.yaml` | `l'OS tient à plusieurs répliques` | idem | toujours marqué | idem | idem |
 | 19 | `deploiement/applicatif/substrats/zones-eclatees.yaml` | `l'OS tient à plusieurs répliques` | idem | toujours marqué | idem | idem |
-| 20 | `deploiement/plomberie/flux.yaml` | `Celles des briques tierces sont [à confirmer]` | étiquettes des pods des briques tierces | toujours marqué | à l'installation | terrain, stories 4.3 et 4.4 |
+| 20 | `deploiement/plomberie/flux.yaml` | `Celles de l'OS restent [à confirmer] à la story 4.5` | étiquettes des pods de l'OS (briques tierces constatées en 4.3 et 4.4) | toujours marqué | — | terrain, story 4.5 |
 | 21 | `deploiement/poste-k3d/sondes.py` | `INTERNET = "1.1.1.1"` | toute adresse publique convient au témoin | toujours marqué | — | terrain |
 | 22 | `deploiement/tests/os-conformes/os-durci/values.yaml` | `nom du registre k3d` | nom du registre (copie de gabarit) | toujours marqué | comme n° 16 | terrain, story 4.5 |
 | 23 | `deploiement/tests/os-fautifs/limite-retiree/values.yaml` | `nom du registre k3d` | idem | toujours marqué | comme n° 16 | idem |
@@ -133,9 +133,9 @@ fédérations. Les points qui en dépendent restent marqués.
 | 83 | `docs/pilotage/attente-terrain.md` | `un ADR ou une hypothèse « à confirmer » dont le travail dépendrait` | convention du fichier | règle | — | — |
 | 84 | `docs/pilotage/attente-terrain.md` | `exacts des opérateurs à l'installation` | ports des opérateurs | toujours marqué | — | terrain, stories 4.3 et 4.4 |
 | 85 | `docs/pilotage/attente-terrain.md` | `Le projet Keycloak ne publie pas, à ma connaissance, de chart Helm` | pas de chart Helm officiel de Keycloak | toujours marqué | non lu ; sans effet : A-6 retient l'opérateur | terrain |
-| 86 | `docs/pilotage/attente-terrain.md` | `reste écrite pour les substrats où la source n'est pas le nœud` | `ipBlock` utile hors poste-k3d | toujours marqué | — | terrain (au premier VPS) |
+| 86 | `deploiement/plomberie/flux.yaml` | `Autres substrats : [à confirmer] (entrée réelle : répartiteur, ingress)` | adresse de l'origine « poste » hors poste-k3d (A-7 levé sur poste-k3d) | toujours marqué | — | terrain (au premier VPS) |
 | 87 | `docs/pilotage/attente-terrain.md` | `Délai d'inscription d'un pod neuf` | délai d'inscription d'un pod neuf | toujours marqué | — | terrain |
-| 88 | `docs/pilotage/attente-terrain.md` | `Étiquettes des briques tierces` | comme n° 20 | toujours marqué | — | terrain, stories 4.3 et 4.4 |
+| 88 | `docs/pilotage/attente-terrain.md` | `de l'OS restent` | comme n° 20 | toujours marqué | — | terrain, story 4.5 |
 | 89 | `docs/pilotage/memoire-terrain.md` | `du cgroup, d'où la différence` | écart de mémoire dû au cache de pages | toujours marqué | — | terrain |
 | 90 | `docs/pilotage/memoire-terrain.md` | `leur coût reste à mesurer` | coût mémoire des briques | toujours marqué | — | terrain, stories 4.3 et 4.4 |
 | 91 | `docs/pilotage/plan.md` | `escalade ADCON à confirmer, I-3` | comme n° 10 | toujours marqué | — | PO, story 2.2 |
@@ -164,13 +164,25 @@ fédérations. Les points qui en dépendent restent marqués.
 | 114 | `modules/associe/associe-http/src/lib.rs` | `16 Kio` | borne du corps d'une commande à 16 Kio | toujours marqué | attente-associe B-6 | PO |
 | 115 | `modules/associe/associe-http/src/lib.rs` | `Le statut HTTP d'un code de refus` | statut HTTP d'un code de refus | toujours marqué | attente-associe B-6 | PO |
 | 116 | `modules/associe/associe-http/tests/http.rs` | `B-6,` | statuts attendus par les tests HTTP (B-6) | toujours marqué | attente-associe B-6 | PO |
+| 117 | `deploiement/applicatif/briques/zone-1/garage.yaml` | `Verrouillage d'objets (ajout seul) : non trouvé dans la documentation de la v2.6.0 [à confirmer].` | Garage sans verrouillage d'objets : bucket `preuves` pas en ajout seul | confirmé | S1 | terrain, R4 (PO) |
+| 118 | `deploiement/applicatif/briques/zone-2/royaume-essai.yaml` | `son Service y est [à confirmer].` | nom du Service de l'OS pour la déconnexion back-channel | toujours marqué | — | terrain, story 4.5 |
+| 119 | `deploiement/plomberie/flux.yaml` | `Autres substrats : [à confirmer] à leur levée (adresse des serveurs, souvent plusieurs).` | adresse de l'API hors poste-k3d | toujours marqué | — | terrain (au premier VPS) |
+| 120 | `docs/conception/04-epics-stories.md` | `restauration (4.6).` | verrouillage d'objets de Garage (R4) | confirmé | S1 | terrain, R4 (PO) |
+| 121 | `docs/pilotage/attente-terrain.md` | `(constaté ; mécanisme exact` | pourquoi kube-router n'ouvre pas un ipBlock pris dans le réseau des pods | toujours marqué | — | terrain |
+| 122 | `docs/pilotage/attente-terrain.md` | `CNPG non lu dans sa documentation` | rechargement à chaud des identifiants d'archive de CNPG | toujours marqué | — | terrain, story 4.6 |
+| 123 | `docs/pilotage/attente-terrain.md` | `la documentation de la v2.6.0` | comme la ligne de `garage.yaml` | confirmé | S1 | terrain, R4 (PO) |
+| 124 | `docs/pilotage/attente-terrain.md` | `sa preuve est la story 4.6` | restauration d'un instantané OpenBao | toujours marqué (en partie) | S3 (commande documentée, procédure complète non) | terrain, story 4.6 |
+| 125 | `docs/pilotage/attente-terrain.md` | `back-channel vers l'OS est rendue, non jouée` | nom du Service de l'OS pour la déconnexion back-channel | toujours marqué | — | terrain, story 4.5 |
+| 126 | `docs/pilotage/memoire-terrain.md` | `CNPG de l'OS et Garage (mesurés en 4.4, ci-dessous)` | mémoire de l'OS sur le poste | toujours marqué | — | terrain, story 4.5 |
+| 127 | `docs/pilotage/memoire-terrain.md` | `reste à mesurer` | mémoire de l'OS sur le poste | toujours marqué | — | terrain, story 4.5 |
 
 ## Décompte
 
-103 marquages, 102 lignes (la ligne 45 du PRD en porte deux) :
+128 marquages, 127 lignes (la ligne 45 du PRD en porte deux ; n° 103 à 116 : associé ; n° 117 à 127 :
+stories 4.3 et 4.4 du terrain, renumérotées à la fusion du 2026-12-12) :
 
-- **confirmé** : 7 lignes (n° 5, 34, 41, 45, 51, 52, 59), sur trois sources (S1, S2, S5) ;
-- **toujours marqué** : 70 lignes, dont 6 « en partie » (n° 47, 48, 60, 74, 95, 98) ; S3 et S4
+- **confirmé** : 10 lignes (n° 5, 34, 41, 45, 51, 52, 59, 117, 120, 123), sur trois sources (S1, S2, S5) ;
+- **toujours marqué** : 92 lignes, dont 7 « en partie » (n° 47, 48, 60, 74, 95, 98, 124) ; S3 et S4
   ne lèvent les restaurations qu'en partie, partout où elles sont citées ;
 - **tranché par le PO** : 8 lignes (n° 2, 3, 32, 33, 39, 73, 93, 99 : A6, A9, R1, ADR-018) ;
 - **règle** : 17 lignes.

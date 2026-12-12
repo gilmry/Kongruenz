@@ -1,0 +1,23 @@
+# Exposition au poste (A-7, option 1 : contrôlée par les Services). Seul le flux déclaré
+# `associe-vers-keycloak` (plomberie/flux.yaml) reçoit un NodePort ; le gate `terrain` vérifie qu'aucun
+# autre Service n'est exposé au poste. Port de l'hôte lié à 127.0.0.1 seulement (poste-k3d/k3d.yaml).
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak-poste
+  namespace: confiance
+  annotations:
+    kongruenz.coop/flux: associe-vers-keycloak
+spec:
+  type: NodePort
+  # Garde la source du poste : la politique déclarée l'ouvre par ipBlock (plomberie/flux.yaml,
+  # `origines.poste`) ; en mode Cluster la source deviendrait une adresse du réseau des pods.
+  externalTrafficPolicy: Local
+  selector:
+    app: keycloak
+    app.kubernetes.io/managed-by: keycloak-operator
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080
+    nodePort: 30080

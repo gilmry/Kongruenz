@@ -1,0 +1,10 @@
+# Manifeste volontairement invalide (story 4.3, classe @negative) : `data` doit être une table de
+# chaînes. Le gate `terrain` l'applique par une Kustomization Flux à part (`essai-invalide`) et
+# vérifie qu'elle seule échoue, les autres Kustomizations restant prêtes.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: essai-invalide
+  namespace: applicatifs
+data:
+  - pas-une-table

@@ -10,13 +10,14 @@ metadata:
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: keycloak
+      app: keycloak
+      app.kubernetes.io/managed-by: keycloak-operator
   policyTypes:
   - Ingress
   ingress:
   - from:
     - ipBlock:
-        cidr: 10.42.0.1/32
+        cidr: 172.28.0.1/32
     ports:
     - protocol: TCP
       port: 8080
