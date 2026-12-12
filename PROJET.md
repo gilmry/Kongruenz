@@ -114,7 +114,11 @@ kit-origine: —
 | T.1 Documentation vivante | gate posé, scénarios à lier (`@test:a-lier`) après les épopées 1 et 2 | — | — | `story/T1-doc-vivante` | 1 | — | — |
 | 4.1 Cluster k3d et terrain cloisonné (DoD 3) | fait, attend acceptation ; DoD 3 prouvé pour les flux entre espaces de noms, réserve A-7 (origine poste) | CI terrain | — | `story/4-terrain` (copie `kongruenz-terrain`) | 1 | — | — |
 | 4.2 Socle Helm, chart de l'OS, arborescence fractale (DoD 4) | fait, attend acceptation ; 36 instances rendues, socle à version précise | CI rendu | — | `story/4-terrain` | 2 | — | — |
-| 4.3, 4.4 Briques de confiance et de données | bloquées par A11 (sops et age) | — | — | — | — | — | — |
+| 4.3, 4.4 Briques de confiance et de données | faites sur `story/4-terrain`, CI verte sur la branche ; fusion sur `main` retirée (images rouges au scan Trivy), correction en cours | CI terrain | — | `story/4-terrain` | 2 | — | — |
+| L.1 à L.5 Sluis Lite (déploiement consenti) | à ouvrir à la signature d'ADR-019 et de Sluis ADR-047 | — | — | ADR-019 (proposé) | — | — | — |
+| M.2 Marche 2 : k3d sur un VPS OVH, répétition en données fictives | ouverte à la clôture de 4.6 (décision du PO) | — | — | `docs/pilotage/feuille-de-route.md` | — | — | — |
+| M.3 Marche 3 : K3s natif, un nœud | ouverte au premier revenu ou aux premiers comptes réels | — | — | idem | — | — | — |
+| M.4 Marches 4 et 5 : grappe K3s | ouverte à la croissance | — | — | idem | — | — | — |
 
 <!-- Télémétrie : relevée à la clôture de chaque story. Sans elle, le CSI n'a rien à recaler et les
      priors [caler] de l'abaque ne se resserrent jamais (gilmry/foyer#10). -->
@@ -128,7 +132,7 @@ kit-origine: —
      compte vit dans `.foyer/cible.env`, fichier local IGNORÉ par git (`git check-ignore` le prouve
      avant qu'on y écrive) ; le jeton d'API reste dans le `.env` du projet, ignoré lui aussi. -->
 
-- **Cible** : pas encore demandée (la tranche tourne sur un cluster k3d local d'associé ; la question sera posée une fois avant la phase L)
+- **Cible** : poste-k3d (tranche) ; puis, selon `docs/pilotage/feuille-de-route.md`, un VPS OVH en k3d (répétition, données fictives, après 4.6), K3s natif, grappe K3s. Compte, région et adresse : `.foyer/cible.env` (local, ignoré), à remplir par le PO
 - **Hébergeur** : <nom de l'hébergeur et de l'offre>
 - **Alias SSH** : `<alias>`  <!-- un alias du ~/.ssh/config du poste, qui ne reprend pas le nom du compte -->
 - **Référence du site** : <identifiant du site chez l'hébergeur> | créé par le script
@@ -216,6 +220,7 @@ kit-origine: —
 | A1 · plan et barreau | « plan et barreau signés » : `docs/pilotage/plan.md` signé, ADR-017 (Scrum) accepté ; sa clause de révision (agents en parallèle) est atteinte, réexamen Nexus à proposer | PO | 2026-12-12 | ADR-017 |
 | A2 · fusion sur `main` | « fusion en bloc sur CI verte » : les stories closes entrent sur `main` en bloc, chaque bloc après `bash harness/ci.sh` vert ; rien n'est poussé | PO | 2026-12-12 | ADR-015 |
 | Type parent | « Types au format `module.agrégat.Nom`, avec version du type et type parent » : chaque type déclare son parent | PO (synthèse) | 2026-12-12 | story 1.2 |
+| Feuille de route OVH | « on va faire cette feuille de route là » : tranche, puis Sluis Lite (L.1 à L.5), puis M.2 (VPS OVH k3d, répétition en données fictives, ouverte à la clôture de 4.6), M.3 (K3s natif, premier revenu), M.4 (grappe K3s, croissance) | PO | 2026-12-12 | `docs/pilotage/feuille-de-route.md` |
 | B-1 · version de Rust | « amende ADR-002, passe à Rust 1.89 » : MSRV 1.89, `rust-toolchain.toml` et `rust-version` suivent ; CI complète verte sous 1.89 ; la 2.3 reprend ; option écartée : ignorer les 8 alertes | PO | 2026-12-12 | ADR-002 amendé |
 
 ## Journal (chronologie courte)
@@ -253,6 +258,7 @@ kit-origine: —
 - 2026-12-12 — PO : B-1 tranché, ADR-002 amendé (MSRV 1.89) ; CI complète verte sous 1.89 sur `main` (26 mutants tués), après une correction de doc exigée par clippy 1.89.
 - 2026-12-12 — Plancher complet (lettre, point 5) et inventaire T.2 fusionnés sur `main` : Trivy v0.77.0 (images), migrations réversibles, 103 marquages inventoriés (gate `a-confirmer`) ; CI complète verte, 30 mutants tués. Arrêts C-1 (image du binaire à la 4.5), C-2 (rôle `kongruenz_app` à créer avant les migrations, à régler à la fusion de 1.7), C-4 (82 constats datés, premier échu le 2026-12-19 ; k3s v1.35.11 côté terrain) dans `docs/pilotage/attente-plancher.md`.
 - 2026-12-12 — Associé fusionné sur `main` : 2.1, 2.2, 2.3 (adaptateur HTTP actix-web, 16 codes de refus), 3.1, T.1 (doc-vivante dans ci.sh) ; CI complète verte avant la fusion (48 mutants tués). Restent B-9 (`POST /v1/revocations`, `GET /v1/schemas/…` non servis) et B-6/B-7 appliqués par défaut. Fusion du terrain retirée de `main` (images rouges au scan) et renvoyée au terrain.
+- 2026-12-12 — PO : feuille de route OVH retenue (`docs/pilotage/feuille-de-route.md`) ; M.2 ouverte en répétition à la clôture de 4.6.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
