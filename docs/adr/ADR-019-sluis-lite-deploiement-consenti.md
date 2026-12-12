@@ -174,3 +174,91 @@ Ce changement relève de la gouvernance emboîtée de Foyer (`Gouvernance-emboit
   - H1 (projet OVH) n'est plus un préalable à la première livraison, faite sur poste-k3d.
 - **On garde un seul circuit pour tous les substrats.** Passer du poste à OVH change l'exécutant et
   ses règles, pas la conception : pas de nouvel ADM à chaque marche.
+
+## Amendement 1 proposé : procédure d'urgence « bris de glace »
+
+**Accepté** par le PO le 2026-12-12 (« Accepter. »), avec les options proposées : urgence de 30 minutes
+au plus, renouvelable par un nouveau consentement ; un seul humain nommé consent. Proposé le même jour
+par l'agent superviseur, à la demande du PO ; la signature est celle du PO, consignée par l'agent.
+
+### Contexte
+
+Le PO a demandé si, en cas d'urgence, un agent muni de tous les secrets pouvait exécuter lui-même
+OpenTofu, Ansible et Flux. La réponse de l'ADR est non :
+- la lettre de mission interdit à un agent de prendre seul un point irréversible ;
+- ce qui lit du texte libre n'a aucun droit d'action ;
+- l'exécutant n'a pas de modèle de langage.
+
+Un agent qui détiendrait les clés deviendrait le point unique de compromission : une injection dans un
+journal ou dans la sortie d'un outil suffirait à agir en production. L'urgence reste pourtant réelle,
+et il faut la prévoir avant qu'elle arrive.
+
+### Décision proposée
+
+Une urgence ouvre un **circuit court**. Il reste consenti et audité, mais l'humain n'a aucun geste
+technique à faire.
+
+1. **Déclencher.** Un humain nommé ouvre l'urgence par la commande `deploiement.urgence.Ouvrir`. Il
+   présente son jeton personnel au niveau d'assurance fort (second facteur), comme pour tout acte. Le
+   fait `UrgenceOuverte` nomme :
+   - le substrat ;
+   - l'environnement ;
+   - un motif pris dans une liste fermée (`service_interrompu`, `faille_exploitee`, `perte_de_noeud`,
+     `restauration`) ;
+   - une durée de 30 minutes au plus.
+2. **Préparer.** L'agent lit l'état et produit un plan figé :
+   - la sortie de `tofu plan` ;
+   - la sortie d'`ansible-playbook --check --diff` ;
+   - la révision Git que Flux doit appliquer.
+
+   L'empreinte du plan est enregistrée dans un fait `PlanPropose`. L'agent n'a encore aucun droit
+   d'écriture.
+3. **Consentir au plan.** L'humain voit le plan et son empreinte, puis signe `deploiement.urgence.Autoriser`
+   sur cette empreinte. Le consentement porte sur ce plan-là et sur rien d'autre.
+4. **Exécuter.** L'exécutant reçoit le fait `UrgenceAutorisee`, puis :
+   - il demande à OpenBao des identifiants **éphémères**, bornés au substrat et à la durée de l'urgence
+     (fournisseur cloud, SSH signé, kubeconfig limité au namespace).
+     Le moteur OpenBao qui délivre ces identifiants pour chaque type, OVH compris, est à confirmer ;
+   - il applique exactement le plan dont l'empreinte a été signée ;
+   - un plan qui a changé entre-temps (dérive) est refusé avec le motif `plan_different`.
+
+   C'est l'exécutant qui agit, jamais l'agent. Si l'exécutant est lui-même en panne, l'humain lance les
+   commandes du plan, et l'agent ne fait que les lui dicter.
+5. **Fermer.** À la fin de la durée ou sur la commande `Fermer`, les identifiants sont révoqués, puis
+   le fait `UrgenceFermee` est écrit. Un retour d'expérience est dû dans les 7 jours. Il entre au
+   registre comme story.
+
+### Ce que l'agent n'a jamais, même en urgence
+
+- Les clés racines du fournisseur, les clés age de production, la clé de déchiffrement d'OpenBao ou
+  ses parts de descellement.
+- Un identifiant qui survit à l'urgence.
+- Le droit de signer `Autoriser` ou `Ouvrir`. Le même refus que pour les autres actes s'applique : un
+  jeton d'agent ne consent pas.
+
+### Si Kongruenz lui-même est en panne
+
+Le circuit ci-dessus suppose que le noyau et OpenBao répondent. Sinon, on applique la procédure hors
+ligne des détenteurs de clés. Les deux associés, avec deux clés chacun, restaurent d'abord OpenBao et
+le noyau depuis les sauvegardes (story 4.6), puis rouvrent le circuit. Aucun agent ne reçoit les clés
+pour aller plus vite. Cette procédure hors ligne est à écrire avec les détenteurs, hors tranche.
+
+### Preuves attendues, story L.6
+
+- Une urgence ouverte avec un jeton d'agent est refusée.
+- Un plan exécuté dont l'empreinte diffère de celle qui a été signée est refusé (`plan_different`).
+- Un identifiant éphémère utilisé après `UrgenceFermee` ou après la durée prévue est refusé par le
+  substrat.
+- Une urgence sans retour d'expérience au bout de 7 jours apparaît en rouge au cockpit.
+- Aucun secret n'apparaît dans les faits ni dans les journaux : le plan est enregistré par son
+  empreinte et ses sorties sont expurgées (DoD 8).
+- Mutants déclarés : `protege = "ADR-019"` sur la vérification d'empreinte, sur la nature d'acteur à
+  l'ouverture et sur la révocation à la fermeture.
+
+### Points à trancher par le PO
+
+| Point | Option 1 (proposée, **retenue le 2026-12-12**) | Option 2 |
+|---|---|---|
+| Durée maximale d'une urgence | 30 minutes, renouvelable par un nouveau consentement | 2 heures d'un seul tenant |
+| Nombre de consentements | un humain nommé | deux humains (quatre yeux), plus lent |
+| Production pendant M.2 | sans objet : les données sont fictives | — |

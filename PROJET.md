@@ -261,6 +261,7 @@ kit-origine: —
 - 2026-12-12 — Associé fusionné sur `main` : 2.1, 2.2, 2.3 (adaptateur HTTP actix-web, 16 codes de refus), 3.1, T.1 (doc-vivante dans ci.sh) ; CI complète verte avant la fusion (48 mutants tués). Restent B-9 (`POST /v1/revocations`, `GET /v1/schemas/…` non servis) et B-6/B-7 appliqués par défaut. Fusion du terrain retirée de `main` (images rouges au scan) et renvoyée au terrain.
 - 2026-12-12 — PO : feuille de route OVH retenue (`docs/pilotage/feuille-de-route.md`) ; M.2 ouverte en répétition à la clôture de 4.6.
 - 2026-12-12 — PO : Sluis Lite (MCP local en stdio qui demande, Kongruenz qui consent, Flux qui applique). ADR-019 proposé sur `adr/019-sluis-lite` ; Sluis ADR-047 proposé sur la branche locale `adr/047-sluis-lite` de Sluis (`61f6c1f`), non poussé. Proposition de reprise des briques par Sluis : `docs/propositions/sluis-depuis-terrain.md`.
+- 2026-12-12 — PO : amendement 1 de l'ADR-019 accepté (urgence « bris de glace » : 30 min renouvelables, un humain nommé, l'exécutant agit, jamais l'agent) ; story L.6 au backlog.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
