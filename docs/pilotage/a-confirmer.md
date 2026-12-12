@@ -199,6 +199,7 @@ fédérations. Les points qui en dépendent restent marqués.
 | 149 | `docs/pilotage/attente-l1.md` | `## L1-5 — Portées du registre d'habilitations` | noms et exigences des portées du déploiement, posés en L.2 | toujours marqué | attente-l1 L1-5 | PO, story L.2 |
 | 150 | `docs/pilotage/attente-l1.md` | `## L1-6 — Flux au contrat, projection reportée` | `FluxType` étendu à `deploiement.demande` ; `Fait.etat` et `Fait.role` inchangés | toujours marqué | attente-l1 L1-6 | PO, stories L.2 et L.3 |
 | 151 | `docs/pilotage/attente-l1.md` | `## L1-8 — Nom du champ d'identifiant de la demande` | l'identifiant s'appelle `demande_id` | toujours marqué | attente-l1 L1-8 | PO |
+| 152 | `PROJET.md` | `sortie à confirmer (la cadence des rc n'en est pas une preuve)` | date de publication de k3s v1.37.4 stable | toujours marqué | Docker Hub et GitHub au 2026-12-12 : rc3 seulement | k3s-io (publication), PO |
 
 ## Décompte
 
