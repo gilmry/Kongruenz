@@ -104,7 +104,8 @@
       "type": "string",
       "enum": [
         "associe.rfc",
-        "associe.conflit"
+        "associe.conflit",
+        "deploiement.demande"
       ]
     },
     "TypeMessage": {
@@ -119,7 +120,15 @@
         "associe.rfc.ConsentementDonne",
         "associe.rfc.ObjectionLevee",
         "associe.conflit.Signale",
-        "associe.conflit.EscaladeDecidee"
+        "associe.conflit.EscaladeDecidee",
+        "deploiement.demande.Demander",
+        "deploiement.demande.Autoriser",
+        "deploiement.demande.ConstaterApplication",
+        "deploiement.demande.ConstaterEchec",
+        "deploiement.demande.Demandee",
+        "deploiement.demande.Autorisee",
+        "deploiement.demande.Appliquee",
+        "deploiement.demande.Echouee"
       ]
     },
     "Uuid": {

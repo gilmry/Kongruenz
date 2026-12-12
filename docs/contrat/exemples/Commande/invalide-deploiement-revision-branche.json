@@ -1,0 +1,12 @@
+{
+  "message_id": "0193b8a0-0000-7000-8000-000000000010",
+  "type": "deploiement.demande.Demander",
+  "version": 1,
+  "charge": {
+    "demande_id": "0193b8a0-0000-7000-8000-000000000011",
+    "application": "kongruenz-tranche",
+    "revision": "main",
+    "environnement": "dev",
+    "substrat": "poste-k3d"
+  }
+}

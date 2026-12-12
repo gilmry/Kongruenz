@@ -39,6 +39,10 @@ pub const fn objet_vise(charge: &contrat::Charge) -> &contrat::IdUuid {
         contrat::Charge::Objecter(c) => &c.proposition_id,
         contrat::Charge::Signaler(c) => &c.conflit_id,
         contrat::Charge::DeciderEscalade(c) => &c.conflit_id,
+        contrat::Charge::Demander(c) => &c.demande_id,
+        contrat::Charge::Autoriser(c) => &c.demande_id,
+        contrat::Charge::ConstaterApplication(c) => &c.demande_id,
+        contrat::Charge::ConstaterEchec(c) => &c.demande_id,
     }
 }
 

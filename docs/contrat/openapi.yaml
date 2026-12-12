@@ -1,11 +1,14 @@
 openapi: 3.1.0
 info:
   title: Kongruenz — OS rôle d'associé (première tranche)
-  version: 0.2.0
+  version: 0.3.0
   description: >
     Contrat écrit en conception (ADR-013), avant le code. Le code le rejoint.
     Toute charge est fermée (additionalProperties: false) ; aucun champ de texte libre.
     Rattachements ADCON/OPCON : hypothèse à valider en phase B.
+    v0.3.0 (story L.1, ADR-019) : ajout des types du déploiement consenti, `deploiement.demande.*`,
+    tous dans la chaîne OPCON, en version 1 ; ajout du flux `deploiement.demande`. Ajout seul :
+    aucun type ni champ existant ne change. Aucun cas d'usage ne les traite encore (stories L.2, L.3).
   license:
     name: AGPL-3.0-or-later
 servers:
@@ -149,9 +152,17 @@ components:
         - associe.rfc.ObjectionLevee
         - associe.conflit.Signale
         - associe.conflit.EscaladeDecidee
+        - deploiement.demande.Demander
+        - deploiement.demande.Autoriser
+        - deploiement.demande.ConstaterApplication
+        - deploiement.demande.ConstaterEchec
+        - deploiement.demande.Demandee
+        - deploiement.demande.Autorisee
+        - deploiement.demande.Appliquee
+        - deploiement.demande.Echouee
     FluxType:
       type: string
-      enum: [associe.rfc, associe.conflit]
+      enum: [associe.rfc, associe.conflit, deploiement.demande]
     Vocabulaire:
       type: string
       enum: [adcon.commande, adcon.evenement, opcon.commande, opcon.evenement]
@@ -189,6 +200,10 @@ components:
             - { $ref: '#/components/schemas/ChargeObjecter' }
             - { $ref: '#/components/schemas/ChargeSignaler' }
             - { $ref: '#/components/schemas/ChargeDeciderEscalade' }
+            - { $ref: '#/components/schemas/ChargeDemander' }
+            - { $ref: '#/components/schemas/ChargeAutoriser' }
+            - { $ref: '#/components/schemas/ChargeConstaterApplication' }
+            - { $ref: '#/components/schemas/ChargeConstaterEchec' }
     ChargeProposer:
       type: object
       additionalProperties: false
@@ -226,6 +241,85 @@ components:
       properties:
         conflit_id: { $ref: '#/components/schemas/Uuid' }
         decision: { type: string, const: escalader }
+    Application:
+      description: >
+        Application déployable, liste fermée (ADR-019), décidée par le PO le 2026-12-12
+        (docs/pilotage/attente-l1.md, L1-1) : `kongruenz-tranche`, le binaire de l'OS d'associé ;
+        `taginy` et `carnet`, les deux premières applications déployées en essai. Toute autre
+        application est un ajout au contrat (version mineure).
+      type: string
+      enum: [kongruenz-tranche, taginy, carnet]
+    Revision:
+      description: Commit Git complet (SHA-1, 40 hexadécimaux minuscules) ; jamais une branche ni un préfixe.
+      type: string
+      pattern: '^[0-9a-f]{40}$'
+    Environnement:
+      description: Environnement visé (ADR-015, décision A10).
+      type: string
+      enum: [dev, staging, production]
+    Substrat:
+      description: Substrat visé, exactement ceux d'ADR-018 (deploiement/plomberie/substrats/).
+      type: string
+      enum: [poste-k3d, vps-k3d, vps-k3s, grappe-k3s, zones-eclatees, federation]
+    MotifEchec:
+      description: Motif d'échec rendu par l'exécutant, fermé ; jamais un message libre.
+      type: string
+      enum:
+        - revision_introuvable
+        - reconciliation_echouee
+        - point_irreversible
+        - substrat_different
+        - chaine_rompue
+        - depot_non_conforme
+    ChargeDemander:
+      description: >
+        Charge de `deploiement.demande.Demander` (et du fait `Demandee`) : la cible complète.
+        Portée par un jeton d'agent, la demande reste une proposition (ADR-019 § 2).
+      type: object
+      additionalProperties: false
+      required: [demande_id, application, revision, environnement, substrat]
+      properties:
+        demande_id: { $ref: '#/components/schemas/Uuid' }
+        application: { $ref: '#/components/schemas/Application' }
+        revision: { $ref: '#/components/schemas/Revision' }
+        environnement: { $ref: '#/components/schemas/Environnement' }
+        substrat: { $ref: '#/components/schemas/Substrat' }
+    ChargeAutoriser:
+      description: >
+        Charge de `deploiement.demande.Autoriser` (et du fait `Autorisee`) : le consentement d'un
+        humain nommé nomme la cible (ADR-019, précision 2), avec une valeur unique `autoriser`.
+      type: object
+      additionalProperties: false
+      required: [demande_id, application, revision, environnement, substrat, autorisation]
+      properties:
+        demande_id: { $ref: '#/components/schemas/Uuid' }
+        application: { $ref: '#/components/schemas/Application' }
+        revision: { $ref: '#/components/schemas/Revision' }
+        environnement: { $ref: '#/components/schemas/Environnement' }
+        substrat: { $ref: '#/components/schemas/Substrat' }
+        autorisation: { type: string, const: autoriser }
+    ChargeConstaterApplication:
+      description: >
+        Charge de `deploiement.demande.ConstaterApplication` (et du fait `Appliquee`), rendue par
+        l'exécutant : la révision réconciliée, sur son substrat.
+      type: object
+      additionalProperties: false
+      required: [demande_id, revision, substrat]
+      properties:
+        demande_id: { $ref: '#/components/schemas/Uuid' }
+        revision: { $ref: '#/components/schemas/Revision' }
+        substrat: { $ref: '#/components/schemas/Substrat' }
+    ChargeConstaterEchec:
+      description: >
+        Charge de `deploiement.demande.ConstaterEchec` (et du fait `Echouee`), rendue par
+        l'exécutant : un motif fermé, jamais un message.
+      type: object
+      additionalProperties: false
+      required: [demande_id, substrat, motif]
+      properties:
+        demande_id: { $ref: '#/components/schemas/Uuid' }
+        substrat: { $ref: '#/components/schemas/Substrat' }
+        motif: { $ref: '#/components/schemas/MotifEchec' }
     Accuse:
       type: object
       additionalProperties: false

@@ -1,8 +1,16 @@
-//! Les dix types de la tranche et leur vocabulaire (FR-005, story 1.2) : **le** point où la
-//! table type → vocabulaire est écrite, et les conversions vers le noyau, par `match` exhaustifs.
+//! Les types du contrat et leur vocabulaire (FR-005, story 1.2) : **le** point où la table
+//! type → vocabulaire est écrite, et les conversions vers le noyau, par `match` exhaustifs.
 //!
-//! Placement : ce crate possède les dix types de transport ; la table vit avec eux en attendant
-//! `associe-domain` (épopée 2), qui la reprendra. Le noyau ne dépend jamais de ce crate.
+//! Dix types de l'associé ; huit du déploiement consenti (story L.1, ADR-019), tous en OPCON.
+//!
+//! Placement : ce crate possède les types de transport ; la table vit avec eux en attendant
+//! `associe-domain` (épopée 2), qui la reprendra. Le noyau ne dépend jamais de ce crate. Chaque
+//! module a sa table : celle de l'associé ([`table_vocabulaires`]) ignore le déploiement, que
+//! l'OS d'associé refuse donc comme type inconnu tant qu'aucun cas d'usage ne le traite (L.2).
+//!
+//! Le bus d'un type n'est pas un champ : c'est le genre de son vocabulaire
+//! ([`noyau::Vocabulaire::est_commande`]) ; une commande descend par le bus de commandes, un fait
+//! remonte par le bus d'événements.
 //!
 //! Hypothèses marquées :
 //! - la ligne `DeciderEscalade` / `EscaladeDecidee` est rangée en ADCON (hypothèse I-3 du PRD :
@@ -19,12 +27,12 @@ use kongruenz_kernel::vocabulaire::{
 
 use crate::{Charge, CodeRefus, TypeMessage, Vocabulaire};
 
-/// Seule version de chaque type dans la tranche.
+/// Seule version de chaque type dans la tranche (déploiement compris).
 pub const VERSION_COURANTE: NonZeroU64 = NonZeroU64::MIN;
 
 impl TypeMessage {
-    /// Les dix types, dans l'ordre de la table du PRD.
-    pub const TOUS: [Self; 10] = [
+    /// Les dix types de l'associé, dans l'ordre de la table du PRD.
+    pub const ASSOCIE: [Self; 10] = [
         Self::RfcProposer,
         Self::RfcProposee,
         Self::RfcConsentir,
@@ -37,8 +45,47 @@ impl TypeMessage {
         Self::ConflitEscaladeDecidee,
     ];
 
+    /// Les huit types du déploiement consenti (ADR-019), chaque commande suivie de son fait.
+    pub const DEPLOIEMENT: [Self; 8] = [
+        Self::DeploiementDemander,
+        Self::DeploiementDemandee,
+        Self::DeploiementAutoriser,
+        Self::DeploiementAutorisee,
+        Self::DeploiementConstaterApplication,
+        Self::DeploiementAppliquee,
+        Self::DeploiementConstaterEchec,
+        Self::DeploiementEchouee,
+    ];
+
+    /// Tous les types du contrat.
+    pub const TOUS: [Self; 18] = [
+        Self::RfcProposer,
+        Self::RfcProposee,
+        Self::RfcConsentir,
+        Self::RfcConsentementDonne,
+        Self::RfcObjecter,
+        Self::RfcObjectionLevee,
+        Self::ConflitSignaler,
+        Self::ConflitSignale,
+        Self::ConflitDeciderEscalade,
+        Self::ConflitEscaladeDecidee,
+        Self::DeploiementDemander,
+        Self::DeploiementDemandee,
+        Self::DeploiementAutoriser,
+        Self::DeploiementAutorisee,
+        Self::DeploiementConstaterApplication,
+        Self::DeploiementAppliquee,
+        Self::DeploiementConstaterEchec,
+        Self::DeploiementEchouee,
+    ];
+
     /// Le vocabulaire du type : la table, écrite une seule fois.
     #[must_use]
+    #[expect(
+        clippy::match_same_arms,
+        reason = "une ligne par module : la table se lit module par module, et les mutants \
+                  M-FR-005-2 et M-ADR-019-5 visent chacun sa ligne"
+    )]
     pub const fn vocabulaire(self) -> Vocabulaire {
         match self {
             Self::RfcProposer | Self::RfcConsentir | Self::RfcObjecter => {
@@ -52,6 +99,40 @@ impl TypeMessage {
             // Hypothèse I-3 : l'escalade est une décision administrative.
             Self::ConflitDeciderEscalade => Vocabulaire::AdconCommande,
             Self::ConflitEscaladeDecidee => Vocabulaire::AdconEvenement,
+            // ADR-019 § 1 : déployer est un acte de la chaîne OPCON.
+            Self::DeploiementDemander
+            | Self::DeploiementAutoriser
+            | Self::DeploiementConstaterApplication
+            | Self::DeploiementConstaterEchec => Vocabulaire::OpconCommande,
+            Self::DeploiementDemandee
+            | Self::DeploiementAutorisee
+            | Self::DeploiementAppliquee
+            | Self::DeploiementEchouee => Vocabulaire::OpconEvenement,
+        }
+    }
+
+    /// Le module qui possède le type.
+    #[must_use]
+    pub const fn module(self) -> &'static str {
+        match self {
+            Self::RfcProposer
+            | Self::RfcConsentir
+            | Self::RfcObjecter
+            | Self::RfcProposee
+            | Self::RfcConsentementDonne
+            | Self::RfcObjectionLevee
+            | Self::ConflitSignaler
+            | Self::ConflitDeciderEscalade
+            | Self::ConflitSignale
+            | Self::ConflitEscaladeDecidee => "associe",
+            Self::DeploiementDemander
+            | Self::DeploiementAutoriser
+            | Self::DeploiementConstaterApplication
+            | Self::DeploiementConstaterEchec
+            | Self::DeploiementDemandee
+            | Self::DeploiementAutorisee
+            | Self::DeploiementAppliquee
+            | Self::DeploiementEchouee => "deploiement",
         }
     }
 
@@ -67,7 +148,7 @@ impl TypeMessage {
         }
     }
 
-    /// `(agregat, nom)` du type, sous le module `associe`.
+    /// `(agregat, nom)` du type, sous son [`module`](Self::module).
     #[must_use]
     pub const fn segments(self) -> (&'static str, &'static str) {
         match self {
@@ -81,33 +162,38 @@ impl TypeMessage {
             Self::ConflitDeciderEscalade => ("conflit", "DeciderEscalade"),
             Self::ConflitSignale => ("conflit", "Signale"),
             Self::ConflitEscaladeDecidee => ("conflit", "EscaladeDecidee"),
+            Self::DeploiementDemander => ("demande", "Demander"),
+            Self::DeploiementAutoriser => ("demande", "Autoriser"),
+            Self::DeploiementConstaterApplication => ("demande", "ConstaterApplication"),
+            Self::DeploiementConstaterEchec => ("demande", "ConstaterEchec"),
+            Self::DeploiementDemandee => ("demande", "Demandee"),
+            Self::DeploiementAutorisee => ("demande", "Autorisee"),
+            Self::DeploiementAppliquee => ("demande", "Appliquee"),
+            Self::DeploiementEchouee => ("demande", "Echouee"),
         }
     }
 
     /// Le type du noyau, à la version donnée.
     ///
     /// # Errors
-    /// Jamais pour les dix types (leurs segments sont dans la forme du noyau) ; l'erreur reste
-    /// typée plutôt que de paniquer.
+    /// Jamais pour les types du contrat (leurs segments sont dans la forme du noyau) ; l'erreur
+    /// reste typée plutôt que de paniquer.
     pub fn vers_noyau(self, version: NonZeroU64) -> Result<noyau::TypeMessage, noyau::ErreurForme> {
         let (agregat, nom) = self.segments();
         Ok(noyau::TypeMessage::new(
-            noyau::Segment::try_from("associe")?,
+            noyau::Segment::try_from(self.module())?,
             noyau::Segment::try_from(agregat)?,
             noyau::NomType::try_from(nom)?,
             version,
         ))
     }
 
-    /// Le type de transport d'un type du noyau, s'il est l'un des dix (toute version).
+    /// Le type de transport d'un type du noyau, s'il est l'un de ceux du contrat (toute version).
     #[must_use]
     pub fn depuis_noyau(t: &noyau::TypeMessage) -> Option<Self> {
-        if t.module.as_str() != "associe" {
-            return None;
-        }
-        Self::TOUS
-            .into_iter()
-            .find(|x| x.segments() == (t.agregat.as_str(), t.nom.as_str()))
+        Self::TOUS.into_iter().find(|x| {
+            x.module() == t.module.as_str() && x.segments() == (t.agregat.as_str(), t.nom.as_str())
+        })
     }
 }
 
@@ -133,7 +219,7 @@ impl From<noyau::Vocabulaire> for Vocabulaire {
     }
 }
 
-/// Erreur de construction de la table des dix types.
+/// Erreur de construction d'une table de types.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ErreurTableTranche {
     #[error(transparent)]
@@ -142,13 +228,26 @@ pub enum ErreurTableTranche {
     Forme(#[from] noyau::ErreurForme),
 }
 
-/// La table du noyau pour les dix types de la tranche, en version courante.
+/// La table du noyau pour les dix types de l'associé, en version courante.
 ///
 /// # Errors
 /// Si la table n'est pas une fonction type → vocabulaire (impossible par construction ; testé).
 pub fn table_vocabulaires() -> Result<TableVocabulaires, ErreurTableTranche> {
-    let entrees = TypeMessage::TOUS
-        .into_iter()
+    table_de(&TypeMessage::ASSOCIE)
+}
+
+/// La table du noyau pour les huit types du déploiement consenti, en version courante.
+///
+/// # Errors
+/// Si la table n'est pas une fonction type → vocabulaire (impossible par construction ; testé).
+pub fn table_vocabulaires_deploiement() -> Result<TableVocabulaires, ErreurTableTranche> {
+    table_de(&TypeMessage::DEPLOIEMENT)
+}
+
+fn table_de(types: &[TypeMessage]) -> Result<TableVocabulaires, ErreurTableTranche> {
+    let entrees = types
+        .iter()
+        .copied()
         .map(|t| {
             Ok((
                 t.vers_noyau(VERSION_COURANTE)?,
@@ -182,6 +281,18 @@ impl voc::Charge for Charge {
             ) | (
                 Self::DeciderEscalade(_),
                 TypeMessage::ConflitDeciderEscalade | TypeMessage::ConflitEscaladeDecidee
+            ) | (
+                Self::Demander(_),
+                TypeMessage::DeploiementDemander | TypeMessage::DeploiementDemandee
+            ) | (
+                Self::Autoriser(_),
+                TypeMessage::DeploiementAutoriser | TypeMessage::DeploiementAutorisee
+            ) | (
+                Self::ConstaterApplication(_),
+                TypeMessage::DeploiementConstaterApplication | TypeMessage::DeploiementAppliquee
+            ) | (
+                Self::ConstaterEchec(_),
+                TypeMessage::DeploiementConstaterEchec | TypeMessage::DeploiementEchouee
             )
         )
     }
@@ -369,10 +480,179 @@ mod tests {
     #[test]
     fn chaque_type_de_la_tranche_a_son_parent() {
         let tb = table_vocabulaires().unwrap();
-        for t in TypeMessage::TOUS {
+        for t in TypeMessage::ASSOCIE {
             let p = tb.parent(&t.vers_noyau(VERSION_COURANTE).unwrap()).unwrap();
             assert_eq!(p.nom(), t.parent(), "{t:?}");
             assert_eq!(Vocabulaire::from(p.vocabulaire()), t.vocabulaire(), "{t:?}");
         }
+    }
+
+    fn charge_demander() -> Charge {
+        charge(serde_json::json!({
+            "demande_id": "0193b6f2-7c1e-7d2a-9b3c-4d5e6f708195",
+            "application": "kongruenz-tranche",
+            "revision": "3f2a9c1e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39",
+            "environnement": "staging",
+            "substrat": "vps-k3d"
+        }))
+    }
+
+    fn charge_autoriser() -> Charge {
+        charge(serde_json::json!({
+            "demande_id": "0193b6f2-7c1e-7d2a-9b3c-4d5e6f708195",
+            "application": "kongruenz-tranche",
+            "revision": "3f2a9c1e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39",
+            "environnement": "staging",
+            "substrat": "vps-k3d",
+            "autorisation": "autoriser"
+        }))
+    }
+
+    // @happy — les huit types du déploiement (ADR-019) : chaîne OPCON, version 1, bus donné par
+    // le genre, parent OPCON du même genre, nom qualifié sous le module `deploiement`.
+    #[test]
+    fn les_huit_types_du_deploiement_sont_opcon() {
+        use TypeMessage as T;
+        let attendu = [
+            (T::DeploiementDemander, "deploiement.demande.Demander", true),
+            (
+                T::DeploiementDemandee,
+                "deploiement.demande.Demandee",
+                false,
+            ),
+            (
+                T::DeploiementAutoriser,
+                "deploiement.demande.Autoriser",
+                true,
+            ),
+            (
+                T::DeploiementAutorisee,
+                "deploiement.demande.Autorisee",
+                false,
+            ),
+            (
+                T::DeploiementConstaterApplication,
+                "deploiement.demande.ConstaterApplication",
+                true,
+            ),
+            (
+                T::DeploiementAppliquee,
+                "deploiement.demande.Appliquee",
+                false,
+            ),
+            (
+                T::DeploiementConstaterEchec,
+                "deploiement.demande.ConstaterEchec",
+                true,
+            ),
+            (T::DeploiementEchouee, "deploiement.demande.Echouee", false),
+        ];
+        assert_eq!(attendu.map(|(t, _, _)| t), TypeMessage::DEPLOIEMENT);
+        let table = table_vocabulaires_deploiement().unwrap();
+        assert_eq!(table.len(), 8);
+        for (t, nom, commande) in attendu {
+            let n = t.vers_noyau(VERSION_COURANTE).unwrap();
+            assert_eq!(n.nom_qualifie(), nom);
+            assert_eq!(n.version, VERSION_COURANTE);
+            assert_eq!(serde_json::to_value(t).unwrap(), serde_json::json!(nom));
+            assert_eq!(TypeMessage::depuis_noyau(&n), Some(t));
+            let v = if commande {
+                Vocabulaire::OpconCommande
+            } else {
+                Vocabulaire::OpconEvenement
+            };
+            assert_eq!(t.vocabulaire(), v, "{t:?}");
+            assert_eq!(table.vocabulaire(&n), Ok(v.into()));
+            assert_eq!(noyau::Vocabulaire::from(v).est_commande(), commande);
+            let p = table.parent(&n).unwrap();
+            assert_eq!(p.nom(), t.parent());
+            assert_eq!(
+                p.nom(),
+                if commande {
+                    "kongruenz.opcon.Commande"
+                } else {
+                    "kongruenz.opcon.Evenement"
+                }
+            );
+        }
+    }
+
+    // @negative — chaque module a sa table : l'associé ne connaît pas le déploiement, ni
+    // l'inverse ; un type d'un module ne se relit pas sous un autre module.
+    #[test]
+    fn tables_de_l_associe_et_du_deploiement_disjointes() {
+        let associe = table_vocabulaires().unwrap();
+        let deploiement = table_vocabulaires_deploiement().unwrap();
+        for t in TypeMessage::DEPLOIEMENT {
+            let n = t.vers_noyau(VERSION_COURANTE).unwrap();
+            assert_eq!(associe.vocabulaire(&n), Err(ErreurVocabulaire::TypeInconnu));
+        }
+        for t in TypeMessage::ASSOCIE {
+            let n = t.vers_noyau(VERSION_COURANTE).unwrap();
+            assert_eq!(
+                deploiement.vocabulaire(&n),
+                Err(ErreurVocabulaire::TypeInconnu)
+            );
+        }
+        let deguise = noyau::TypeMessage::new(
+            noyau::Segment::try_from("associe").unwrap(),
+            noyau::Segment::try_from("demande").unwrap(),
+            noyau::NomType::try_from("Autoriser").unwrap(),
+            VERSION_COURANTE,
+        );
+        assert_eq!(TypeMessage::depuis_noyau(&deguise), None);
+        assert_eq!(TypeMessage::TOUS.len(), 18);
+    }
+
+    // @security — un fait de déploiement présenté comme ADCON est refusé ; la charge d'une
+    // demande ne passe pas pour un consentement, ni l'inverse.
+    #[test]
+    fn deploiement_vocabulaire_et_charge_tenus() {
+        let table = table_vocabulaires_deploiement().unwrap();
+        let e = enveloppe(
+            TypeMessage::DeploiementAutorisee,
+            Vocabulaire::AdconEvenement,
+        );
+        assert_eq!(
+            table.verifier_message(&e, &charge_autoriser()),
+            Err(ErreurVocabulaire::VocabulaireIncompatible)
+        );
+        let e = enveloppe(
+            TypeMessage::DeploiementAutoriser,
+            Vocabulaire::OpconCommande,
+        );
+        assert_eq!(table.verifier_message(&e, &charge_autoriser()), Ok(()));
+        assert_eq!(
+            table.verifier_message(&e, &charge_demander()),
+            Err(ErreurVocabulaire::ChargeIncompatible)
+        );
+        // Chaque charge ne convient qu'aux deux types de son couple commande / fait.
+        for c in [charge_demander(), charge_autoriser()] {
+            let n = TypeMessage::TOUS
+                .into_iter()
+                .filter(|t| c.convient_a(&t.vers_noyau(VERSION_COURANTE).unwrap()))
+                .count();
+            assert_eq!(n, 2);
+        }
+    }
+
+    // @edge — les formes des charges sont exclusives : une demande se relit en demande, un
+    // consentement en consentement (le `oneOf` du schéma et l'`untagged` de serde d'accord).
+    #[test]
+    fn charges_du_deploiement_reconnues_par_leur_forme() {
+        assert!(matches!(charge_demander(), Charge::Demander(_)));
+        assert!(matches!(charge_autoriser(), Charge::Autoriser(_)));
+        let app = charge(serde_json::json!({
+            "demande_id": "0193b6f2-7c1e-7d2a-9b3c-4d5e6f708195",
+            "revision": "3f2a9c1e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39",
+            "substrat": "poste-k3d"
+        }));
+        assert!(matches!(app, Charge::ConstaterApplication(_)));
+        let ech = charge(serde_json::json!({
+            "demande_id": "0193b6f2-7c1e-7d2a-9b3c-4d5e6f708195",
+            "substrat": "poste-k3d",
+            "motif": "substrat_different"
+        }));
+        assert!(matches!(ech, Charge::ConstaterEchec(_)));
     }
 }

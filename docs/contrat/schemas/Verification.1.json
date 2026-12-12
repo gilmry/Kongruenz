@@ -62,7 +62,8 @@
       "type": "string",
       "enum": [
         "associe.rfc",
-        "associe.conflit"
+        "associe.conflit",
+        "deploiement.demande"
       ]
     },
     "Uuid": {

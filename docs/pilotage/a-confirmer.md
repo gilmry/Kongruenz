@@ -193,15 +193,23 @@ fédérations. Les points qui en dépendent restent marqués.
 | 143 | `docs/pilotage/attente-terrain.md` | `back-channel vers l'OS est rendue, non jouée` | nom du Service de l'OS pour la déconnexion back-channel | toujours marqué | — | terrain, story 4.5 |
 | 144 | `docs/pilotage/memoire-terrain.md` | `CNPG de l'OS et Garage (mesurés en 4.4, ci-dessous)` | mémoire de l'OS sur le poste | toujours marqué | — | terrain, story 4.5 |
 | 145 | `docs/pilotage/memoire-terrain.md` | `reste à mesurer` | mémoire de l'OS sur le poste | toujours marqué | — | terrain, story 4.5 |
+| 146 | `docs/pilotage/attente-l1.md` | `## L1-1 — Liste fermée des applications` | applications déployables : `kongruenz-tranche`, `taginy`, `carnet` (contrat v0.3.0) | tranché par le PO | décision du PO du 2026-12-12 : « on va tester 2 déploiements, un pour Taginy et un pour Carnet » | — |
+| 147 | `docs/pilotage/attente-l1.md` | `## L1-2 — Noms des commandes de compte rendu` | `ConstaterApplication` et `ConstaterEchec` pour rendre `Appliquee` et `Echouee` | toujours marqué | attente-l1 L1-2 | PO |
+| 148 | `docs/pilotage/attente-l1.md` | `## L1-3 — Le consentement répète la cible` | `Autoriser` porte la cible et `autorisation: autoriser` | toujours marqué | attente-l1 L1-3 ; ADR-019, précision 2 | PO |
+| 149 | `docs/pilotage/attente-l1.md` | `## L1-4 — Motifs d'échec` | six motifs d'échec fermés, dont `chaine_rompue` et `depot_non_conforme` | toujours marqué | attente-l1 L1-4 | PO |
+| 150 | `docs/pilotage/attente-l1.md` | `## L1-5 — Portées du registre d'habilitations` | noms et exigences des portées du déploiement, posés en L.2 | toujours marqué | attente-l1 L1-5 | PO, story L.2 |
+| 151 | `docs/pilotage/attente-l1.md` | `## L1-6 — Flux au contrat, projection reportée` | `FluxType` étendu à `deploiement.demande` ; `Fait.etat` et `Fait.role` inchangés | toujours marqué | attente-l1 L1-6 | PO, stories L.2 et L.3 |
+| 152 | `docs/pilotage/attente-l1.md` | `## L1-8 — Nom du champ d'identifiant de la demande` | l'identifiant s'appelle `demande_id` | toujours marqué | attente-l1 L1-8 | PO |
 
 ## Décompte
 
-148 marquages, 145 lignes (une ligne peut couvrir plusieurs marquages voisins) :
+155 marquages, 152 lignes (une ligne peut couvrir plusieurs marquages voisins) :
 
 - **confirmé** : 10 lignes (n° 5, 34, 41, 45, 51, 52, 59, 135, 138, 141), sur trois sources (S1, S2, S5) ;
-- **toujours marqué** : 110 lignes, dont 13 « en partie » (n° 31, 44, 47, 48, 49, 58, 60, 64, 66, 74, 95, 98, 142) ; S3 et S4
+- **toujours marqué** : 116 lignes, dont 13 « en partie » (n° 31, 44, 47, 48, 49, 58, 60, 64, 66, 74, 95, 98, 142) ; S3 et S4
   ne lèvent les restaurations qu'en partie, partout où elles sont citées ;
-- **tranché par le PO** : 8 lignes (n° 2, 3, 32, 33, 39, 73, 93, 99 : A6, A9, R1, ADR-018) ;
+- **tranché par le PO** : 9 lignes (n° 2, 3, 32, 33, 39, 73, 93, 99, 119 : A6, A9, R1, ADR-018,
+  décision du 2026-12-12 sur les applications déployables) ;
 - **règle** : 17 lignes.
 
 Les propositions qui en découlent (registre, PRD, ADR-018, `SECURITY.md`) sont dans

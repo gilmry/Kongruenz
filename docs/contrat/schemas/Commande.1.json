@@ -46,11 +46,66 @@
         },
         {
           "$ref": "#/$defs/ChargeDeciderEscalade"
+        },
+        {
+          "$ref": "#/$defs/ChargeDemander"
+        },
+        {
+          "$ref": "#/$defs/ChargeAutoriser"
+        },
+        {
+          "$ref": "#/$defs/ChargeConstaterApplication"
+        },
+        {
+          "$ref": "#/$defs/ChargeConstaterEchec"
         }
       ]
     }
   },
   "$defs": {
+    "Application": {
+      "description": "Application déployable, liste fermée (ADR-019), décidée par le PO le 2026-12-12 (docs/pilotage/attente-l1.md, L1-1) : `kongruenz-tranche`, le binaire de l'OS d'associé ; `taginy` et `carnet`, les deux premières applications déployées en essai. Toute autre application est un ajout au contrat (version mineure).\n",
+      "type": "string",
+      "enum": [
+        "kongruenz-tranche",
+        "taginy",
+        "carnet"
+      ]
+    },
+    "ChargeAutoriser": {
+      "description": "Charge de `deploiement.demande.Autoriser` (et du fait `Autorisee`) : le consentement d'un humain nommé nomme la cible (ADR-019, précision 2), avec une valeur unique `autoriser`.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "demande_id",
+        "application",
+        "revision",
+        "environnement",
+        "substrat",
+        "autorisation"
+      ],
+      "properties": {
+        "demande_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "application": {
+          "$ref": "#/$defs/Application"
+        },
+        "revision": {
+          "$ref": "#/$defs/Revision"
+        },
+        "environnement": {
+          "$ref": "#/$defs/Environnement"
+        },
+        "substrat": {
+          "$ref": "#/$defs/Substrat"
+        },
+        "autorisation": {
+          "type": "string",
+          "const": "autoriser"
+        }
+      }
+    },
     "ChargeConsentir": {
       "type": "object",
       "additionalProperties": false,
@@ -68,6 +123,48 @@
         }
       }
     },
+    "ChargeConstaterApplication": {
+      "description": "Charge de `deploiement.demande.ConstaterApplication` (et du fait `Appliquee`), rendue par l'exécutant : la révision réconciliée, sur son substrat.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "demande_id",
+        "revision",
+        "substrat"
+      ],
+      "properties": {
+        "demande_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "revision": {
+          "$ref": "#/$defs/Revision"
+        },
+        "substrat": {
+          "$ref": "#/$defs/Substrat"
+        }
+      }
+    },
+    "ChargeConstaterEchec": {
+      "description": "Charge de `deploiement.demande.ConstaterEchec` (et du fait `Echouee`), rendue par l'exécutant : un motif fermé, jamais un message.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "demande_id",
+        "substrat",
+        "motif"
+      ],
+      "properties": {
+        "demande_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "substrat": {
+          "$ref": "#/$defs/Substrat"
+        },
+        "motif": {
+          "$ref": "#/$defs/MotifEchec"
+        }
+      }
+    },
     "ChargeDeciderEscalade": {
       "type": "object",
       "additionalProperties": false,
@@ -82,6 +179,35 @@
         "decision": {
           "type": "string",
           "const": "escalader"
+        }
+      }
+    },
+    "ChargeDemander": {
+      "description": "Charge de `deploiement.demande.Demander` (et du fait `Demandee`) : la cible complète. Portée par un jeton d'agent, la demande reste une proposition (ADR-019 § 2).\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "demande_id",
+        "application",
+        "revision",
+        "environnement",
+        "substrat"
+      ],
+      "properties": {
+        "demande_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "application": {
+          "$ref": "#/$defs/Application"
+        },
+        "revision": {
+          "$ref": "#/$defs/Revision"
+        },
+        "environnement": {
+          "$ref": "#/$defs/Environnement"
+        },
+        "substrat": {
+          "$ref": "#/$defs/Substrat"
         }
       }
     },
@@ -150,6 +276,27 @@
       "type": "string",
       "const": "https://schema.org"
     },
+    "Environnement": {
+      "description": "Environnement visé (ADR-015, décision A10).",
+      "type": "string",
+      "enum": [
+        "dev",
+        "staging",
+        "production"
+      ]
+    },
+    "MotifEchec": {
+      "description": "Motif d'échec rendu par l'exécutant, fermé ; jamais un message libre.",
+      "type": "string",
+      "enum": [
+        "revision_introuvable",
+        "reconciliation_echouee",
+        "point_irreversible",
+        "substrat_different",
+        "chaine_rompue",
+        "depot_non_conforme"
+      ]
+    },
     "Reference": {
       "description": "Référence fermée à un objet ou à une doctrine ; jamais un texte.",
       "type": "object",
@@ -179,6 +326,23 @@
         }
       }
     },
+    "Revision": {
+      "description": "Commit Git complet (SHA-1, 40 hexadécimaux minuscules) ; jamais une branche ni un préfixe.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "Substrat": {
+      "description": "Substrat visé, exactement ceux d'ADR-018 (deploiement/plomberie/substrats/).",
+      "type": "string",
+      "enum": [
+        "poste-k3d",
+        "vps-k3d",
+        "vps-k3s",
+        "grappe-k3s",
+        "zones-eclatees",
+        "federation"
+      ]
+    },
     "TypeMessage": {
       "type": "string",
       "enum": [
@@ -191,7 +355,15 @@
         "associe.rfc.ConsentementDonne",
         "associe.rfc.ObjectionLevee",
         "associe.conflit.Signale",
-        "associe.conflit.EscaladeDecidee"
+        "associe.conflit.EscaladeDecidee",
+        "deploiement.demande.Demander",
+        "deploiement.demande.Autoriser",
+        "deploiement.demande.ConstaterApplication",
+        "deploiement.demande.ConstaterEchec",
+        "deploiement.demande.Demandee",
+        "deploiement.demande.Autorisee",
+        "deploiement.demande.Appliquee",
+        "deploiement.demande.Echouee"
       ]
     },
     "Uuid": {

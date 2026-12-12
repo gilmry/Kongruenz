@@ -103,24 +103,38 @@ const fn flux_type(t: contrat::TypeMessage) -> contrat::FluxType {
         | T::ConflitDeciderEscalade
         | T::ConflitSignale
         | T::ConflitEscaladeDecidee => contrat::FluxType::Conflit,
+        T::DeploiementDemander
+        | T::DeploiementAutoriser
+        | T::DeploiementConstaterApplication
+        | T::DeploiementConstaterEchec
+        | T::DeploiementDemandee
+        | T::DeploiementAutorisee
+        | T::DeploiementAppliquee
+        | T::DeploiementEchouee => contrat::FluxType::DeploiementDemande,
     }
 }
 
-/// Le nom du flux du contrat (`associe.rfc`, `associe.conflit`).
+/// Le nom du flux du contrat (`associe.rfc`, `associe.conflit`, `deploiement.demande`).
 #[must_use]
 pub const fn nom_flux(t: contrat::FluxType) -> &'static str {
     match t {
         contrat::FluxType::Rfc => "associe.rfc",
         contrat::FluxType::Conflit => "associe.conflit",
+        contrat::FluxType::DeploiementDemande => "deploiement.demande",
     }
 }
 
-/// Le type de flux du contrat d'un nom de flux (`associe.rfc`, `associe.conflit`).
+/// Le type de flux du contrat d'un nom de flux (`associe.rfc`, `associe.conflit`,
+/// `deploiement.demande`).
 #[must_use]
 pub fn flux_type_de(nom: &str) -> Option<contrat::FluxType> {
-    [contrat::FluxType::Rfc, contrat::FluxType::Conflit]
-        .into_iter()
-        .find(|t| nom_flux(*t) == nom)
+    [
+        contrat::FluxType::Rfc,
+        contrat::FluxType::Conflit,
+        contrat::FluxType::DeploiementDemande,
+    ]
+    .into_iter()
+    .find(|t| nom_flux(*t) == nom)
 }
 
 /// La date d'une enveloppe, au format du contrat.
@@ -218,6 +232,9 @@ impl Projection {
                 etat.conflits.insert(id, faits);
                 etat_conflit(c.etat())
             }
+            // La vue d'un fait de déploiement relève de sa projection (L.2, L.3 ; attente-l1
+            // L1-6) : celle de l'associé le refuse.
+            contrat::FluxType::DeploiementDemande => return Err(RefusProjection::Illisible),
         };
         let ligne = contrat::Fait {
             sequence: sequence_vue,

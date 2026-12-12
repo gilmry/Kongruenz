@@ -212,3 +212,22 @@ async fn la_vue_ne_contient_ni_sujet_ni_jti_ni_charge() {
         assert!(!texte.contains(&seme), "la vue laisse voir {seme}");
     }
 }
+
+// @edge — story L.1 (attente-l1 L1-6) : le flux `deploiement.demande` est au contrat ; sans cas
+// d'usage, rien n'y est écrit, et sa vérification rend une chaîne vide, intacte, au contrat.
+#[tokio::test]
+async fn flux_de_deploiement_vide_et_intact() {
+    let b = Banc::avec_vue();
+    let d = id();
+    let v = b
+        .lecture
+        .verifier_flux(FluxType::DeploiementDemande, d)
+        .await
+        .unwrap();
+    assert_eq!((v.resultat, v.entrees), (ResultatChaine::Intacte, 0));
+    assert_eq!(v.flux_type, FluxType::DeploiementDemande);
+    assert_eq!(
+        serde_json::to_value(&v).unwrap()["flux_type"],
+        "deploiement.demande"
+    );
+}

@@ -586,6 +586,48 @@ avant = "        Err(r) => refus_revocation(r.code()),\n"
 apres = "        Err(_) => HttpResponse::Ok().finish(),\n"
 tests = ["associe-http::revocation_inscrite_puis_jeton_refuse"]
 
+# Story L.1 — types et contrat du déploiement consenti (ADR-019). Chaque mutant affaiblit le schéma
+# ou le type Rust sur un seul point ; un contre-exemple de docs/contrat/exemples/Commande le tue.
+[[mutant]]
+id = "M-ADR-019-1"
+protege = "ADR-019"
+fichier = "docs/contrat/schemas/Commande.1.json"
+avant = "      \"pattern\": \"^[0-9a-f]{40}$\"\n"
+apres = "      \"pattern\": \"^[0-9a-f]{7,40}$\"\n"
+tests = ["kongruenz-contrat::exemples_et_contre_exemples"]
+
+[[mutant]]
+id = "M-ADR-019-2"
+protege = "ADR-019"
+fichier = "docs/contrat/schemas/Commande.1.json"
+avant = "        \"zones-eclatees\",\n        \"federation\"\n      ]\n"
+apres = "        \"zones-eclatees\",\n        \"federation\",\n        \"ovh-public-cloud\",\n        \"kind\"\n      ]\n"
+tests = ["kongruenz-contrat::exemples_et_contre_exemples"]
+
+[[mutant]]
+id = "M-ADR-019-3"
+protege = "ADR-019"
+fichier = "docs/contrat/schemas/Commande.1.json"
+avant = "(ADR-019 § 2).\\n\",\n      \"type\": \"object\",\n      \"additionalProperties\": false,\n"
+apres = "(ADR-019 § 2).\\n\",\n      \"type\": \"object\",\n      \"additionalProperties\": true,\n"
+tests = ["kongruenz-contrat::exemples_et_contre_exemples"]
+
+[[mutant]]
+id = "M-ADR-019-4"
+protege = "ADR-019"
+fichier = "crates/kongruenz-contrat/src/lib.rs"
+avant = "    |s| hexa_minuscule(s, 40),\n"
+apres = "    |s| !s.is_empty() && s.len() <= 40,\n"
+tests = ["kongruenz-contrat::exemples_et_contre_exemples"]
+
+[[mutant]]
+id = "M-ADR-019-5"
+protege = "ADR-019"
+fichier = "crates/kongruenz-contrat/src/vocabulaires.rs"
+avant = "            | Self::DeploiementEchouee => Vocabulaire::OpconEvenement,\n"
+apres = "            | Self::DeploiementEchouee => Vocabulaire::AdconEvenement,\n"
+tests = ["kongruenz-contrat::vocabulaires"]
+
 [[mutant]]
 id = "M-ADR-013-4"
 protege = "ADR-013"
@@ -601,3 +643,20 @@ fichier = "modules/associe/associe-http/src/lib.rs"
 avant = "    Some(if vocabulaire.est_commande() {\n"
 apres = "    Some(if true {\n"
 tests = ["associe-http::schemas_servis_tels_que_generes"]
+
+# Story L.1 — charges fermées du déploiement (SEC-003 : schémas fermés, deny_unknown_fields).
+[[mutant]]
+id = "M-SEC-003-2"
+protege = "SEC-003"
+fichier = "crates/kongruenz-contrat/src/lib.rs"
+avant = "#[serde(deny_unknown_fields)]\npub struct ChargeConstaterEchec {\n"
+apres = "pub struct ChargeConstaterEchec {\n"
+tests = ["kongruenz-contrat"]
+
+[[mutant]]
+id = "M-SEC-003-3"
+protege = "SEC-003"
+fichier = "docs/contrat/schemas/Commande.1.json"
+avant = "      \"enum\": [\n        \"revision_introuvable\",\n"
+apres = "      \"x-enum\": [\n        \"revision_introuvable\",\n"
+tests = ["kongruenz-contrat::exemples_et_contre_exemples"]
