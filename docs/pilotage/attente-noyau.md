@@ -107,3 +107,24 @@ n'a pas de code de refus au contrat (`None`, erreur technique). Réversible (cod
 - **Option 2** : un code `habilitation_discordante` au contrat (changement de contrat : arbitrage).
 
 **Recommandation** : option 1 jusqu'à la configuration du royaume (story 1.8).
+
+## A-7 — Type parent de chaque type de message (exigence du PO du 2026-12-12) · forme du contrat
+
+**Contexte.** Le PO veut des types au format `module.agrégat.Nom`, avec une version et un type
+parent, à la manière de schema.org : un lecteur qui ne connaît pas le type précis comprend au
+moins son parent. Fait (complément de la story 1.2) : la table de vocabulaire du noyau donne à
+chaque type un parent fermé (`TypeParent`), de sa chaîne et de son genre. Elle refuse un parent
+inconnu ou hors chaîne. Les noms des parents sont une hypothèse `[à confirmer]` :
+`kongruenz.adcon.Commande`, `kongruenz.adcon.Evenement`, `kongruenz.opcon.Commande` et
+`kongruenz.opcon.Evenement`. Le parent **n'est porté ni par l'enveloppe ni par le contrat
+openapi** : ce serait un changement de forme du contrat.
+
+- **Option 1** : le parent reste dans la table et sera exposé par `GET /v1/schemas` (story 2.3).
+  L'enveloppe ne change pas, et le lecteur interroge le schéma pour connaître le parent.
+- **Option 2** : un champ `type_parent` dans l'enveloppe et le contrat. Le lecteur le voit sans
+  appel supplémentaire. C'est un changement de forme du contrat, et il faut décider s'il est
+  couvert par le hachage d'entrée (A-4) : point irréversible une fois la première chaîne
+  persistée.
+
+**Recommandation** : option 1. Le parent se déduit du type par la table, donc le porter dans
+chaque message le répète sans rien ajouter au chaînage. À trancher avant la story 2.3.

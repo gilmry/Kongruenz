@@ -14,7 +14,7 @@ use std::num::NonZeroU64;
 
 use kongruenz_kernel::enveloppe as noyau;
 use kongruenz_kernel::vocabulaire::{
-    self as voc, ErreurTable, ErreurVocabulaire, TableVocabulaires,
+    self as voc, ErreurTable, ErreurVocabulaire, TableVocabulaires, TypeParent,
 };
 
 use crate::{Charge, CodeRefus, TypeMessage, Vocabulaire};
@@ -52,6 +52,18 @@ impl TypeMessage {
             // Hypothèse I-3 : l'escalade est une décision administrative.
             Self::ConflitDeciderEscalade => Vocabulaire::AdconCommande,
             Self::ConflitEscaladeDecidee => Vocabulaire::AdconEvenement,
+        }
+    }
+
+    /// Nom du type parent (A-7, `[à confirmer]`) : le parent de la chaîne et du genre du type.
+    /// Relu par la table du noyau, qui refuse un parent inconnu ou d'une autre chaîne.
+    #[must_use]
+    pub const fn parent(self) -> &'static str {
+        match self.vocabulaire() {
+            Vocabulaire::AdconCommande => "kongruenz.adcon.Commande",
+            Vocabulaire::AdconEvenement => "kongruenz.adcon.Evenement",
+            Vocabulaire::OpconCommande => "kongruenz.opcon.Commande",
+            Vocabulaire::OpconEvenement => "kongruenz.opcon.Evenement",
         }
     }
 
@@ -137,9 +149,15 @@ pub enum ErreurTableTranche {
 pub fn table_vocabulaires() -> Result<TableVocabulaires, ErreurTableTranche> {
     let entrees = TypeMessage::TOUS
         .into_iter()
-        .map(|t| Ok((t.vers_noyau(VERSION_COURANTE)?, t.vocabulaire().into())))
-        .collect::<Result<Vec<_>, noyau::ErreurForme>>()?;
-    Ok(TableVocabulaires::new(entrees)?)
+        .map(|t| {
+            Ok((
+                t.vers_noyau(VERSION_COURANTE)?,
+                t.vocabulaire().into(),
+                TypeParent::try_from(t.parent())?,
+            ))
+        })
+        .collect::<Result<Vec<_>, ErreurTableTranche>>()?;
+    Ok(TableVocabulaires::avec_parents(entrees)?)
 }
 
 impl voc::Charge for Charge {
@@ -344,6 +362,17 @@ mod tests {
                 .filter(|t| c.convient_a(&t.vers_noyau(VERSION_COURANTE).unwrap()))
                 .count();
             assert_eq!(n, 2);
+        }
+    }
+
+    // @happy — chacun des dix types a un parent fermé, de sa chaîne et de son genre (A-7).
+    #[test]
+    fn chaque_type_de_la_tranche_a_son_parent() {
+        let tb = table_vocabulaires().unwrap();
+        for t in TypeMessage::TOUS {
+            let p = tb.parent(&t.vers_noyau(VERSION_COURANTE).unwrap()).unwrap();
+            assert_eq!(p.nom(), t.parent(), "{t:?}");
+            assert_eq!(Vocabulaire::from(p.vocabulaire()), t.vocabulaire(), "{t:?}");
         }
     }
 }
