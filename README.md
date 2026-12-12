@@ -46,7 +46,7 @@ Détail : [docs/architecture.md](docs/architecture.md). Décisions : [docs/adr/]
 
 ## Décisions non négociables
 
-- **Langage** : Rust uniquement (édition 2024, MSRV 1.85).
+- **Langage** : Rust uniquement (édition 2024, MSRV 1.89).
 - **Licence** : AGPL-3.0-or-later.
 - **Repo** : monorepo Cargo workspace.
 - **Architecture** : Explicit Architecture (DDD + Hexagonal + Onion + CQRS + Event-Driven).

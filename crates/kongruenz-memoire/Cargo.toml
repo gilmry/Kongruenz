@@ -1,0 +1,25 @@
+[package]
+publish = false
+name = "kongruenz-memoire"
+description = "Adaptateurs en mémoire du noyau Kongruenz (développement et tests) : signataire local Ed25519."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+
+[dependencies]
+kongruenz-kernel = { workspace = true }
+async-trait = { workspace = true }
+ed25519-dalek = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+chrono = { workspace = true }
+tokio = { workspace = true }
+
+[lints]
+workspace = true

@@ -171,8 +171,18 @@ kubectl delete job -A -l kongruenz.coop/phase --wait=true --timeout=120s >/dev/n
 ressources
 
 etape "Flux ($FLUX_VERSION : $FLUX_COMPOSANTS)"
-timeout 600 flux install --components "$FLUX_COMPOSANTS" --network-policy=false >"$T/flux.log" 2>&1 \
-  || { tail -5 "$T/flux.log"; echec "installation de Flux"; }
+[ "$(flux version --client 2>/dev/null | awk '{print $2}')" = "$FLUX_VERSION" ] || echec "CLI flux ≠ $FLUX_VERSION (versions.env)"
+# Manifestes du CLI, images remplacées par leur empreinte (versions.env) : chaque étiquette de
+# l'export doit avoir sa ligne, sinon le CLI et FLUX_IMAGES divergent.
+timeout 120 flux install --export --components "$FLUX_COMPOSANTS" --network-policy=false >"$T/flux-manifestes.yaml" 2>"$T/flux.log" \
+  || { tail -5 "$T/flux.log"; echec "export des manifestes de Flux"; }
+for ref in $FLUX_IMAGES; do
+  grep -q "image: ${ref%@*}$" "$T/flux-manifestes.yaml" || echec "l'export de Flux ne nomme pas ${ref%@*} (versions.env)"
+  sed -i "s|image: ${ref%@*}$|image: $ref|" "$T/flux-manifestes.yaml"
+done
+grep -E '^\s*image: ' "$T/flux-manifestes.yaml" | grep -v '@sha256:' && echec "image de Flux sans empreinte"
+timeout 300 kubectl apply --server-side -f "$T/flux-manifestes.yaml" >>"$T/flux.log" 2>&1 || { tail -5 "$T/flux.log"; echec "installation de Flux"; }
+timeout 300 kubectl -n flux-system rollout status deploy --timeout=280s >>"$T/flux.log" 2>&1 || { tail -5 "$T/flux.log"; echec "Flux non prêt"; }
 
 etape "secrets d'amorçage : tirés au hasard, chiffrés par SOPS vers la clé age de test de leur zone"
 L="$D/poste-k3d/local"; mkdir -p "$L"; chmod 700 "$L"

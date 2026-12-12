@@ -5,8 +5,12 @@ members = [
     "crates/kongruenz-kernel",
     "crates/kongruenz-event-bus-inmemory",
     "crates/kongruenz-test-support",
+    "crates/kongruenz-contrat",
+    "crates/kongruenz-memoire",
 
-    # OS d'associé : story 0.3 (modules/associe)
+    # OS d'associé (story 0.3)
+    "modules/associe/associe-domain",
+    "modules/associe/associe-application",
 
     # Assemblages déployables
     "apps/kongruenz-monolith",
@@ -15,7 +19,7 @@ members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.89"
 license = "AGPL-3.0-or-later"
 authors = ["Gilles Maury <gilmr@users.noreply.github.com>"]
 repository = "https://github.com/gilmry/kongruenz"
@@ -26,7 +30,10 @@ readme = "README.md"
 # Internal crates
 kongruenz-kernel = { path = "crates/kongruenz-kernel" }
 kongruenz-event-bus-inmemory = { path = "crates/kongruenz-event-bus-inmemory" }
+associe-domain = { path = "modules/associe/associe-domain" }
+associe-application = { path = "modules/associe/associe-application" }
 kongruenz-test-support = { path = "crates/kongruenz-test-support" }
+kongruenz-memoire = { path = "crates/kongruenz-memoire" }
 
 # Frugal external dependencies — kernel-allowed only
 async-trait = "0.1"
@@ -38,6 +45,9 @@ thiserror = "2"
 tokio = { version = "1", features = ["sync", "rt", "macros"] }
 uuid = { version = "1", features = ["v7", "serde"] }
 sha2 = "0.10"
+
+# Lot 2 (ADR-016) : signature Ed25519, clé locale de dev, vérification.
+ed25519-dalek = "3"
 
 # Infrastructure-tier dependencies — interdites dans *-domain
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "macros", "uuid", "chrono", "rust_decimal"] }

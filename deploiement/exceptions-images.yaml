@@ -1,0 +1,377 @@
+# Exceptions du plancher « vulnérabilités des conteneurs » (harness/run-plancher.sh, juge :
+# harness/juge-images.py). Format d'ignorance de Trivy, sur le modèle des ignorances de deny.toml :
+# une exception = un tri du plan de gestion des vulnérabilités (docs/conception/03b, § 3 et 4),
+# jamais un silence. Chacune porte son identifiant, une raison vérifiable (`statement`) et une
+# échéance (`expired_at`) dans le délai du plan : 7 jours pour une critique, 30 pour une haute.
+# À l'échéance le gate repasse au rouge. Aller au-delà est un arbitrage du PO, pas une exception.
+#
+#   vulnerabilities:
+#     - id: CVE-AAAA-NNNNN
+#       statement: >-
+#         Image, paquet, pourquoi non atteignable ou pourquoi pas encore corrigeable, et ce qui
+#         lèvera l'exception.
+#       expired_at: AAAA-MM-JJ
+vulnerabilities:
+# Constats du premier passage (Trivy 0.77.0, 2026-12-12), générés depuis les rapports : une entrée
+# par identifiant et par image, binaires nommés. Arrêt C-4 de docs/pilotage/attente-plancher.md.
+  - id: CVE-2025-68121
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      CRITICAL dans gosu (stdlib v1.24.6 → 1.24.13, 1.25.7, 1.26.0-rc.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2026-12-19
+  - id: CVE-2025-61726
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.24.12, 1.25.6). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2025-61729
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.24.11, 1.25.5). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-111943
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.26.10, 1.27.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-25679
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.8, 1.26.1). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-27145
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.11, 1.26.4). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-32280
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.9, 1.26.2). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-32281
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.9, 1.26.2). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-32283
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.9, 1.26.2). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-33811
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.10, 1.26.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-33814
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.10, 1.26.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-33818
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.13, 1.26.6, 1.27.0-rc.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-39820
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.10, 1.26.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-39821
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.13, 1.26.6, 1.27.0-rc.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-39822
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.12, 1.26.5, 1.27.0-rc.2). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-39836
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.10, 1.26.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-42499
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.10, 1.26.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-42504
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.11, 1.26.4). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-56853
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.13, 1.26.6, 1.27.0-rc.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-56858
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.13, 1.26.6, 1.27.0-rc.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-56859
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.13, 1.26.6, 1.27.0-rc.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-56860
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.13, 1.26.6, 1.27.0-rc.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-56862
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.25.13, 1.26.6, 1.27.0-rc.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-78667
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.26.9, 1.27.2). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-78669
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.26.9, 1.27.2). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-97031
+    images: ["postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"]
+    paths: ["usr/local/bin/gosu"]
+    statement: >-
+      HIGH dans gosu (stdlib v1.24.6 → 1.26.9, 1.27.2). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 341-343, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 (le tag 18.7-alpine pointe cette empreinte). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+# Constats du terrain (stories 4.3 et 4.4, Trivy 0.77.0, 2026-12-12) : briques déjà à leur dernière
+# publication stable constatée à la source ; failles corrigées en amont (bibliothèque ou paquet),
+# pas encore dans une publication de la brique. Levée : montée de version de la brique.
+  - id: CVE-2026-95839
+    images: ["rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"]
+    paths: ["bin/containerd-shim-runc-v2"]
+    statement: >-
+      HIGH dans bin/containerd-shim-runc-v2 (github.com/containerd/containerd/v2 v2.3.7-k3s1+dirty → 2.2.10, 2.3.7, 2.4.2). k3s v1.37.3+k3s1, dernière publication stable (v1.35.11 et v1.36.7 en portent davantage) au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-78661
+    images: ["rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"]
+    paths: ["bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
+    statement: >-
+      HIGH dans bin/containerd-shim-runc-v2, bin/k3s, bin/runc (golang.org/x/net v0.60.0 → 0.62.0). k3s v1.37.3+k3s1, dernière publication stable (v1.35.11 et v1.36.7 en portent davantage) au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-135388
+    images: ["rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"]
+    paths: ["bin/k3s"]
+    statement: >-
+      CRITICAL dans bin/k3s (github.com/pion/dtls/v3 v3.1.4 → 3.1.13). k3s v1.37.3+k3s1, dernière publication stable (v1.35.11 et v1.36.7 en portent davantage) au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2026-12-19
+  - id: CVE-2026-135389
+    images: ["rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"]
+    paths: ["bin/k3s"]
+    statement: >-
+      CRITICAL dans bin/k3s (github.com/pion/dtls/v3 v3.1.4 → 3.1.14). k3s v1.37.3+k3s1, dernière publication stable (v1.35.11 et v1.36.7 en portent davantage) au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2026-12-19
+  - id: CVE-2026-135390
+    images: ["rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"]
+    paths: ["bin/k3s"]
+    statement: >-
+      HIGH dans bin/k3s (github.com/pion/dtls/v3 v3.1.4 → 3.1.14). k3s v1.37.3+k3s1, dernière publication stable (v1.35.11 et v1.36.7 en portent davantage) au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-135392
+    images: ["rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"]
+    paths: ["bin/k3s"]
+    statement: >-
+      HIGH dans bin/k3s (github.com/pion/dtls/v3 v3.1.4 → 3.1.13). k3s v1.37.3+k3s1, dernière publication stable (v1.35.11 et v1.36.7 en portent davantage) au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-56854
+    images: ["rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"]
+    paths: ["bin/k3s"]
+    statement: >-
+      HIGH dans bin/k3s (golang.org/x/crypto v0.54.0 → 0.55.0). k3s v1.37.3+k3s1, dernière publication stable (v1.35.11 et v1.36.7 en portent davantage) au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-140044
+    images: ["ghcr.io/fluxcd/source-controller:v1.10.3@sha256:bd319b86a104e1e9ead3b72031f6c34effb667d05392e5ac6dda2b3ada53637d"]
+    paths: ["ghcr.io/fluxcd/source-controller:v1.10.3@sha256:bd319b86a104e1e9ead3b72031f6c34effb667d05392e5ac6dda2b3ada53637d (alpine 3.24.4)"]
+    statement: >-
+      HIGH dans ghcr.io/fluxcd/source-controller:v1.10.3@sha256:bd319b86a104e1e9ead3b72031f6c34effb667d05392e5ac6dda2b3ada53637d (alpine 3.24.4) (busybox 1.37.0-r31 → 1.37.0-r32; busybox-binsh 1.37.0-r31 → 1.37.0-r32; ssl_client 1.37.0-r31 → 1.37.0-r32). Flux v2.10.2 (contrôleurs source v1.10.3, kustomize v1.10.3, helm v1.7.3), dernière publication stable au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-107494
+    images: ["ghcr.io/fluxcd/source-controller:v1.10.3@sha256:bd319b86a104e1e9ead3b72031f6c34effb667d05392e5ac6dda2b3ada53637d"]
+    paths: ["ghcr.io/fluxcd/source-controller:v1.10.3@sha256:bd319b86a104e1e9ead3b72031f6c34effb667d05392e5ac6dda2b3ada53637d (alpine 3.24.4)"]
+    statement: >-
+      HIGH dans ghcr.io/fluxcd/source-controller:v1.10.3@sha256:bd319b86a104e1e9ead3b72031f6c34effb667d05392e5ac6dda2b3ada53637d (alpine 3.24.4) (libcrypto3 3.5.9-r0 → 3.5.10-r0; libssl3 3.5.9-r0 → 3.5.10-r0). Flux v2.10.2 (contrôleurs source v1.10.3, kustomize v1.10.3, helm v1.7.3), dernière publication stable au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-124709
+    images: ["ghcr.io/fluxcd/source-controller:v1.10.3@sha256:bd319b86a104e1e9ead3b72031f6c34effb667d05392e5ac6dda2b3ada53637d"]
+    paths: ["ghcr.io/fluxcd/source-controller:v1.10.3@sha256:bd319b86a104e1e9ead3b72031f6c34effb667d05392e5ac6dda2b3ada53637d (alpine 3.24.4)"]
+    statement: >-
+      HIGH dans ghcr.io/fluxcd/source-controller:v1.10.3@sha256:bd319b86a104e1e9ead3b72031f6c34effb667d05392e5ac6dda2b3ada53637d (alpine 3.24.4) (libcrypto3 3.5.9-r0 → 3.5.9-r2; libssl3 3.5.9-r0 → 3.5.9-r2). Flux v2.10.2 (contrôleurs source v1.10.3, kustomize v1.10.3, helm v1.7.3), dernière publication stable au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-140044
+    images: ["ghcr.io/fluxcd/kustomize-controller:v1.10.3@sha256:1602681c9415de22d3dd9164b9e12713716e82856e1010c383b5f6dd3d5ccf4d"]
+    paths: ["ghcr.io/fluxcd/kustomize-controller:v1.10.3@sha256:1602681c9415de22d3dd9164b9e12713716e82856e1010c383b5f6dd3d5ccf4d (alpine 3.24.4)"]
+    statement: >-
+      HIGH dans ghcr.io/fluxcd/kustomize-controller:v1.10.3@sha256:1602681c9415de22d3dd9164b9e12713716e82856e1010c383b5f6dd3d5ccf4d (alpine 3.24.4) (busybox 1.37.0-r31 → 1.37.0-r32; busybox-binsh 1.37.0-r31 → 1.37.0-r32; ssl_client 1.37.0-r31 → 1.37.0-r32). Flux v2.10.2 (contrôleurs source v1.10.3, kustomize v1.10.3, helm v1.7.3), dernière publication stable au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-107494
+    images: ["ghcr.io/fluxcd/kustomize-controller:v1.10.3@sha256:1602681c9415de22d3dd9164b9e12713716e82856e1010c383b5f6dd3d5ccf4d"]
+    paths: ["ghcr.io/fluxcd/kustomize-controller:v1.10.3@sha256:1602681c9415de22d3dd9164b9e12713716e82856e1010c383b5f6dd3d5ccf4d (alpine 3.24.4)"]
+    statement: >-
+      HIGH dans ghcr.io/fluxcd/kustomize-controller:v1.10.3@sha256:1602681c9415de22d3dd9164b9e12713716e82856e1010c383b5f6dd3d5ccf4d (alpine 3.24.4) (libcrypto3 3.5.9-r0 → 3.5.10-r0; libssl3 3.5.9-r0 → 3.5.10-r0). Flux v2.10.2 (contrôleurs source v1.10.3, kustomize v1.10.3, helm v1.7.3), dernière publication stable au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-124709
+    images: ["ghcr.io/fluxcd/kustomize-controller:v1.10.3@sha256:1602681c9415de22d3dd9164b9e12713716e82856e1010c383b5f6dd3d5ccf4d"]
+    paths: ["ghcr.io/fluxcd/kustomize-controller:v1.10.3@sha256:1602681c9415de22d3dd9164b9e12713716e82856e1010c383b5f6dd3d5ccf4d (alpine 3.24.4)"]
+    statement: >-
+      HIGH dans ghcr.io/fluxcd/kustomize-controller:v1.10.3@sha256:1602681c9415de22d3dd9164b9e12713716e82856e1010c383b5f6dd3d5ccf4d (alpine 3.24.4) (libcrypto3 3.5.9-r0 → 3.5.9-r2; libssl3 3.5.9-r0 → 3.5.9-r2). Flux v2.10.2 (contrôleurs source v1.10.3, kustomize v1.10.3, helm v1.7.3), dernière publication stable au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-78661
+    images: ["ghcr.io/fluxcd/kustomize-controller:v1.10.3@sha256:1602681c9415de22d3dd9164b9e12713716e82856e1010c383b5f6dd3d5ccf4d"]
+    paths: ["usr/local/bin/kustomize-controller"]
+    statement: >-
+      HIGH dans usr/local/bin/kustomize-controller (golang.org/x/net v0.61.0 → 0.62.0). Flux v2.10.2 (contrôleurs source v1.10.3, kustomize v1.10.3, helm v1.7.3), dernière publication stable au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-140044
+    images: ["ghcr.io/fluxcd/helm-controller:v1.7.3@sha256:c242ddc0cc273b3c9c40081e67245c5f3e943f24276792938a3185418f9d4ebd"]
+    paths: ["ghcr.io/fluxcd/helm-controller:v1.7.3@sha256:c242ddc0cc273b3c9c40081e67245c5f3e943f24276792938a3185418f9d4ebd (alpine 3.24.4)"]
+    statement: >-
+      HIGH dans ghcr.io/fluxcd/helm-controller:v1.7.3@sha256:c242ddc0cc273b3c9c40081e67245c5f3e943f24276792938a3185418f9d4ebd (alpine 3.24.4) (busybox 1.37.0-r31 → 1.37.0-r32; busybox-binsh 1.37.0-r31 → 1.37.0-r32; ssl_client 1.37.0-r31 → 1.37.0-r32). Flux v2.10.2 (contrôleurs source v1.10.3, kustomize v1.10.3, helm v1.7.3), dernière publication stable au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-107494
+    images: ["ghcr.io/fluxcd/helm-controller:v1.7.3@sha256:c242ddc0cc273b3c9c40081e67245c5f3e943f24276792938a3185418f9d4ebd"]
+    paths: ["ghcr.io/fluxcd/helm-controller:v1.7.3@sha256:c242ddc0cc273b3c9c40081e67245c5f3e943f24276792938a3185418f9d4ebd (alpine 3.24.4)"]
+    statement: >-
+      HIGH dans ghcr.io/fluxcd/helm-controller:v1.7.3@sha256:c242ddc0cc273b3c9c40081e67245c5f3e943f24276792938a3185418f9d4ebd (alpine 3.24.4) (libcrypto3 3.5.9-r0 → 3.5.10-r0; libssl3 3.5.9-r0 → 3.5.10-r0). Flux v2.10.2 (contrôleurs source v1.10.3, kustomize v1.10.3, helm v1.7.3), dernière publication stable au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-124709
+    images: ["ghcr.io/fluxcd/helm-controller:v1.7.3@sha256:c242ddc0cc273b3c9c40081e67245c5f3e943f24276792938a3185418f9d4ebd"]
+    paths: ["ghcr.io/fluxcd/helm-controller:v1.7.3@sha256:c242ddc0cc273b3c9c40081e67245c5f3e943f24276792938a3185418f9d4ebd (alpine 3.24.4)"]
+    statement: >-
+      HIGH dans ghcr.io/fluxcd/helm-controller:v1.7.3@sha256:c242ddc0cc273b3c9c40081e67245c5f3e943f24276792938a3185418f9d4ebd (alpine 3.24.4) (libcrypto3 3.5.9-r0 → 3.5.9-r2; libssl3 3.5.9-r0 → 3.5.9-r2). Flux v2.10.2 (contrôleurs source v1.10.3, kustomize v1.10.3, helm v1.7.3), dernière publication stable au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-140044
+    images: ["quay.io/openbao/openbao:2.7.3@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9"]
+    paths: ["quay.io/openbao/openbao:2.7.3@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9 (alpine 3.24.4)"]
+    statement: >-
+      HIGH dans quay.io/openbao/openbao:2.7.3@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9 (alpine 3.24.4) (busybox 1.37.0-r31 → 1.37.0-r32; busybox-binsh 1.37.0-r31 → 1.37.0-r32; ssl_client 1.37.0-r31 → 1.37.0-r32). OpenBao 2.7.3, dernière publication stable au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-107494
+    images: ["quay.io/openbao/openbao:2.7.3@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9"]
+    paths: ["quay.io/openbao/openbao:2.7.3@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9 (alpine 3.24.4)"]
+    statement: >-
+      HIGH dans quay.io/openbao/openbao:2.7.3@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9 (alpine 3.24.4) (libcrypto3 3.5.9-r0 → 3.5.10-r0; libssl3 3.5.9-r0 → 3.5.10-r0). OpenBao 2.7.3, dernière publication stable au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-124709
+    images: ["quay.io/openbao/openbao:2.7.3@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9"]
+    paths: ["quay.io/openbao/openbao:2.7.3@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9 (alpine 3.24.4)"]
+    statement: >-
+      HIGH dans quay.io/openbao/openbao:2.7.3@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9 (alpine 3.24.4) (libcrypto3 3.5.9-r0 → 3.5.9-r2; libssl3 3.5.9-r0 → 3.5.9-r2). OpenBao 2.7.3, dernière publication stable au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-116587
+    images: ["quay.io/openbao/openbao:2.7.3@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9"]
+    paths: ["usr/bin/bao"]
+    statement: >-
+      HIGH dans usr/bin/bao (github.com/go-jose/go-jose/v4 v4.1.4 → 4.1.6). OpenBao 2.7.3, dernière publication stable au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-136270
+    images: ["quay.io/keycloak/keycloak:26.8.2@sha256:b12c63c23040beff917078db3d32acfefae21383dc96362cd4b47dd7a9e3ec43"]
+    paths: ["quay.io/keycloak/keycloak:26.8.2@sha256:b12c63c23040beff917078db3d32acfefae21383dc96362cd4b47dd7a9e3ec43 (redhat 9.9)"]
+    statement: >-
+      HIGH dans quay.io/keycloak/keycloak:26.8.2@sha256:b12c63c23040beff917078db3d32acfefae21383dc96362cd4b47dd7a9e3ec43 (redhat 9.9) (glibc 2.34-290.el9_9 → 2.34-290.el9_9.2; glibc-common 2.34-290.el9_9 → 2.34-290.el9_9.2; glibc-langpack-en 2.34-290.el9_9 → 2.34-290.el9_9.2). Keycloak 26.8.2, dernière publication stable (opérateur à la même étiquette) au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-102554
+    images: ["quay.io/keycloak/keycloak:26.8.2@sha256:b12c63c23040beff917078db3d32acfefae21383dc96362cd4b47dd7a9e3ec43"]
+    paths: ["Java"]
+    statement: >-
+      HIGH dans Java (com.google.guava:guava 33.6.0-jre → 33.7.2-android). Keycloak 26.8.2, dernière publication stable (opérateur à la même étiquette) au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-136270
+    images: ["quay.io/keycloak/keycloak-operator:26.8.2@sha256:7ba23aab4239e2f272e32cae7068f83c755e949339e7fd4fdada3a701f4379c1"]
+    paths: ["quay.io/keycloak/keycloak-operator:26.8.2@sha256:7ba23aab4239e2f272e32cae7068f83c755e949339e7fd4fdada3a701f4379c1 (redhat 9.9)"]
+    statement: >-
+      HIGH dans quay.io/keycloak/keycloak-operator:26.8.2@sha256:7ba23aab4239e2f272e32cae7068f83c755e949339e7fd4fdada3a701f4379c1 (redhat 9.9) (glibc 2.34-290.el9_9 → 2.34-290.el9_9.2; glibc-common 2.34-290.el9_9 → 2.34-290.el9_9.2; glibc-langpack-en 2.34-290.el9_9 → 2.34-290.el9_9.2). Keycloak 26.8.2, dernière publication stable (opérateur à la même étiquette) au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+  - id: CVE-2026-136270
+    images: ["ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:d8fa1853a8fa8f124d1396b410ab1f94ba5d143dc631ce8b017e32122225e4b3"]
+    paths: ["ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:d8fa1853a8fa8f124d1396b410ab1f94ba5d143dc631ce8b017e32122225e4b3 (debian 13.8)"]
+    statement: >-
+      HIGH dans ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:d8fa1853a8fa8f124d1396b410ab1f94ba5d143dc631ce8b017e32122225e4b3 (debian 13.8) (libc-bin 2.41-12+deb13u5 → 2.41-12+deb13u6; libc-l10n 2.41-12+deb13u5 → 2.41-12+deb13u6; libc6 2.41-12+deb13u5 → 2.41-12+deb13u6; locales 2.41-12+deb13u5 → 2.41-12+deb13u6; locales-all 2.41-12+deb13u5 → 2.41-12+deb13u6). PostgreSQL 19.0 de CloudNativePG, image par défaut de l'opérateur 1.31.0 ; la construction datée la plus récente (19.0-202612070809) porte les mêmes failles au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+    constate_le: 2026-12-12
+    expired_at: 2027-01-11
+

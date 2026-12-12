@@ -3,12 +3,17 @@
 # tort ne prouve rien. Sur un mini-dépôt jetable (un crate sans dépendance, hors ligne) :
 #   mutants  tué (0), survivant non déclaré (1), survivant déclaré (0), déclaré mais tué (1),
 #            orphelin (2), sélection vide (3), mutant qui ne compile pas (3), catalogue mal formé (4) ;
+#            sélection par script du harnais : tué (0), vide (3), script introuvable (4) ;
 #   lint     un avertissement clippy semé → rouge, nommé « lint » ;
 #   plancher une licence refusée → rouge « deny » ; un secret semé → rouge « secrets » ;
-#   verify   un domaine qui dépend d'un crate non permis → rouge « V2 » ;
+#   verify   un domaine qui dépend d'un crate non permis → rouge « V2 » ; un binaire de tranche qui
+#            lie un autre module → rouge « V5 » ; un lien versionné hors du dépôt → rouge « V6 » ;
+#   doc-vivante un scénario non lié, un test renommé, un jeton dans un scénario → rouge ;
 #   rendu    l'OS associé en racine, un OS fautif corrigé, une ouverture élargie, le socle pris
 #            par une plage → rouge ;
-#   verrou   un gate lourd attend qu'un autre rende le verrou commun, il ne joue pas en double.
+#   verrou   un gate lourd attend qu'un autre rende le verrou commun, il ne joue pas en double ;
+#   a-confirmer un marquage hors inventaire, un repère périmé, un état hors liste → rouge ;
+#   plancher images et migrations (lettre, point 5) : harness/autotest-plancher.sh.
 set -uo pipefail
 H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 T="$(mktemp -d)"
@@ -20,7 +25,8 @@ ko() { echo "  ✗ $1"; echec=1; }
 
 mini() {  # (re)crée le mini-dépôt propre dans $T/d
   rm -rf "$T/d"; mkdir -p "$T/d/mini-domain/src" "$T/d/harness" "$T/d/tests/mutants"
-  cp "$H"/commun.sh "$H"/verify.sh "$H"/run-lint.sh "$H"/run-plancher.sh "$H"/gitleaks.toml "$T/d/harness/"
+  cp "$H"/commun.sh "$H"/verify.sh "$H"/run-lint.sh "$H"/run-plancher.sh "$H"/gitleaks.toml \
+     "$H"/juge-images.py "$H"/plancher-migrations.sh "$T/d/harness/"
   cp "$H/../deny.toml" "$H/../clippy.toml" "$T/d/"
   cat > "$T/d/Cargo.toml" <<'TOML'
 [workspace]
@@ -125,6 +131,21 @@ apres = \"age >= \\\"18\\\"\"
 tests = [\"mini-domain\"]"
 cas "catalogue mal formé" 4 "$M
 avant = \"age >= 18\""
+# Sélection par script du harnais : le script compte ses cas par des lignes « ✓ ».
+printf '#!/usr/bin/env bash\ngrep -q "age >= 18" mini-domain/src/lib.rs || exit 1\necho "  ✓ seuil"\n' > "$T/d/harness/regle.sh"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$T/d/harness/muet.sh"
+cas "script : tué" 0 "$M
+avant = \"age >= 18\"
+apres = \"age >= 17\"
+tests = [\"script:harness/regle.sh\"]"
+cas "script : sélection vide" 3 "$M
+avant = \"age >= 18\"
+apres = \"age >= 17\"
+tests = [\"script:harness/muet.sh\"]"
+cas "script introuvable" 4 "$M
+avant = \"age >= 18\"
+apres = \"age >= 17\"
+tests = [\"script:harness/absent.sh\"]"
 
 # --- lint : un avertissement semé ---
 mini
@@ -147,6 +168,10 @@ mini
 printf 'aws_access_key_id = "AKIA%s"\naws_secret_access_key = "%s"\n' "IOSFODNN7EXAMPLF" "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEZ" > "$T/d/semis.txt"
 s="$("${P[@]}" bash "$T/d/harness/run-plancher.sh" 2>&1)"; c=$?
 if [ "$c" -ne 0 ] && grep -q "secrets" <<<"$s"; then ok "plancher : secret semé → rouge « secrets »"; else ko "plancher : secret semé non vu (code $c)"; fi
+mini
+printf 'FROM scratch\n' > "$T/d/mini-domain/Containerfile"
+s="$("${P[@]}" bash "$T/d/harness/run-plancher.sh" 2>&1)"; c=$?
+if [ "$c" -ne 0 ] && grep -q "images" <<<"$s"; then ok "plancher : Containerfile sans analyse d'image → rouge « images »"; else ko "plancher : Containerfile non analysé non vu (code $c)"; fi
 
 # --- verify : domaine impur ---
 mini
@@ -156,6 +181,37 @@ printf '[package]\nname = "mini-adaptateur"\nversion = "0.1.0"\nedition = "2024"
 sed -i 's/members = \["mini-domain"\]/members = ["mini-domain", "mini-adaptateur"]/' "$T/d/Cargo.toml"
 s="$(KZ_RACINE="$T/d" bash "$T/d/harness/verify.sh" 2>&1)"; c=$?
 if [ "$c" -ne 0 ] && grep -q "V2" <<<"$s"; then ok "verify : domaine impur → rouge « V2 »"; else ko "verify : domaine impur non vu (code $c) $s"; fi
+
+# --- verify : binaire de tranche qui lie un autre module ---
+mini
+for c in kongruenz-monolith intrus-domain; do
+  mkdir -p "$T/d/$c/src"; echo "//! Crate de l'autotest." > "$T/d/$c/src/lib.rs"
+  printf '[package]\nname = "%s"\nversion = "0.1.0"\nedition = "2024"\nlicense = "AGPL-3.0-or-later"\npublish = false\n' "$c" > "$T/d/$c/Cargo.toml"
+done
+printf '[dependencies]\nintrus-domain = { path = "../intrus-domain" }\n' >> "$T/d/kongruenz-monolith/Cargo.toml"
+sed -i 's/members = \["mini-domain"\]/members = ["mini-domain", "kongruenz-monolith", "intrus-domain"]/' "$T/d/Cargo.toml"
+s="$(KZ_RACINE="$T/d" bash "$T/d/harness/verify.sh" 2>&1)"; c=$?
+if [ "$c" -ne 0 ] && grep -q "V5" <<<"$s"; then ok "verify : tranche qui lie un autre module → rouge « V5 »"; else ko "verify : tranche non bornée (code $c) $s"; fi
+
+# --- verify : lien versionné qui sort du dépôt ---
+mini
+( cd "$T/d" && git init -q && ln -s ../../foyer-voisin hors && git add -A && git -c user.name=t -c user.email=t@t commit -qm t )
+s="$(KZ_RACINE="$T/d" bash "$T/d/harness/verify.sh" 2>&1)"; c=$?
+if [ "$c" -ne 0 ] && grep -q "V6" <<<"$s"; then ok "verify : lien hors du dépôt → rouge « V6 »"; else ko "verify : lien hors du dépôt non vu (code $c) $s"; fi
+
+# --- doc-vivante : lien absent, test renommé, secret ---
+mini
+cp "$H/run-doc-vivante.sh" "$T/d/harness/"; mkdir -p "$T/d/docs/vivante"
+dv() { printf 'Fonctionnalité: x\n  %s\n  Scénario: s\n    Alors %s\n' "$1" "$2" > "$T/d/docs/vivante/a.feature"
+       KZ_RACINE="$T/d" bash "$T/d/harness/run-doc-vivante.sh" 2>&1; }
+s="$(dv @test:a-lier ok)"; c=$?
+if [ "$c" -ne 0 ] && grep -q "lien" <<<"$s"; then ok "doc-vivante : scénario sans test → rouge"; else ko "doc-vivante : scénario sans test non vu (code $c)"; fi
+s="$(dv @test:mini-domain/src/lib.rs::renomme ok)"; c=$?
+if [ "$c" -ne 0 ] && grep -q "cible" <<<"$s"; then ok "doc-vivante : test renommé → rouge"; else ko "doc-vivante : test renommé non vu (code $c)"; fi
+s="$(dv @test:mini-domain/src/lib.rs::mineur_refuse 'hvs.ABCDEFGHIJKL passe')"; c=$?
+if [ "$c" -ne 0 ] && grep -q "secret" <<<"$s"; then ok "doc-vivante : jeton dans un scénario → rouge"; else ko "doc-vivante : jeton non vu (code $c)"; fi
+s="$(dv @test:mini-domain/src/lib.rs::mineur_refuse ok)"; c=$?
+if [ "$c" -eq 0 ]; then ok "doc-vivante : scénario lié → vert"; else ko "doc-vivante : scénario lié refusé (code $c) $s"; fi
 
 # --- rendu : le gate du terrain sait rougir (sur une copie de deploiement/) ---
 rendu() {  # rendu <libellé> <motif attendu dans la sortie> <mutation shell sur $T/r>
@@ -180,6 +236,29 @@ debut=$(date +%s)
 ( source "$H/commun.sh"; lourd true )
 attente=$(( $(date +%s) - debut )); wait
 [ "$attente" -ge 2 ] && ok "verrou : le second gate a attendu ${attente} s" || ko "verrou : pas d'attente (${attente} s)"
+
+# --- a-confirmer : marquage absent de l'inventaire, repère périmé, état hors liste ---
+A="$T/ac"; rm -rf "$A"; mkdir -p "$A/harness" "$A/docs/pilotage"; cp "$H/commun.sh" "$H/run-a-confirmer.sh" "$A/harness/"
+printf 'Ligne une.\nLe délai est de 5 jours [à\nconfirmer].\n' > "$A/docs/note.md"
+ac() { printf '| n | Fichier | Repère | A | État | S | Qui |\n|---|---|---|---|---|---|---|\n%s\n' "$1" > "$A/docs/pilotage/a-confirmer.md"
+       KZ_RACINE="$A" bash "$A/harness/run-a-confirmer.sh" 2>&1; }
+s="$(ac '| 1 | `docs/autre.md` | `délai` | a | toujours marqué | — | PO |')"; c=$?
+if [ "$c" -ne 0 ] && grep -q "absent de l'inventaire" <<<"$s"; then ok "a-confirmer : marquage hors inventaire → rouge"; else ko "a-confirmer : marquage hors inventaire non vu (code $c)"; fi
+s="$(ac '| 1 | `docs/note.md` | `délai est de 7 jours` | a | toujours marqué | — | PO |')"; c=$?
+if [ "$c" -ne 0 ] && grep -q "plus près d'aucun" <<<"$s"; then ok "a-confirmer : repère périmé → rouge"; else ko "a-confirmer : repère périmé non vu (code $c)"; fi
+s="$(ac '| 1 | `docs/note.md` | `délai est de 5 jours` | a | vrai sans doute | — | PO |')"; c=$?
+if [ "$c" -ne 0 ] && grep -q "hors de" <<<"$s"; then ok "a-confirmer : état hors liste → rouge"; else ko "a-confirmer : état hors liste non vu (code $c)"; fi
+MQ="à"" confirmer"  # écrit en deux morceaux : ce script n'est pas lui-même un marquage
+printf 'Délai A, %s.\nDélai B, %s.\n' "$MQ" "$MQ" > "$A/docs/voisins.md"
+s="$(ac '| 1 | `docs/voisins.md` | `Délai A` | a | toujours marqué | — | PO |
+| 2 | `docs/note.md` | `délai est de 5 jours` | a | toujours marqué | — | PO |')"; c=$?
+if [ "$c" -ne 0 ] && grep -q "voisins.md:2" <<<"$s"; then ok "a-confirmer : marquage voisin non couvert par le repère d'à côté → rouge"; else ko "a-confirmer : marquage voisin couvert à tort (code $c)"; fi
+rm "$A/docs/voisins.md"
+s="$(ac '| 1 | `docs/note.md` | `délai est de 5 jours` | a | toujours marqué | — | PO |')"; c=$?
+if [ "$c" -eq 0 ]; then ok "a-confirmer : marquage coupé en fin de ligne, inventorié → vert"; else ko "a-confirmer : inventaire juste refusé (code $c) $s"; fi
+
+# --- plancher : conteneurs et migrations (lettre, point 5) ---
+bash "$H/autotest-plancher.sh" || echec=1
 
 [ "$echec" -eq 0 ] && echo "harnais: 🟢 les gates savent rougir." || echo "harnais: 🔴 un gate passe au vert à tort."
 exit "$echec"

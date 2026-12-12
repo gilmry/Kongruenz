@@ -2,7 +2,7 @@
 
 ## Statut
 
-Accepté.
+Accepté. **Amendé le 2026-12-12** (décision du PO, arrêt B-1) : MSRV portée de 1.85 à **1.89**.
 
 ## Date
 
@@ -21,7 +21,7 @@ Kongruenz doit :
 
 ## Décision
 
-1. **Langage** : **Rust uniquement**, édition 2024, MSRV 1.85.
+1. **Langage** : **Rust uniquement**, édition 2024, MSRV 1.89 (1.85 jusqu'au 2026-12-12 ; voir l'amendement en fin de document).
 2. **Architecture** : **Explicit Architecture d'Herberto Graça** —
    DDD + Hexagonal + Onion + Clean + CQRS + Event-Driven.
 3. **CQRS** : sépare Commands (écriture, mutent l'agrégat, publient des
@@ -73,3 +73,10 @@ Kongruenz doit :
 - Gate review trimestrielle sur la santé du Shared Kernel (anti-bloat).
 - ADR dédié à venir pour la stratégie de **synchronisation web ↔ Tauri**.
 - ADR dédié à venir pour le **choix du broker** (NATS, RabbitMQ ou Redis Streams).
+
+## Amendement du 2026-12-12 : MSRV 1.89
+
+- **Contexte** : sous rustc 1.85, `cargo deny` (gate plancher) est rouge sur 8 alertes de vulnérabilité (actix-http, time) dont les versions corrigées exigent rustc ≥ 1.88. La story 2.3 (adaptateur HTTP) en était arrêtée (arrêt B-1, `docs/pilotage/attente-associe.md`). La story 0.1 avait déjà trouvé `uuid` exigeant rustc 1.89 sous le résolveur 2.
+- **Décision** (PO, 2026-12-12, « amende ADR-002, passe à Rust 1.89 ») : MSRV 1.89 ; `rust-toolchain.toml` et `rust-version` du workspace suivent.
+- **Écartée** : rester en 1.85 et ignorer les 8 alertes dans `deny.toml`, ce qui affaiblirait le plancher.
+- **Conséquence** : la CI complète est rejouée sous 1.89 ; les branches en cours reçoivent la toolchain à leur prochaine fusion avec `main`.

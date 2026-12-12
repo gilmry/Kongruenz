@@ -4,7 +4,9 @@
 Portage Rust du gate de Foyer (skills/ADR-mutants-declares.md). Le catalogue
 (`tests/mutants/catalogue.toml`) est écrit par les gardiens, pas généré en masse. Chaque mutant
 casse une règle précise ; le gate l'applique sur une COPIE du dépôt, jamais dans l'arbre de
-travail, et rejoue les tests qu'il désigne (`tests = ["crate"]` ou `["crate::filtre"]`).
+travail, et rejoue les tests qu'il désigne (`tests = ["crate"]` ou `["crate::filtre"]`). Une règle
+du harnais (bash, Python) se juge par `tests = ["script:harness/<script>"]` : le script est joué dans
+la copie, rouge s'il sort en erreur ; il compte ses cas par des lignes « ✓ » (aucune : sélection vide).
 
 - `attendu = "tué"` (par défaut) : un test doit rougir ;
 - `attendu = "survivant"` avec `story = "TE-xx"` : trou de preuve connu, suivi par une story.
@@ -30,7 +32,8 @@ from pathlib import Path
 
 PROTEGE = re.compile(r"^(SEC-\d{3}|R-[\w.-]+|FR-\d+[\w.-]*|ADR-\d+|DoD-\d)$")
 IDENT = re.compile(r"^M-[\w.-]+$")
-SELECTION = re.compile(r"^[A-Za-z0-9_-]+(::[A-Za-z0-9_:]+)?$")
+SELECTION = re.compile(r"^([A-Za-z0-9_-]+(::[A-Za-z0-9_:]+)?|script:harness/[\w.-]+\.(sh|py))$")
+CAS_VERT = re.compile(r"^\s*✓", re.M)
 MAX_PAR_EXIGENCE = 5
 
 
@@ -63,7 +66,10 @@ def lire_catalogue(chemin: Path, racine: Path) -> tuple[list[dict], list[str]]:
             erreurs.append(f"{ou} : `avant` et `apres` identiques")
         if (not isinstance(m["tests"], list) or not m["tests"]
                 or not all(isinstance(t, str) and SELECTION.match(t) for t in m["tests"])):
-            erreurs.append(f"{ou} : `tests` est une liste non vide de « crate » ou « crate::filtre »")
+            erreurs.append(f"{ou} : `tests` est une liste non vide de « crate », « crate::filtre » "
+                           "ou « script:harness/<script> »")
+        elif any(t.startswith("script:") and not (racine / t[len("script:"):]).is_file() for t in m["tests"]):
+            erreurs.append(f"{ou} : script de `tests` introuvable dans le dépôt")
         attendu = m.get("attendu", "tué")
         if attendu not in ("tué", "survivant"):
             erreurs.append(f"{ou} : `attendu` vaut « tué » ou « survivant »")
@@ -97,6 +103,18 @@ def jouer(copie: Path, cible: Path, selections: list[str], delai: int) -> tuple[
     debut = time.monotonic()
     joues = 0
     for sel in selections:
+        if sel.startswith("script:"):
+            script = sel[len("script:"):]
+            try:
+                t = subprocess.run(["python3" if script.endswith(".py") else "bash", script], cwd=copie,
+                                   env=dict(env, KZ_RACINE=str(copie)), capture_output=True, text=True,
+                                   timeout=delai)
+            except subprocess.TimeoutExpired:
+                return "delai", joues, time.monotonic() - debut
+            joues += len(CAS_VERT.findall(t.stdout))
+            if t.returncode != 0:
+                return "rouge", joues, time.monotonic() - debut
+            continue
         crate = sel.partition("::")[0]
         try:
             b = subprocess.run(["cargo", "test", "--quiet", "--no-run", "-p", crate], cwd=copie, env=env,

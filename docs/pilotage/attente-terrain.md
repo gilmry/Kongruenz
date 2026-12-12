@@ -152,6 +152,13 @@ Le travail qui n'en dépend pas a continué.
 
 ## Écarts relevés, sans décision demandée
 
+- **Images des briques et plancher Trivy (2026-12-12)** : chaque image prise à sa dernière
+  publication stable constatée à la source et épinglée par empreinte ; quand plusieurs publications
+  stables existent, celle qui corrige le plus (k3s v1.37.3 : 9 failles critiques ou hautes
+  corrigeables, contre 18 en v1.36.7 et 22 en v1.35.11 ; Flux v2.10.2). Les failles restantes, déjà
+  corrigées en amont mais dans aucune publication de la brique, sont des constats datés de
+  `deploiement/exceptions-images.yaml` (7 jours pour une critique, 30 pour une haute). Le CLI Flux
+  v2.10.1 reste disponible dans `~/.local/bin/flux-v2.10.1` pour les autres copies du dépôt.
 - **Identifiants d'archive lus au démarrage de l'instance (4.4)** : un secret `os-pg-archive` changé à
   chaud ne change pas l'archive tant que le pod n'est pas redémarré (constaté : de faux identifiants
   posés à chaud, l'archive continue de réussir ; après redémarrage, `AccessDenied`). Une rotation des
@@ -219,7 +226,7 @@ Le travail qui n'en dépend pas a continué.
 - **Adresse du poste vue des pods** : 172.28.0.1/32 (passerelle du réseau Docker fixé, Service en
   `externalTrafficPolicy: Local`), vérifiée à chaque passage du gate `terrain` (A-7).
 - **Étiquettes des briques tierces** (`flux.yaml`, bloc `pods`) : constatées en 4.3 pour OpenBao,
-  Keycloak, son opérateur, son import de royaume et les instances CNPG ; Garage et l'OS restent
-  `[à confirmer]` (4.4, 4.5).
+  Keycloak, son opérateur, son import de royaume et les instances CNPG, en 4.4 pour Garage ; celles
+  de l'OS restent `[à confirmer]` (4.5).
 - **Kustomizations Flux par zone et par environnement** (ADR-018 § 4) : écrites en 4.3 pour
   poste-k3d × dev seulement (`deploiement/poste-k3d/flux-dev/`).

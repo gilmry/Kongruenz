@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kongruenz.example/contrat/Refus.1.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "code"
+  ],
+  "properties": {
+    "code": {
+      "type": "string",
+      "enum": [
+        "jeton_absent",
+        "jeton_invalide",
+        "jeton_expire",
+        "jeton_revoque",
+        "hors_portee",
+        "niveau_insuffisant",
+        "acteur_non_humain",
+        "schema_invalide",
+        "type_inconnu",
+        "vocabulaire_incompatible",
+        "objet_inconnu",
+        "objet_clos",
+        "conflit_non_escalade",
+        "conflit_de_version",
+        "signataire_indisponible",
+        "flux_inconnu"
+      ]
+    }
+  }
+}

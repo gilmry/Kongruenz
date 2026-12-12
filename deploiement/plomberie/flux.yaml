@@ -27,8 +27,8 @@ espaces_techniques:
 
 # Les pods sont désignés par leurs étiquettes. Celles des briques de confiance (OpenBao, Keycloak,
 # son opérateur, son import de royaume, les instances CNPG) sont constatées sur la grappe le
-# 2026-12-12 (story 4.3, `kubectl get pods --show-labels`). Celles de l'OS et de Garage restent
-# [à confirmer] aux stories 4.4 et 4.5.
+# 2026-12-12 (story 4.3, `kubectl get pods --show-labels`), celle de Garage en 4.4 (le flux
+# os-pg → garage passe au gate `terrain`). Celles de l'OS restent [à confirmer] à la story 4.5.
 pods:
   os:                 { espace: os,          etiquettes: { app.kubernetes.io/name: os-associe } }
   os-pg:              { espace: donnees,     etiquettes: { cnpg.io/cluster: os-pg } }

@@ -1,0 +1,138 @@
+# En attente — gate plancher (lettre, point 5) et story T.2
+
+Branche `story/T2-plancher`, partie de `main` (`748d2e9`). Points que le fabricant n'a **pas**
+tranchés, chacun avec deux options et une recommandation, et propositions de modification de
+fichiers qu'un agent ne modifie pas (registre, ADR). Le superviseur les porte au registre
+(`PROJET.md`, « 🔴 En attente »).
+
+## Arrêts
+
+### C-1 · Aucune image du binaire à analyser
+
+La mission supposait une image de `apps/kongruenz-monolith`. Il n'en existe pas : aucun
+`Containerfile` ni `Dockerfile` dans les cinq copies de travail, et `run-terrain.sh` ne construit
+aucune image (ses pods sont des sondes busybox). La construction de l'image est la story 4.5
+(`docs/conception/04-epics-stories.md`, « image analysée, SBOM produit »), et choisir sa base est
+une dépendance nouvelle.
+
+Ce qui est posé : le plancher analyse toutes les images épinglées de `deploiement/versions.env`, et
+**rougit si un Containerfile apparaît sans que son image soit analysée** (cas de l'autotest).
+
+- **Option 1 (recommandée).** La story 4.5 écrit le Containerfile, choisit sa base par arbitrage
+  (dépendance nouvelle), et branche son image dans le bloc `images` de `run-plancher.sh` ; le garde
+  l'y oblige.
+- **Option 2.** Écrire dès maintenant un Containerfile minimal pour la seule analyse : choix de base
+  sans arbitrage, image jamais déployée, preuve faible. Déconseillé.
+
+Non prouvé : ce que Trivy verra d'un binaire Rust sur une base vide. busybox, sans gestionnaire de
+paquets, sort « rien d'analysable » ; une image distroless ou `scratch` pourrait faire de même.
+
+### C-2 · Le rôle `kongruenz_app` manque à la migration du noyau
+
+La migration `0001_audit.up.sql` de la story 1.7 (lue sur `story/1-noyau`, non recopiée) finit par
+`GRANT SELECT, INSERT … TO kongruenz_app`. Rejouée par le plancher sur une copie temporaire hors du
+dépôt : **rouge** sans ce rôle (« role "kongruenz_app" does not exist ») ; **vert** quand le rôle
+existe (montée, descente, montée, schéma et privilèges identiques). Une descente amputée de
+`DROP TABLE messages_traites` y a été vue rouge. À la fusion de 1.7, le plancher rougira donc.
+
+- **Option 1 (recommandée).** Le noyau versionne `harness/migrations-prealable.sql`
+  (`CREATE ROLE kongruenz_app NOLOGIN;`), que le plancher joue avant les migrations. Les rôles sont
+  globaux à la grappe PostgreSQL, hors du schéma d'une base : ils n'ont pas leur place dans une
+  migration réversible, et CNPG les déclare ailleurs (rôles gérés).
+- **Option 2.** Une migration `0000_roles` (montée `CREATE ROLE`, descente `DROP ROLE`). Le
+  `pg_dump` d'une base ne voit pas les rôles : la règle ne prouverait pas sa réversibilité, et une
+  descente échouerait tant qu'une autre base garde des droits.
+
+### C-3 · Image PostgreSQL du rejeu
+
+`PLANCHER_PG_IMAGE` est `postgres:18.7-alpine` par empreinte (celle du noyau pour ses tests). La
+grappe vise `ghcr.io/cloudnative-pg/postgresql:19.0` (épinglée sur `story/4-terrain`).
+
+- **Option 1 (recommandée).** Garder 18.7-alpine (image d'initialisation standard, petite) ;
+  rejouer une fois sur l'image de la grappe à la fusion du terrain (`KZ_PG_IMAGE=…`), en notant
+  qu'elle n'a pas l'entrée `docker-entrypoint.sh` (initialisation à écrire).
+- **Option 2.** Passer tout de suite à l'image de la grappe : fidélité, mais 1,2 Go et une
+  initialisation propre au gate.
+
+### C-4 · Failles corrigeables dans les images épinglées : le vert tient à des constats datés
+
+Premier passage de Trivy 0.77.0 le 2026-12-12 (base de vulnérabilités du jour) :
+
+| Image (`deploiement/versions.env`) | Critiques / hautes corrigeables (identifiants) | Où |
+|---|---|---|
+| `rancher/k3s:v1.35.5-k3s1` (`K3S_IMAGE`) | 4 / 52 (56) | binaires Go : `bin/k3s`, `bin/containerd-shim-runc-v2`, `bin/runc`, `bin/cni` (stdlib, containerd, x/net, x/crypto, grpc…) |
+| `busybox:1.37.0@sha256:a7db…` (`SONDE_IMAGE`) | rien d'analysable : Trivy ne reconnaît aucun composant | — |
+| `postgres:18.7-alpine@sha256:160c…` (`PLANCHER_PG_IMAGE`) | 1 / 25 (26) | `usr/local/bin/gosu` seul (Go stdlib 1.24.6) ; paquets Alpine 3.25.0 : aucune |
+
+Pistes de correction mesurées le même jour :
+
+- `rancher/k3s:v1.35.11-k3s1` (dernière 1.35 publiée, 2026-12-02) : 20 des 56 restent, **dont 3 des
+  4 critiques** (CVE-2026-33186, CVE-2026-135388, CVE-2026-135389) ; aucune nouvelle. La montée
+  réduit, elle ne suffit pas. Chaque constat k3s dit si v1.35.11 corrige sa faille.
+- `ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie` (image de la grappe, déjà sur le poste) :
+  5 hautes corrigeables. Ce n'est pas une image propre non plus.
+- gosu : le rejeu lance désormais PostgreSQL `--user postgres` ; `docker-entrypoint.sh` (l. 341-343)
+  n'appelle gosu que sous l'uid 0. Le binaire reste dans l'image, donc dans le rapport.
+
+Rien n'a été retiré du périmètre. Chaque faille critique ou haute corrigeable a son **constat
+daté** dans `deploiement/exceptions-images.yaml` : une entrée par identifiant **et par image**,
+avec les binaires (`paths`), la version corrigée lue dans le rapport, la date du constat et une
+échéance au délai du plan 03b § 4 (7 jours pour une critique, 30 pour une haute). Le juge refuse une
+échéance plus lointaine. Ce n'est pas une acceptation : à l'échéance, le gate repasse au rouge.
+
+**Sans décision, `ci.sh` repasse au rouge pour tous le 2026-12-19** (constats critiques), puis le
+2027-01-11.
+
+- **Option 1 (recommandée).** Corriger ce qui se corrige et laisser le reste échoir au rouge : le
+  terrain monte `K3S_IMAGE` en v1.35.11 (36 constats tombent, gate `terrain` rejoué) ; les 3
+  critiques restantes de k3s et le gosu de PostgreSQL attendent une publication corrigée. À
+  l'échéance, le rouge est le signal attendu ; le PO tranche alors au cas par cas.
+- **Option 1 bis.** Sur la même base, l'ADR prévu par 03b § 3 (« accepter, avec date de réexamen »)
+  pour les seules failles non corrigeables à l'échéance.
+- **Option 2.** Le PO décide par ADR daté (03b § 3, « accepter ») que les images d'outillage du
+  poste (substrat k3s, sonde, base jetable du gate) sortent du périmètre bloquant (03b § 1 : « les
+  postes des associés » hors périmètre) et passent en rapport de jalon. Déclassement sans échéance :
+  il se décide, il ne s'écrit pas comme exception.
+
+Proposition au registre : renseigner `echeance-vulnerabilite: 2026-12-19` dans l'en-tête machine.
+
+### C-5 · Forme des mutants du plancher
+
+Le catalogue n'accepte pas `LETTRE-5` comme `protege` (forme : `SEC-`, `R-`, `FR-`, `ADR-`,
+`DoD-n`) : les quatre mutants protègent `R-LETTRE-5`. Et le gate `mutants` ne savait jouer que
+`cargo test` : `harness/mutants.py` accepte désormais `tests = ["script:harness/<script>"]`,
+script joué dans la copie, rouge s'il sort en erreur, sélection vide s'il n'écrit aucune ligne « ✓ »
+(cas tué, vide et introuvable prouvés par l'autotest). Changement réversible, fait sans arrêt.
+
+- **Option 1 (recommandée).** Garder les deux.
+- **Option 2.** Ajouter `LETTRE-n` à la forme de `protege`, et renommer.
+
+## Propositions (fichiers qu'un agent ne modifie pas)
+
+- **P-1 · Registre, tableau des gates.** Ligne `plancher` : « secrets · deny · SBOM · images ·
+  migrations », avec le nombre de constats datés en cours ; ligne `harnais` ; ligne nouvelle
+  `a-confirmer` (`bash harness/run-a-confirmer.sh`).
+- **P-2 · Registre, backlog.** Ligne « T.2 Revue des points marqués » : inventaire posé
+  (`docs/pilotage/a-confirmer.md`), gate `a-confirmer` dans `ci.sh` ; reste continue jusqu'à 4.6.
+- **P-3 · Registre, section des points marqués.** Garage : « confirmé : Garage n'a pas de
+  verrouillage d'objets (S1, page datée de 2022) » ; OpenBao et CNPG : « en partie » (S3, S4).
+- **P-4 · Registre, journal.** L'écart « analyse des images et migrations réversibles au plancher »
+  (revue de conformité du 2026-12-12) est comblé, sous C-1 à C-4.
+- **P-5 · PRD § 7.6 et architecture § 5.** Lever les marquages sur le contrôleur de politiques
+  réseau de k3s (S2 et gate `terrain`) et sur le TLS fourni par CNPG (S5).
+- **P-6 · ADR-018 § 0.** Le bucket des preuves « en ajout seul » ne peut pas reposer sur le
+  verrouillage d'objets de Garage (S1). Amender : l'ajout seul vient des droits des identifiants
+  (une clé d'écriture sans suppression, propriété de Garage **non vérifiée** ici), ou la zone 3
+  attend un stockage qui verrouille (piste OVH de la synthèse, non lue).
+- **P-7 · `SECURITY.md`.** Accusé de réception « 5 jours ouvrés » contre « 7 jours » au plan 03b § 6 :
+  aligner l'un sur l'autre.
+- **P-8 · Story 4.4.** CNPG 1.31 est la dernière version mineure qui porte l'archive Barman Cloud
+  native, retirée en 1.32.0 (S4) : écrire l'archive avec le greffon Barman Cloud dès la tranche.
+
+## Pour le superviseur
+
+- Toute fusion qui apporte un nouveau marquage « à vérifier » (forme exacte : voir
+  `harness/run-a-confirmer.sh`) rougit le gate `a-confirmer` tant que sa ligne n'est pas ajoutée à
+  l'inventaire. C'est voulu.
+- La fusion de `story/4-terrain` ajoute les images des briques (OpenBao, Keycloak, opérateurs CNPG,
+  PostgreSQL 19, Flux) au plancher : elles seront analysées et bloquantes sans autre changement.

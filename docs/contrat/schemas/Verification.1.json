@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kongruenz.example/contrat/Verification.1.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "flux_type",
+    "flux_id",
+    "resultat",
+    "entrees"
+  ],
+  "properties": {
+    "flux_type": {
+      "$ref": "#/$defs/FluxType"
+    },
+    "flux_id": {
+      "$ref": "#/$defs/Uuid"
+    },
+    "resultat": {
+      "type": "string",
+      "enum": [
+        "intacte",
+        "rompue"
+      ]
+    },
+    "entrees": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "dernier_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "rupture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "raison"
+      ],
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "raison": {
+          "type": "string",
+          "enum": [
+            "charge",
+            "precedent",
+            "entree",
+            "signature",
+            "trou_de_version",
+            "cle_inconnue"
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "FluxType": {
+      "type": "string",
+      "enum": [
+        "associe.rfc",
+        "associe.conflit"
+      ]
+    },
+    "Uuid": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}
