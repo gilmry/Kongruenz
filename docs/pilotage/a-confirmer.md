@@ -151,6 +151,7 @@ fédérations. Les points qui en dépendent restent marqués.
 | 101 | `docs/sources/2026-12-12-synthese-conversation.md` | `Greffon YubiKey pour age` | greffon YubiKey pour age, YubiKey sous WSL | toujours marqué | — | PO (clés, hors tranche) |
 | 102 | `docs/sources/2026-12-12-synthese-conversation.md` | `OpenTelemetry **[à confirmer]**` | OpenTelemetry en flux séparé | toujours marqué | — | PO |
 | 103 | `docs/propositions/sluis-depuis-terrain.md` | `Point à confirmer pour Garage v2.6.0` | verrouillage d'objets absent de Garage v2.6.0 | toujours marqué | S1 en partie (page sans version) | terrain, story 4.6 |
+| 104 | `docs/adr/ADR-019-sluis-lite-deploiement-consenti.md` | `au premier déploiement consenti,` | le passage en ADM raccourcit le délai de livraison | toujours marqué | — | PO, à la première livraison mesurée |
 
 ## Décompte
 
