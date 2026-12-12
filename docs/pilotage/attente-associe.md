@@ -146,3 +146,22 @@ La route HTTP attend la story 2.3 (B-1). Trois points de forme restent ouverts :
 recherche des valeurs semées dans les réponses HTTP restent à prouver à la story 2.3. Jusque-là,
 `harness/registre-faits.sh` est prouvé contre un serveur d'essai qui sert une page produite par la
 vraie lecture de la vue.
+
+## B-8 — Ordre de publication aux abonnés (story 3.1) · hypothèse non prouvée
+
+**Contexte.** `ServiceAssocie` publie un fait aux abonnés juste après `ajouter`. Cette
+publication n'est pas sérialisée avec l'écriture. Si deux commandes concurrentes visent le même
+flux, la version n+1 peut donc être publiée avant la version n. La `Projection` refuse tout fait
+qui n'est pas « tête + 1 » (`HorsOrdre`) et ne réessaie pas. Le fait manque alors à la vue vivante
+jusqu'à `reconstruire`, et il est compté comme un refus. Les tests de la 3.1 sont séquentiels : ce
+cas n'est pas prouvé. `[à confirmer]`
+
+- **Option 1** : la projection met en attente, par flux, un fait d'avance et l'applique quand le
+  trou se comble. Un fait toujours manquant au bout d'un délai déclenche une reconstruction.
+  L'alerte reste le compteur `faits_refuses_total`.
+- **Option 2** : le port `Projection` du noyau (story 1.7) lit les faits dans l'ordre du journal
+  (tirage par séquence) au lieu de recevoir une poussée. L'ordre est alors garanti par
+  construction.
+
+**Recommandation** : option 2, quand le port du noyau arrive. D'ici là, l'option 1 est un correctif
+local, à faire si la vue vivante sert avant la 1.7.

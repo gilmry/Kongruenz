@@ -22,7 +22,7 @@ Les gates lourds attendent le verrou commun du poste (`~/.cache/gates-lourds.loc
 | `verify` (formatage, pureté des domaines en cliquet `harness/ecarts-purete.txt`, noyau sans adaptateur, binaire de tranche borné V5, périmètre V6 (aucun lien hors du dépôt), `SECURITY.md`) | `bash harness/verify.sh` | — |
 | `plancher` (secrets par Gitleaks, arbre et historique ; `cargo deny` licences, sources, interdits, alertes ; SBOM CycloneDX ; rapports dans `harness/rapports/plancher/`) | `bash harness/run-plancher.sh` | gitleaks, cargo-deny, cargo-cyclonedx ; réseau pour la base des alertes (`KZ_DENY_HORS_LIGNE=1` sinon) |
 | `lint` (clippy `-D warnings`, toutes cibles, crates jugés) | `bash harness/run-lint.sh` | — |
-| `unit` (cargo test, crates jugés) | `bash harness/run-tests.sh` | — |
+| `unit` (cargo test, crates jugés) | `bash harness/run-tests.sh` | bash, curl, python3 (test du registre de faits) |
 | `contrat` (ADR-013 : schémas de `docs/contrat/schemas/` sans dérive d'`openapi.yaml`, exemples et contre-exemples jugés pareil par schéma et types Rust, aucun texte libre) | `bash harness/run-contrat.sh` | python3, PyYAML |
 | `mutants` (mutants déclarés de `tests/mutants/catalogue.toml`, sur une copie ; `MUTANTS_BASE=<commit>` pour les seuls fichiers changés) | `bash harness/run-mutants.sh` | rsync |
 | `harnais` (les gates savent rougir : mutants, avertissement, licence, secret, domaine impur, tranche non bornée, lien hors du dépôt, doc vivante, verrou) | `bash harness/autotest.sh` | — |
