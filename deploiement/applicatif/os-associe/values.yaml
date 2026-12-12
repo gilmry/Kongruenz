@@ -1,8 +1,12 @@
 # Valeurs de l'OS associé. Les seules clés permises sont celles du socle (socle.valider).
 nom: os-associe
 image:
-  # Image construite et poussée au registre local en story 4.5 [à confirmer : nom du registre k3d].
-  depot: k3d-kongruenz-registre.localhost:5111/kongruenz/os-associe
+  # Image construite par harness/image-os.sh (Containerfile de la racine) et poussée au registre local
+  # (story 4.5). Nom vu par containerd dans la grappe : celui du miroir que k3d écrit dans le
+  # registries.yaml du nœud (`k3d-<registre>:<port de l'hôte>` → http://k3d-<registre>:5000),
+  # constaté le 2026-12-12. L'empreinte de chaque instance est posée au déploiement
+  # (applicatif/os/<instance>/image.yaml) : une construction Rust n'est pas reproductible au bit près.
+  depot: k3d-kongruenz-registre:5111/kongruenz/os-associe
   etiquette: "0.0.0-tranche"
   empreinte: ""
 port: 8080
@@ -19,6 +23,8 @@ ressources:
     memoire: 256Mi
 env:
   RUST_LOG: info
+  # Le binaire écoute par défaut sur 127.0.0.1:8080 : dans le pod, toutes les interfaces.
+  KZ_ECOUTE: "0.0.0.0:8080"
 # Clés déclarées secrètes : toujours une référence à un Secret (rempli par SOPS puis OpenBao, story
 # 4.3), jamais une valeur. Le Secret lui-même n'est pas dans ce chart.
 secrets:

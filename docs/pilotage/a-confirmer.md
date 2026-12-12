@@ -63,21 +63,20 @@ fédérations. Les points qui en dépendent restent marqués.
 | 13 | `crates/kongruenz-contrat/src/vocabulaires.rs` | `code dédié au contrat ?` | version inconnue codée `type_inconnu` | toujours marqué | — | PO (contrat, ADR-013) |
 | 14 | `crates/kongruenz-kernel/src/vocabulaire.rs` | `hypothèse` | noms des types parents (noyau) | toujours marqué | comme n° 12 | PO |
 | 15 | `deploiement/applicatif/environnements/production.yaml` | `image par empreinte exigée en production` | image par empreinte en production | toujours marqué | le gate `rendu` exige une étiquette fixe ou une empreinte, pas l'empreinte | PO, story 4.5 |
-| 16 | `deploiement/applicatif/os-associe/values.yaml` | `nom du registre k3d` | nom du registre local k3d | toujours marqué | en partie : le conteneur `k3d-kongruenz-registre` est vu sur le poste ; la résolution `.localhost` n'est pas lue | terrain, story 4.5 |
 | 17 | `deploiement/applicatif/substrats/federation.yaml` | `l'OS tient à plusieurs répliques` | l'OS tient à plusieurs répliques | toujours marqué | table `messages_traites` de la story 1.7 lue sur `story/1-noyau`, pas sur cette branche ; plusieurs répliques non prouvées | noyau, story 1.7 ; terrain |
 | 18 | `deploiement/applicatif/substrats/grappe-k3s.yaml` | `l'OS tient à plusieurs répliques` | idem | toujours marqué | idem | idem |
 | 19 | `deploiement/applicatif/substrats/zones-eclatees.yaml` | `l'OS tient à plusieurs répliques` | idem | toujours marqué | idem | idem |
-| 20 | `deploiement/plomberie/flux.yaml` | `Celles de l'OS restent [à confirmer] à la story 4.5` | étiquettes des pods de l'OS (briques tierces constatées en 4.3 et 4.4) | toujours marqué | — | terrain, story 4.5 |
+| 20 | `deploiement/plomberie/flux.yaml` | `Celles de l'OS restent [à confirmer] à la story 4.5` | étiquettes des pods de l'OS (briques tierces constatées en 4.3 et 4.4) | confirmé : `app.kubernetes.io/name: os-associe` sur le pod déployé par Flux ; les ouvertures déclarées l'atteignent et, retirées, ne l'atteignent plus | gate `terrain` du 2026-12-12 (story 4.5, constat sur la grappe) | terrain (le texte marqué reste au propriétaire) |
 | 21 | `deploiement/poste-k3d/sondes.py` | `INTERNET = "1.1.1.1"` | toute adresse publique convient au témoin | toujours marqué | — | terrain |
-| 22 | `deploiement/tests/os-conformes/os-durci/values.yaml` | `nom du registre k3d` | nom du registre (copie de gabarit) | toujours marqué | comme n° 16 | terrain, story 4.5 |
-| 23 | `deploiement/tests/os-fautifs/limite-retiree/values.yaml` | `nom du registre k3d` | idem | toujours marqué | comme n° 16 | idem |
-| 24 | `deploiement/tests/os-fautifs/racine/values.yaml` | `nom du registre k3d` | idem | toujours marqué | comme n° 16 | idem |
-| 25 | `deploiement/tests/os-fautifs/ressource-a-la-main/values.yaml` | `nom du registre k3d` | idem | toujours marqué | comme n° 16 | idem |
-| 26 | `deploiement/tests/os-fautifs/secret-en-valeur/values.yaml` | `nom du registre k3d` | idem | toujours marqué | comme n° 16 | idem |
-| 27 | `deploiement/tests/os-fautifs/socle-en-plage/values.yaml` | `nom du registre k3d` | idem | toujours marqué | comme n° 16 | idem |
-| 28 | `deploiement/tests/os-fautifs/socle-sans-version/values.yaml` | `nom du registre k3d` | idem | toujours marqué | comme n° 16 | idem |
-| 29 | `deploiement/tests/os-fautifs/sortie-ouverte/values.yaml` | `nom du registre k3d` | idem | toujours marqué | comme n° 16 | idem |
-| 30 | `deploiement/tests/os-fautifs/surcharge-imbriquee/values.yaml` | `nom du registre k3d` | idem | toujours marqué | comme n° 16 | idem |
+| 22 | `deploiement/tests/os-conformes/os-durci/values.yaml` | `nom du registre k3d` | nom du registre (copie de gabarit) | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | terrain, story 4.5 |
+| 23 | `deploiement/tests/os-fautifs/limite-retiree/values.yaml` | `nom du registre k3d` | idem | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | idem |
+| 24 | `deploiement/tests/os-fautifs/racine/values.yaml` | `nom du registre k3d` | idem | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | idem |
+| 25 | `deploiement/tests/os-fautifs/ressource-a-la-main/values.yaml` | `nom du registre k3d` | idem | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | idem |
+| 26 | `deploiement/tests/os-fautifs/secret-en-valeur/values.yaml` | `nom du registre k3d` | idem | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | idem |
+| 27 | `deploiement/tests/os-fautifs/socle-en-plage/values.yaml` | `nom du registre k3d` | idem | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | idem |
+| 28 | `deploiement/tests/os-fautifs/socle-sans-version/values.yaml` | `nom du registre k3d` | idem | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | idem |
+| 29 | `deploiement/tests/os-fautifs/sortie-ouverte/values.yaml` | `nom du registre k3d` | idem | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | idem |
+| 30 | `deploiement/tests/os-fautifs/surcharge-imbriquee/values.yaml` | `nom du registre k3d` | idem | toujours marqué | copie de gabarit ; le nom est constaté pour l'OS (`registries.yaml` du nœud, 2026-12-12, story 4.5), la copie garde son marquage | idem |
 | 31 | `docs/adr/ADR-012-droits-par-identifiant-de-jeton.md` | `Mécanisme Keycloak` | déconnexion back-channel de Keycloak | toujours marqué | documentation Keycloak non lue | noyau, story 1.10 (arrêt prévu s'il diffère) |
 | 32 | `docs/adr/ADR-018-terrain-fractal-helm-kustomize.md` | `en est une mise en forme, **à confirmer par le PO**` | lecture « base, composants, instance » | tranché par le PO | ADR-018 signé (registre, ligne ADR-018) | — |
 | 33 | `docs/adr/ADR-018-terrain-fractal-helm-kustomize.md` | `**Lecture du motif fractal**` | idem | tranché par le PO | ADR-018 signé | — |
@@ -173,8 +172,8 @@ fédérations. Les points qui en dépendent restent marqués.
 | 123 | `docs/pilotage/attente-terrain.md` | `la documentation de la v2.6.0` | comme la ligne de `garage.yaml` | confirmé | S1 | terrain, R4 (PO) |
 | 124 | `docs/pilotage/attente-terrain.md` | `sa preuve est la story 4.6` | restauration d'un instantané OpenBao | toujours marqué (en partie) | S3 (commande documentée, procédure complète non) | terrain, story 4.6 |
 | 125 | `docs/pilotage/attente-terrain.md` | `back-channel vers l'OS est rendue, non jouée` | nom du Service de l'OS pour la déconnexion back-channel | toujours marqué | — | terrain, story 4.5 |
-| 126 | `docs/pilotage/memoire-terrain.md` | `CNPG de l'OS et Garage (mesurés en 4.4, ci-dessous)` | mémoire de l'OS sur le poste | toujours marqué | — | terrain, story 4.5 |
-| 127 | `docs/pilotage/memoire-terrain.md` | `reste à mesurer` | mémoire de l'OS sur le poste | toujours marqué | — | terrain, story 4.5 |
+| 126 | `docs/pilotage/memoire-terrain.md` | `CNPG de l'OS et Garage (mesurés en 4.4, ci-dessous)` | mémoire de l'OS sur le poste | confirmé : 1 Mio de working set (binaire aux ports absents) | gate `terrain` du 2026-12-12, section « story 4.5 » de ce fichier | terrain (texte daté gardé) |
+| 127 | `docs/pilotage/memoire-terrain.md` | `reste à mesurer` | mémoire de l'OS sur le poste | confirmé : comme n° 126 ; à remesurer quand les adaptateurs seront branchés (attente-4.5, E-1) | idem | terrain (texte daté gardé) |
 
 ## Décompte
 

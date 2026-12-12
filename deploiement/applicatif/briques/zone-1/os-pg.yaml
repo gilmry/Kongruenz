@@ -24,6 +24,10 @@ spec:
     initdb:
       database: kongruenz
       owner: kongruenz
+      # Mot de passe du propriétaire tiré à la levée et chiffré par SOPS (story 4.5) : l'OS reçoit
+      # la même adresse dans son espace (secret `os-associe-base`, deploiement/poste-k3d/secrets-dev.py).
+      secret:
+        name: os-pg-proprietaire
   backup:
     retentionPolicy: "7d"
     barmanObjectStore:

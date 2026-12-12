@@ -1,0 +1,9 @@
+# Image de l'OS pour cette instance : dépôt du registre local, étiquette et EMPREINTE. Une
+# construction Rust n'est pas reproductible au bit près : l'empreinte n'est connue qu'après la
+# construction et la poussée (harness/image-os.sh). Le gate `terrain` et harness/livrer-local.sh
+# réécrivent ce fichier DANS L'ARTEFACT poussé (jamais dans le dépôt), puis vérifient que le pod
+# tourne bien cette empreinte. La valeur ci-dessous est volontairement invalide : appliqué tel quel,
+# ce fichier ne tire aucune image (aucun repli sur une étiquette mobile).
+os-associe:
+  image:
+    empreinte: "sha256:non-construite"

@@ -18,6 +18,12 @@ une dépendance nouvelle.
 Ce qui est posé : le plancher analyse toutes les images épinglées de `deploiement/versions.env`, et
 **rougit si un Containerfile apparaît sans que son image soit analysée** (cas de l'autotest).
 
+**Suite (2026-12-12, story 4.5).** Option 1 appliquée : `Containerfile` à la racine, bases épinglées
+(`OS_CONSTRUCTEUR_IMAGE` Alpine 3.25, `OS_BASE_IMAGE` distroless « static », `rustup-init` par
+empreinte), image construite par `harness/image-os.sh` et analysée dans le bloc `images` avec sa
+nomenclature CycloneDX ; tout autre Containerfile rougit toujours (mutant M-R-LETTRE-5-5). Le choix
+des bases est à relire par le PO (dépendances nouvelles d'outillage, pas de crate).
+
 - **Option 1 (recommandée).** La story 4.5 écrit le Containerfile, choisit sa base par arbitrage
   (dépendance nouvelle), et branche son image dans le bloc `images` de `run-plancher.sh` ; le garde
   l'y oblige.

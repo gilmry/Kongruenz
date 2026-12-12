@@ -8,8 +8,9 @@
 #             de deploiement/versions.env (variables *_IMAGE et *_IMAGES), sous le verrou commun ;
 #             harness/juge-images.py rougit sur une faille critique ou haute corrigeable hors
 #             exception datée (deploiement/exceptions-images.yaml : raison et échéance, délai du
-#             plan 03b). L'image du binaire n'existe pas encore (story 4.5) : un Containerfile qui
-#             apparaîtrait sans être analysé rougit.
+#             plan 03b). L'image de l'OS (Containerfile de la racine, story 4.5) est construite par
+#             harness/image-os.sh, analysée comme les autres, et sa nomenclature CycloneDX écrite ;
+#             tout autre Containerfile ou Dockerfile, non analysé, rougit.
 #   migrations  chaque montée a sa descente, rejouées montée, descente, montée sur une base
 #             jetable, schéma identique (harness/plancher-migrations.sh) ; à vide s'il n'y en a pas.
 # Rapports : harness/rapports/plancher/ (ignoré par git). Réseau : cargo deny met à jour la base
@@ -51,15 +52,27 @@ fi
 VERSIONS="$KZ_RACINE/deploiement/versions.env"
 images=()
 [ -f "$VERSIONS" ] && mapfile -t images < <(sed -n -E 's/^[A-Z0-9_]+_IMAGES?=//p' "$VERSIONS" | tr -d "\"'" | tr ' ' '\n' | sed '/^$/d' | sort -u)
+# Seul le Containerfile de la racine (image de l'OS, story 4.5) est construit et analysé ; tout autre
+# Containerfile ou Dockerfile rougit tant qu'il n'est pas branché ici.
 for f in Containerfile Dockerfile; do
   while IFS= read -r c; do
+    [ "$c" = ./Containerfile ] && continue
     rouge "images : $c existe mais son image n'est pas analysée par le plancher ; la brancher ici (story 4.5)."
   done < <(find . \( -path ./target -o -path ./.git \) -prune -o -type f -name "$f*" -print)
 done
+IMAGE_OS=""
+if [ -f Containerfile ]; then
+  IMAGE_OS="kongruenz/os-associe:plancher"
+  KZ_IMAGE_JOURNAL="$RAPPORTS/image-os.log" lourd bash "$KZ_RACINE/harness/image-os.sh" "$IMAGE_OS" > "$RAPPORTS/image-os.id" \
+    || rouge "images : construction de l'image de l'OS (harness/rapports/plancher/image-os.log)."
+  images+=("$IMAGE_OS")
+  echo "  ✓ image de l'OS construite : $(tail -1 "$RAPPORTS/image-os.id")"
+fi
 if [ "${#images[@]}" -gt 0 ]; then
   command -v trivy >/dev/null || rouge "images : trivy absent (deploiement/versions.env : TRIVY_VERSION)."
-  TRIVY=(trivy image --quiet --format json --scanners vuln --timeout 15m)
-  [ "${KZ_TRIVY_HORS_LIGNE:-0}" = 1 ] && TRIVY+=(--skip-db-update --skip-java-db-update --offline-scan)
+  HORS_LIGNE=()
+  [ "${KZ_TRIVY_HORS_LIGNE:-0}" = 1 ] && HORS_LIGNE=(--skip-db-update --skip-java-db-update --offline-scan)
+  TRIVY=(trivy image --quiet --format json --scanners vuln --timeout 15m "${HORS_LIGNE[@]}")
   mkdir -p "$RAPPORTS/images"; : > "$RAPPORTS/images.txt"
   for img in "${images[@]}"; do
     nom="$(tr -c 'A-Za-z0-9._\n-' '_' <<<"${img%%@*}").json"
@@ -67,6 +80,13 @@ if [ "${#images[@]}" -gt 0 ]; then
     lourd "${TRIVY[@]}" --output "$RAPPORTS/images/$nom" "$img" > "$RAPPORTS/images/${nom%.json}.log" 2>&1 \
       || { tail -5 "$RAPPORTS/images/${nom%.json}.log"; rouge "images : Trivy n'a pas analysé $img (base absente hors ligne ? réseau ?)."; }
   done
+  if [ -n "$IMAGE_OS" ]; then  # nomenclature de l'image de l'OS : paquets de la base et binaire
+    lourd trivy image --quiet --format cyclonedx --timeout 15m "${HORS_LIGNE[@]}" --output "$RAPPORTS/images/os-associe.cdx.json" "$IMAGE_OS" \
+      > "$RAPPORTS/images/os-associe.cdx.log" 2>&1 || rouge "images : nomenclature de l'image de l'OS (Trivy)."
+    python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d.get("bomFormat")=="CycloneDX" and d.get("components"), "vide"' \
+      "$RAPPORTS/images/os-associe.cdx.json" 2>/dev/null || rouge "images : nomenclature de l'image de l'OS vide."
+    echo "  ✓ nomenclature CycloneDX de l'image de l'OS : images/os-associe.cdx.json"
+  fi
   juge=0
   python3 "$KZ_RACINE/harness/juge-images.py" --rapports "$RAPPORTS/images" --images "$RAPPORTS/images.txt" \
     --exceptions "$KZ_RACINE/deploiement/exceptions-images.yaml" > "$RAPPORTS/images.verdict.txt" 2>&1 || juge=$?

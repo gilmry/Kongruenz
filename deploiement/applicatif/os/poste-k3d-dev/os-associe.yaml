@@ -1,0 +1,30 @@
+# L'OS d'associé par Flux (story 4.5) : la pile de la tranche depuis le registre local de charts.
+# L'installation n'attend pas que le pod soit prêt : tant que le binaire branche des ports absents
+# (attente-4.5, E-1), `/pret` répond 503 et le pod ne l'est jamais ; le gate juge le pod lui-même.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: os
+  namespace: os
+spec:
+  interval: 10m
+  timeout: 5m
+  chart:
+    spec:
+      chart: pile-tranche
+      version: 0.1.0
+      sourceRef:
+        kind: HelmRepository
+        name: charts
+        namespace: flux-system
+  install:
+    disableWait: true
+  upgrade:
+    disableWait: true
+  valuesFrom:
+  - kind: ConfigMap
+    name: os-associe-valeurs-substrat
+  - kind: ConfigMap
+    name: os-associe-valeurs-environnement
+  - kind: ConfigMap
+    name: os-associe-valeurs-image

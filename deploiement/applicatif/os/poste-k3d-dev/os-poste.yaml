@@ -1,0 +1,23 @@
+# Exposition de l'OS au poste (A-7, option 1 : contrôlée par les Services), flux déclaré
+# `associe-vers-os` (plomberie/flux.yaml) : NodePort 30081, port de l'hôte lié à 127.0.0.1 seulement
+# (poste-k3d/k3d.yaml). Le Service du socle reste ClusterIP ; celui-ci est la seule porte du poste.
+# `publishNotReadyAddresses` : tant que `/pret` répond 503 (ports absents, attente-4.5 E-2), l'associé
+# reçoit un refus explicite (401, 503) plutôt qu'un silence ; le Service interne, lui, attend `/pret`.
+apiVersion: v1
+kind: Service
+metadata:
+  name: os-poste
+  annotations:
+    kongruenz.coop/flux: associe-vers-os
+spec:
+  type: NodePort
+  # Garde la source du poste : la politique déclarée l'ouvre par ipBlock (plomberie/flux.yaml).
+  externalTrafficPolicy: Local
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: os-associe
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080
+    nodePort: 30081
