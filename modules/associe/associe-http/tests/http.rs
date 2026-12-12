@@ -46,6 +46,19 @@ fn corps_refus(code: CodeRefus) -> Value {
     json!({ "code": code })
 }
 
+/// Une réponse servie ne contient ni sujet, ni `jti`, ni jeton, ni charge (FR-020, SEC-009).
+fn sans_valeur_semee(corps: &[u8], e: &Emetteur, jeton: &str) {
+    let texte = String::from_utf8_lossy(corps);
+    for seme in [
+        e.acteur.to_string(),
+        e.jeton_id.to_string(),
+        jeton.to_owned(),
+        "doctrine-fictive-1".to_owned(),
+    ] {
+        assert!(!texte.contains(&seme), "la réponse laisse voir {seme}");
+    }
+}
+
 /// Un émetteur dont l'habilitation (toutes portées) a le niveau et l'échéance donnés.
 async fn emetteur_sur_mesure(b: &Banc, n: u8, niveau: u8, expire_le: OccurredAt) -> Emetteur {
     let e = Emetteur {
@@ -81,10 +94,12 @@ async fn commande_acceptee_puis_rejouee_meme_accuse() {
     let b = Banc::avec_vue();
     let jetons = Arc::new(Jetons::default());
     let a = assemblage(&b, jetons.clone());
-    let j = jetons.emettre(&b.emetteur(1, NatureActeur::Personne).await);
+    let emetteur = b.emetteur(1, NatureActeur::Personne).await;
+    let j = jetons.emettre(&emetteur);
     let corps = proposer(id(), id());
     let (s1, r1) = envoyer(&a, commande(&j, &corps)).await;
     assert_eq!(s1, StatusCode::ACCEPTED);
+    sans_valeur_semee(&r1, &emetteur, &j);
     let premier: Value = serde_json::from_slice(&r1).unwrap();
     valider("Accuse", &premier);
     assert_eq!(premier["doublon"], json!(false));
@@ -396,14 +411,15 @@ async fn ecrire_sur_faits_refuse_sans_effet() {
     assert_eq!(b.projection.faits(0, 200), avant);
 }
 
-// @happy (story 3.1) — lecture servie : une page de faits du contrat et la vérification d'un
-// flux ; sans jeton, 401 ; paramètre hors contrat, 400.
+// @happy et @security (story 3.1) — lecture servie : une page de faits du contrat et la
+// vérification d'un flux, sans valeur semée ; sans jeton, 401 ; paramètre hors contrat, 400.
 #[actix_web::test]
 async fn lecture_servie_selon_le_contrat() {
     let b = Banc::avec_vue();
     let jetons = Arc::new(Jetons::default());
     let a = assemblage(&b, jetons.clone());
-    let j = jetons.emettre(&b.emetteur(1, NatureActeur::Personne).await);
+    let emetteur = b.emetteur(1, NatureActeur::Personne).await;
+    let j = jetons.emettre(&emetteur);
     let p = id();
     envoyer(&a, commande(&j, &proposer(id(), p))).await;
     envoyer(&a, commande(&j, &consentir(id(), p))).await;
@@ -417,6 +433,7 @@ async fn lecture_servie_selon_le_contrat() {
     )
     .await;
     assert_eq!(s, StatusCode::OK);
+    sans_valeur_semee(&r, &emetteur, &j);
     let page: Value = serde_json::from_slice(&r).unwrap();
     valider("PageFaits", &page);
     assert_eq!(page["faits"].as_array().unwrap().len(), 1);
@@ -439,6 +456,7 @@ async fn lecture_servie_selon_le_contrat() {
     )
     .await;
     assert_eq!(s, StatusCode::OK);
+    sans_valeur_semee(&r, &emetteur, &j);
     let v: Value = serde_json::from_slice(&r).unwrap();
     valider("Verification", &v);
     assert_eq!(v["resultat"], json!("intacte"));

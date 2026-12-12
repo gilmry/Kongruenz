@@ -137,10 +137,10 @@ application/json`, un corps vide ou un corps au-delà de 16 Kio sont `schema_inv
 `Authorization` mal formé est `jeton_invalide` (401). Une méthode non prévue sur une route du
 contrat répond 405 sans corps (actix-web), une route inconnue 404 sans corps.
 
-## B-7 — Lecture de la vue sans adaptateur HTTP (story 3.1) · hypothèses et reste à faire
+## B-7 — Lecture de la vue (stories 3.1 et 2.3) · hypothèses
 
 **Contexte.** La story 3.1 est faite au niveau des cas d'usage (`associe-application/src/lecture.rs`).
-La route HTTP attend la story 2.3 (B-1). Trois points de forme restent ouverts :
+Trois points de forme restent ouverts :
 
 - un flux sans entrée : chaîne vide et intacte (`entrees: 0`), ou bien `404 flux_inconnu` ? Le
   contrat a un exemple `Verification/valide-vide.json` ;
@@ -154,10 +154,17 @@ La route HTTP attend la story 2.3 (B-1). Trois points de forme restent ouverts :
 - **Option 2** : `404 flux_inconnu` pour un flux sans entrée, et une portée `associe.vue.lire`
   `[hypothèse à valider]`.
 
-**Recommandation** : option 1. Les classes `@negative` « `POST` sur `/v1/faits` refusé » et la
-recherche des valeurs semées dans les réponses HTTP restent à prouver à la story 2.3. Jusque-là,
-`harness/registre-faits.sh` est prouvé contre un serveur d'essai qui sert une page produite par la
-vraie lecture de la vue.
+**Recommandation** : option 1.
+
+**Depuis la story 2.3** : les routes sont servies par `associe-http`.
+- `POST`, `PUT` et `DELETE` sur `/v1/faits` répondent 405, sans effet ni écho
+  (`ecrire_sur_faits_refuse_sans_effet`).
+- La page de faits, la vérification d'un flux et l'accusé sont cherchés pour les valeurs semées
+  (sujet, `jti`, jeton, charge) : aucune n'y est (`lecture_servie_selon_le_contrat`,
+  `commande_acceptee_puis_rejouee_meme_accuse`).
+- `harness/registre-faits.sh` tourne contre le vrai `GET /v1/faits`. Le serveur d'essai ne sert
+  plus que trois réponses que l'adaptateur ne produit jamais.
+- La lecture n'exige toujours qu'un jeton vérifié, sans portée `[à confirmer]`.
 
 ## B-8 — Ordre de publication aux abonnés (story 3.1) · hypothèse non prouvée
 

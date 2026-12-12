@@ -3,9 +3,9 @@
 # moins une étiquette @test:<fichier>::<fonction> vers le test qui le prouve ; le gate
 # `bash harness/run-doc-vivante.sh` refuse un scénario sans lien, un lien vers une fonction absente
 # et tout jeton, clé ou donnée réelle dans ce fichier. Les tests liés jouent les cas d'usage de bout
-# en bout (adaptateurs en mémoire) ; la story 4.5 les rejouera contre le binaire déployé, une fois
-# l'adaptateur HTTP livré (story 2.3). Les données sont fictives ; l'acteur n'est désigné que par
-# son rôle.
+# en bout (adaptateurs en mémoire) ; la story 4.5 les rejouera contre le binaire déployé, par
+# l'adaptateur HTTP (story 2.3). Les données sont fictives ; l'acteur n'est désigné que par son
+# rôle.
 
 Fonctionnalité: Boucle d'un associé, de la commande à la vue
 
