@@ -316,3 +316,13 @@ fichier = "harness/registre-faits.sh"
 avant = "python3 -I - \"$tmp\" <<'PY' || rouge"
 apres = "true <<'PY' || rouge"
 tests = ["associe-application::un_echec_laisse_l_ancien_registre_intact"]
+
+# Story T.1 — documentation vivante : le test lié au flux 3 sait rougir quand la vérification
+# d'un flux ne rejoue plus la chaîne.
+[[mutant]]
+id = "M-FR-004-4"
+protege = "FR-004"
+fichier = "modules/associe/associe-application/src/lecture.rs"
+avant = "        let verdict = verifier_chaine(&flux, &entrees, &(self.trousseau)());\n"
+apres = "        let verdict = Verdict::Intacte { entrees: entrees.len() as u64, dernier_hash: None };\n"
+tests = ["associe-application::flux_3_retouche_en_base_rompt_la_chaine"]
