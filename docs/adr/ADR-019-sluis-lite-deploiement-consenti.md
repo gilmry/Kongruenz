@@ -101,3 +101,32 @@ Cet ADR fixe la forme ; le travail vient après la story 4.5, sur décision du P
 - Le registre d'habilitations est en mémoire du processus (ADR-012) : à revoir si l'exécutant tourne
   dans un autre processus.
 - Les applications de la liste fermée et leur dépôt cible : à fixer avec le PO.
+
+## Précision du PO, 2026-12-12 (avant signature)
+
+> « À partir du moment où on a séparé la commande, l'exécution et l'événement, […] on a un Sluis en
+> stdio, un Kongruenz qui valide l'humain et l'exécutant qui déploie sur OVH aussi, ça change rien. Ce
+> qui compte, c'est que ce soit passé par une chaîne d'audit. »
+
+1. **Trois rôles, un seul circuit.**
+   - **Sluis lecteur** : MCP en stdio, conduit par un agent. Il diagnostique et dépose
+     `deploiement.demande.Demander` avec son jeton d'agent.
+   - **L'humain** : il consent dans Kongruenz avec son jeton. Par défaut, c'est l'OS d'associé avec
+     une portée `deploiement` par environnement ; un OS opérateur distinct ne se justifie que si
+     l'opérateur n'est pas un associé (option retenue par défaut, réversible).
+   - **Sluis exécutant** : il applique sur son substrat.
+
+   Aucun jeton ne passe d'un OS à l'autre : chacun présente le sien (ADR-012).
+2. **Le substrat est un champ de la demande et du consentement**, au même titre que la révision et
+   l'environnement : `poste-k3d`, `vps-k3s`, OVH, selon les substrats d'ADR-018.
+   - Un exécutant refuse un fait autorisé pour un autre substrat que le sien.
+   - Le circuit est identique de la marche 1 à la marche 7. Seuls l'exécutant et ses règles changent
+     (chez OVH : Sluis ADR-034 et ADR-010).
+3. **La preuve, c'est la chaîne d'audit.** Un déploiement sans fait `Autorisee` vérifiable est un
+   écart, quel que soit le substrat. La vérification ne dépend pas de l'exécutant :
+   - rejeu de la chaîne avec les clés publiques archivées (story 1.9) ;
+   - comparaison au dernier hachage copié dans le bucket `preuves` (zone 3).
+4. **Écart avec Sluis constaté le 2026-12-12.** `sluis_verifier_depot`, en stdio, juge Kongruenz non
+   conforme au contrat v1 du dépôt cible, qui demande `infrastructure/`, un workflow GitHub et une
+   charge déclarée. Sluis ADR-047 propose une version 2 du contrat, qui reconnaît `deploiement/` et
+   l'approbation par fait d'audit.
