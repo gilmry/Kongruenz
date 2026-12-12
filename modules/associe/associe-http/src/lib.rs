@@ -6,10 +6,10 @@
 //! (`associe-application`). Chaque refus est un `Refus` du contrat, sans écho de la charge ni du
 //! jeton ; une panne technique répond 500 sans corps.
 //!
-//! Routes servies : `POST /v1/commandes`, `GET /v1/faits`,
-//! `GET /v1/audit/{flux_type}/{flux_id}/verification`, `GET /sante`, `GET /pret`. Toute autre
-//! méthode sur ces chemins est refusée (405), sans effet. `POST /v1/revocations` et
-//! `GET /v1/schemas/{type}/{version}` attendent leurs ports (attente-associe B-9).
+//! Routes servies : toutes celles du contrat. `POST /v1/commandes`, `GET /v1/faits`,
+//! `GET /v1/audit/{flux_type}/{flux_id}/verification`, `POST /v1/revocations` (par le port
+//! [`Revocations`]), `GET /v1/schemas/{type}/{version}` (schémas embarqués à la compilation),
+//! `GET /sante` et `GET /pret`. Toute autre méthode sur ces chemins est refusée (405), sans effet.
 
 #![allow(
     clippy::future_not_send,
@@ -82,6 +82,18 @@ pub trait Sonde: Send + Sync {
     async fn pret(&self) -> bool;
 }
 
+/// Inscription d'une révocation reçue par déconnexion back-channel (`POST /v1/revocations`,
+/// SEC-013). Le port `Revocations` du noyau (I-2, story 1.10) l'implémentera ; il est absent de
+/// `main` (attente-associe B-10).
+#[async_trait]
+pub trait Revocations: Send + Sync {
+    /// Vérifie `logout_token` comme un jeton, puis inscrit le sujet ou la session qu'il désigne.
+    ///
+    /// # Errors
+    /// [`RefusJeton`] si le `logout_token` n'est pas accepté ; rien n'est inscrit.
+    async fn inscrire(&self, logout_token: &str) -> Result<(), RefusJeton>;
+}
+
 /// Ce que l'adaptateur sert : les cas d'usage et ses ports d'entrée.
 #[derive(Clone)]
 pub struct Assemblage {
@@ -90,6 +102,7 @@ pub struct Assemblage {
     pub jetons: Arc<dyn VerificateurJeton>,
     pub horloge: Arc<dyn Clock>,
     pub sonde: Arc<dyn Sonde>,
+    pub revocations: Arc<dyn Revocations>,
 }
 
 impl std::fmt::Debug for Assemblage {
@@ -260,6 +273,79 @@ async fn verifier(
     }
 }
 
+/// Corps de `POST /v1/revocations` (formulaire) ; tout autre champ est une faute de forme.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FormRevocation {
+    logout_token: String,
+}
+
+/// Un refus de `POST /v1/revocations`, dont le contrat ne déclare que 400
+/// `[à confirmer, attente-associe B-10]`.
+fn refus_revocation(code: CodeRefus) -> HttpResponse {
+    HttpResponse::BadRequest().json(contrat::Refus { code })
+}
+
+/// `POST /v1/revocations` : sans jeton porteur (contrat, `security: []`) ; le `logout_token` est
+/// vérifié par le port [`Revocations`].
+async fn revoquer(
+    a: web::Data<Assemblage>,
+    corps: Result<web::Form<FormRevocation>, actix_web::Error>,
+) -> HttpResponse {
+    let Ok(corps) = corps else {
+        return refus_revocation(CodeRefus::SchemaInvalide);
+    };
+    let jeton = corps.into_inner().logout_token;
+    if jeton.is_empty() || jeton.len() > BORNE_JETON {
+        return refus_revocation(CodeRefus::SchemaInvalide);
+    }
+    match a.revocations.inscrire(&jeton).await {
+        Ok(()) => HttpResponse::Ok().finish(),
+        Err(r) => refus_revocation(r.code()),
+    }
+}
+
+/// Schéma fermé d'une commande, embarqué à la compilation (aucun fichier lu à la requête).
+const SCHEMA_COMMANDE: &str = include_str!("../../../../docs/contrat/schemas/Commande.1.json");
+
+/// Schéma fermé d'un fait, embarqué à la compilation.
+const SCHEMA_FAIT: &str = include_str!("../../../../docs/contrat/schemas/Fait.1.json");
+
+/// Le schéma d'un type de message à une version : `Commande.1.json` pour les cinq commandes,
+/// `Fait.1.json` pour les cinq événements `[à confirmer, attente-associe B-10]`. Seuls ces deux
+/// textes embarqués peuvent être rendus : la requête ne désigne jamais un fichier.
+fn schema_de(type_message: &str, version: &str) -> Option<&'static str> {
+    let t: contrat::TypeMessage =
+        serde_json::from_value(serde_json::Value::from(type_message)).ok()?;
+    if version.parse::<u64>().ok()? != contrat::vocabulaires::VERSION_COURANTE.get() {
+        return None;
+    }
+    let vocabulaire: kongruenz_kernel::enveloppe::Vocabulaire = t.vocabulaire().into();
+    Some(if vocabulaire.est_commande() {
+        SCHEMA_COMMANDE
+    } else {
+        SCHEMA_FAIT
+    })
+}
+
+/// `GET /v1/schemas/{type}/{version}` : sans jeton (contrat, `security: []`). Un type ou une
+/// version inconnus : 404 `type_inconnu` (le contrat ne déclare que 404 pour cette route).
+async fn lire_schema(chemin: web::Path<(String, String)>) -> HttpResponse {
+    let (type_message, version) = chemin.into_inner();
+    schema_de(&type_message, &version).map_or_else(
+        || {
+            HttpResponse::NotFound().json(contrat::Refus {
+                code: CodeRefus::TypeInconnu,
+            })
+        },
+        |schema| {
+            HttpResponse::Ok()
+                .content_type("application/schema+json")
+                .body(schema)
+        },
+    )
+}
+
 /// `GET /sante` : le processus vit. Aucun corps, aucune configuration.
 async fn sante() -> HttpResponse {
     HttpResponse::Ok().finish()
@@ -285,7 +371,9 @@ pub fn configurer(cfg: &mut web::ServiceConfig, assemblage: web::Data<Assemblage
                 .route(web::get().to(verifier)),
         )
         .service(web::resource("/sante").route(web::get().to(sante)))
-        .service(web::resource("/pret").route(web::get().to(pret)));
+        .service(web::resource("/pret").route(web::get().to(pret)))
+        .service(web::resource("/v1/revocations").route(web::post().to(revoquer)))
+        .service(web::resource("/v1/schemas/{type}/{version}").route(web::get().to(lire_schema)));
 }
 
 /// Lance le serveur sur `adresse` jusqu'à son arrêt (le binaire de la tranche l'appelle).

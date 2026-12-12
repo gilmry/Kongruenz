@@ -191,11 +191,9 @@ local, à faire si la vue vivante sert avant la 1.7.
 `GET /v1/audit/{flux_type}/{flux_id}/verification`, `/sante` et `/pret`. Plusieurs points restent
 ouverts :
 
-- **Routes non servies.** `POST /v1/revocations` attend le port `Revocations` et la vérification
-  du `logout_token` (lot 4, SEC-013, I-2). `GET /v1/schemas/{type}/{version}` attend un schéma par
-  type de message : le dépôt n'en a pas, seulement les six schémas d'enveloppe. Ces deux routes
-  répondent 404. Le Gherkin de la 2.3, « les routes du contrat existent », n'est donc pas tenu
-  pour ces deux routes.
+- **Routes non servies** : levé par B-10. Les deux routes sont servies, et le Gherkin « les
+  routes du contrat existent » est rejoué sur les sept routes d'`openapi.yaml`
+  (`chaque_route_du_contrat_existe_et_repond`).
 - **Jeton porteur.** Le port `VerificateurJeton` est déclaré dans l'adaptateur (le noyau n'en a
   pas, B-2). Le refus `jeton_revoque` vient de ce port, `jeton_expire` de l'habilitation.
 - **Binaire.** Le monolithe sert l'adaptateur sur `KZ_ECOUTE` (défaut `127.0.0.1:8080`). Il
@@ -211,3 +209,31 @@ ouverts :
   devrait nommer un crate de plus.
 
 **Recommandation** : option 1.
+
+## B-10 — Révocations et schémas servis (story 2.3) · contradiction avec le contrat, hypothèses
+
+**Contexte.** Le coordinateur demande que seul un jeton humain de portée révocation puisse se
+servir de `POST /v1/revocations`, et qu'un jeton d'agent y soit refusé. Le contrat déclare cette
+route `security: []` : c'est la déconnexion back-channel de Keycloak. Le `logout_token` vient dans
+un formulaire et est vérifié comme un jeton, et le flux réseau n'est ouvert que depuis l'espace de
+noms confiance (SEC-013, I-2). Exiger un jeton porteur changerait la forme du contrat. Le port
+`Revocations` du noyau (story 1.10) n'existe pas sur `main` (07857ed).
+
+- **Option 1** (faite) : servir la route selon le contrat, sans jeton porteur. Le `logout_token`
+  est vérifié par le port `Revocations` de l'adaptateur. Le binaire branche
+  `RevocationsAbsentes`, qui refuse tout (400 `jeton_invalide`). Un refus répond 400, seul statut
+  déclaré, avec le code du refus de jeton `[à confirmer]`. La restriction à un émetteur humain
+  repose sur la vérification du `logout_token` (lot 4) et sur le flux réseau.
+- **Option 2** : amender le contrat pour exiger un jeton porteur humain de portée
+  `associe.revocation` sur cette route, avec refus des agents. C'est un changement de forme du
+  contrat, à arbitrer par le PO, et il rompt la déconnexion back-channel de Keycloak, qui
+  n'envoie pas de jeton porteur.
+
+**Recommandation** : option 1. L'émetteur d'une révocation est Keycloak, pas une personne.
+L'option 2 vaudrait pour une révocation demandée par un humain : ce serait une autre route.
+
+**Schémas.** `GET /v1/schemas/{type}/{version}` sert les schémas générés, embarqués à la
+compilation. La requête ne désigne jamais un fichier, et le test de `..` le prouve. Le dépôt n'a pas
+de schéma par type de message : une commande rend `Commande.1.json` et un événement
+`Fait.1.json` `[à confirmer]`. Un type ou une version inconnus rendent 404 `type_inconnu`, seul
+statut d'erreur déclaré pour cette route.
