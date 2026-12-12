@@ -37,6 +37,7 @@ COPY Cargo.toml Cargo.lock ./
 COPY crates crates
 COPY modules modules
 COPY apps apps
+COPY docs/contrat/schemas docs/contrat/schemas
 ENV CARGO_TERM_COLOR=never
 ARG CARGO_BUILD_JOBS=4
 RUN --mount=type=cache,target=/usr/local/cargo/registry \

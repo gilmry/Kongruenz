@@ -2,7 +2,8 @@
 # Construit l'image de l'OS d'associé (story 4.5) depuis le Containerfile de la racine.
 #
 # Contexte de construction : les seuls fichiers SUIVIS par git (Cargo.toml, Cargo.lock, crates/,
-# modules/, apps/), contenu de l'arbre de travail. Aucune clé locale, aucun `target/`, aucun rapport
+# modules/, apps/, docs/contrat/schemas/ que lit associe-http à la compilation), contenu de l'arbre
+# de travail. Aucune clé locale, aucun `target/`, aucun rapport
 # n'entre dans l'image. Bases : OS_CONSTRUCTEUR_IMAGE et OS_BASE_IMAGE de deploiement/versions.env.
 #
 # Usage : bash harness/image-os.sh [<étiquette locale>]   (défaut : kongruenz/os-associe:construit)
@@ -20,7 +21,7 @@ for v in OS_CONSTRUCTEUR_IMAGE OS_BASE_IMAGE; do
   grep -q '@sha256:' <<<"${!v:-}" || { echo "image-os: 🔴 $v sans empreinte (versions.env)" >&2; exit 1; }
 done
 CTX="$(mktemp -d)"; trap 'rm -rf "$CTX"' EXIT
-git ls-files -z -- Cargo.toml Cargo.lock crates modules apps | tar --null -T - -cf - | tar -C "$CTX" -xf -
+git ls-files -z -- Cargo.toml Cargo.lock crates modules apps docs/contrat/schemas | tar --null -T - -cf - | tar -C "$CTX" -xf -
 cp Containerfile "$CTX/"
 DOCKER_BUILDKIT=1 timeout 3600 docker build --progress=plain \
   --build-arg OS_CONSTRUCTEUR_IMAGE="$OS_CONSTRUCTEUR_IMAGE" --build-arg OS_BASE_IMAGE="$OS_BASE_IMAGE" \
