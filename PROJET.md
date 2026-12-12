@@ -276,6 +276,8 @@ tout jeton et n'est jamais prêt (`docs/pilotage/attente-4.5.md`, E-1).
 - 2026-12-12 — PO : feuille de route OVH retenue (`docs/pilotage/feuille-de-route.md`) ; M.2 ouverte en répétition à la clôture de 4.6.
 - 2026-12-12 — PO : Sluis Lite (MCP local en stdio qui demande, Kongruenz qui consent, Flux qui applique). ADR-019 proposé sur `adr/019-sluis-lite` ; Sluis ADR-047 proposé sur la branche locale `adr/047-sluis-lite` de Sluis (`61f6c1f`), non poussé. Proposition de reprise des briques par Sluis : `docs/propositions/sluis-depuis-terrain.md`.
 - 2026-12-12 — PO : amendement 1 de l'ADR-019 accepté (urgence « bris de glace » : 30 min renouvelables, un humain nommé, l'exécutant agit, jamais l'agent) ; story L.6 au backlog.
+- 2026-12-12 — 4.5 et D.1 fusionnées sur `main` (CI complète verte, services compris, 84 mutants tués) ; livraison locale levée : OS 31081, Keycloak 31080, Taginy 31090, Carnet 31091, cockpit 3100.
+- 2026-12-12 — PO : A-14 option A (l'associé vérifie par `relire_et_verifier_revocations`, l'ancienne vérification retirée) ; registres de Taginy et Carnet : je corrige le seul bloc « En-tête machine », branche locale, sans pousser ; k3s : monter vers une version corrigée (pion/dtls) ; sondes du cockpit : pas avant M.2.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
