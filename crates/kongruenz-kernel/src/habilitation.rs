@@ -140,6 +140,63 @@ pub trait Habilitations: Send + Sync {
     async fn lire(&self, jti: &JetonId) -> Result<Option<Habilitation>, ErreurHabilitation>;
 }
 
+/// Refus d'un jeton d'accès à la frontière. Ne porte jamais le jeton ni ses claims.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Error)]
+pub enum ErreurJeton {
+    /// Signature, algorithme, émetteur, audience, forme ou claims obligatoires refusés.
+    #[error("jeton invalide")]
+    Invalide,
+    /// Hors de sa fenêtre de validité (`exp`, `nbf`), tolérance comprise.
+    #[error("jeton expiré")]
+    Expire,
+    /// Émis avant une révocation de son sujet ou de sa session (story 1.10).
+    #[error("jeton révoqué")]
+    Revoque,
+    /// Les clés de l'émetteur ou le registre ne répondent pas : ce n'est pas un refus.
+    #[error("vérification du jeton indisponible")]
+    Indisponible,
+}
+
+/// Un jeton vérifié : son identifiant (`jti`) et les droits qu'il porte.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct JetonVerifie {
+    pub jti: JetonId,
+    pub habilitation: Habilitation,
+}
+
+/// Port `VerificateurJeton` (architecture § 3, ADR-012) : vérifie un jeton d'accès brut.
+///
+/// Il en tire l'habilitation. Adaptateurs : Keycloak et son JWKS (story 1.8), fictif pour les
+/// tests. Écart avec la table de l'architecture (`-> Habilitation`) : le `jti` est rendu avec, pour le
+/// dépôt (A-12).
+#[async_trait]
+pub trait VerificateurJeton: Send + Sync {
+    /// Vérifie `jeton_brut`.
+    ///
+    /// # Errors
+    /// Une variante de [`ErreurJeton`] par refus, ou [`ErreurJeton::Indisponible`].
+    async fn verifier(&self, jeton_brut: &str) -> Result<JetonVerifie, ErreurJeton>;
+}
+
+/// Vérifie un jeton puis dépose son habilitation sous son `jti` : ce que fait l'adaptateur HTTP
+/// avant de compléter l'enveloppe. Rend le `jti`, seul transporté par l'enveloppe.
+///
+/// # Errors
+/// Le refus du vérificateur ; [`ErreurJeton::Invalide`] si le `jti` porte déjà d'autres droits ;
+/// [`ErreurJeton::Indisponible`] si le registre ne répond pas.
+pub async fn verifier_et_deposer(
+    verificateur: &dyn VerificateurJeton,
+    registre: &dyn Habilitations,
+    jeton_brut: &str,
+) -> Result<JetonId, ErreurJeton> {
+    let JetonVerifie { jti, habilitation } = verificateur.verifier(jeton_brut).await?;
+    match registre.deposer(jti.clone(), habilitation).await {
+        Ok(()) => Ok(jti),
+        Err(ErreurHabilitation::Indisponible) => Err(ErreurJeton::Indisponible),
+        Err(_) => Err(ErreurJeton::Invalide),
+    }
+}
+
 /// Relit l'habilitation de l'enveloppe par son `jeton_id` et la revérifie.
 ///
 /// # Errors

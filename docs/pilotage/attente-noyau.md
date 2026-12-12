@@ -269,3 +269,60 @@ OpenBao recréé dont la `v1` diffère de celle consignée est refusé (prouvé 
    avec la politique de rétention de la zone 3.
 3. **Rotation et perte entre deux ancrages.** Une clé consignée au registre seulement (avant
    l'ancrage suivant) est perdue si la base l'est aussi ; l'ancre suivante la recopie.
+4. **Ajout au noyau sans ADR.** Le module `cles` est un ajout au noyau partagé, dont la règle
+   veut un ADR par ajout. ADR-011 est à amender (registre des clés publiques, vérification
+   sans signataire, ancre de zone 3) ; l'amendement relève de l'Architecte, pas de cette story.
+
+## A-12 — Ports offerts à l'associé et ordre de publication (arrêts B-2 et B-8 de l'associé) · formes proposées, une décision irréversible en attente
+
+**Contexte.** L'associé a dû déclarer ses propres ports (`JournalAudit`, `AbonneFaits`, sa
+`Projection`), parce qu'il ne trouvait pas ceux du noyau (B-2). Il a aussi relevé que la
+publication aux abonnés n'était pas sérialisée avec l'ajout (B-8). Correspondance de ses ports
+avec ceux du noyau :
+
+| Besoin de l'associé | Dans le noyau |
+|---|---|
+| `JournalAudit::charger` | `faits::LectureAudit::charger` |
+| `JournalAudit::deja_traite` (rend un `Accuse`) | `faits::MessagesTraites::deja_traite` (rend les octets du résultat : l'`Accuse` sérialisé s'y range) |
+| `JournalAudit::ajouter` (entrée et commande ensemble) | `faits::MagasinAudit::ajouter`, ou `faits::auditer` qui scelle aussi |
+| `JournalAudit::marquer` (acte sans effet) | `faits::MessagesTraites::marquer` (**ajouté**, mémoire et PostgreSQL, sans changer le schéma) |
+| `JournalAudit::lire(apres, limite)` (séquence globale) | **absent** : voir le point 2 |
+| `AbonneFaits` + bus de la tranche | `event_bus::EventBus` / `EventSubscriber` sur `faits::FaitAudite` |
+| `Projection` (appliquer, reconstruire) | `faits::Lecteur` + `faits::AbonneLecteur` (vérifie, ordonne, rejoue un flux : `rejouer` est désormais public) |
+| `VerificateurJeton` | `habilitation::VerificateurJeton` (**ajouté**), `verifier_et_deposer`, `VerificateurFictif` en mémoire |
+| ajout puis publication | `publication::PublicationOrdonnee::auditer_et_publier` (**ajouté**) |
+
+1. **Ordre de publication (B-8).** Corrigé dans le noyau, dans un processus.
+   `PublicationOrdonnee` prend un verrou par flux avant de lire le flux, et ne le rend qu'après la
+   publication. Les faits d'un flux partent donc dans l'ordre des versions.
+   - Preuve : deux tests concurrents dans `kongruenz-memoire::publication`, répétés. Rouge montré
+     sans le verrou : `[2, 1]` et `[2, 4, 1, 3]`. Mutant `M-ADR-004-1`.
+   - Entre plusieurs instances, ce verrou ne suffit pas. C'est `AbonneLecteur` qui garantit
+     l'ordre : il refuse un fait en avance (compté `HorsOrdre`) puis rejoue le flux depuis
+     l'audit, dans l'ordre des versions. Il ne perd rien, mais compte un refus.
+   - Pour l'associé : brancher sa vue vivante sur `AbonneLecteur`, ou reprendre ce rejeu à
+     l'identique, plutôt que de refuser sans rejouer.
+2. **Tirage par séquence globale (option 2 de B-8, `lire(apres, limite)`).** Point
+   irréversible, non tranché : il faut une colonne de séquence au schéma (A-9).
+   - Option 1 : colonne `sequence BIGINT GENERATED ALWAYS AS IDENTITY` et lecture
+     `WHERE sequence > $1 ORDER BY sequence`.
+     - Une séquence PostgreSQL n'est pas attribuée dans l'ordre des validations : un lecteur
+       peut sauter une ligne encore non validée. Il faut donc relire avec une marge, ou
+       sérialiser les ajouts, ou adopter l'option 2 `[à confirmer]`.
+   - Option 2 : pas de séquence globale. Une projection se reconstruit flux par flux
+     (`LectureAudit::charger` + `AbonneLecteur::rejouer`), et la liste des flux s'obtient par
+     un port de lecture à part.
+   - Recommandation : option 2 pour la tranche, puisque l'ordre n'est exigé que par flux.
+     L'option 1 est à reprendre si une vue doit suivre l'ordre global.
+3. **Formes ajoutées, à valider par l'Architecte.**
+   - `VerificateurJeton::verifier` rend `JetonVerifie { jti, habilitation }` et non
+     `Habilitation` seule : le `jti` sert au dépôt.
+   - `ErreurJeton` a quatre variantes : `Invalide`, `Expire`, `Revoque`, `Indisponible`.
+     Codes au contrat : `jeton_invalide`, `jeton_expire`, `jeton_revoque`, aucun code.
+   - `MessagesTraites::marquer` garde le premier résultat.
+   - Le noyau gagne la dépendance `tokio` (feature `sync`, déjà au workspace) pour le verrou
+     asynchrone par flux. Chaque ajout au noyau appelle un ADR : ADR-004 est à amender.
+4. **Course perdue au contrat.** Deux écritures concurrentes sur la même version perdent soit
+   au scellement (`VersionInattendue`), soit au magasin (`ConflitDeVersion`).
+   `CodeRefus::depuis_auditer` les rend toutes deux en `conflit_de_version`. Test PostgreSQL
+   `concurrence_par_auditer`, joué trois fois de suite, vert.

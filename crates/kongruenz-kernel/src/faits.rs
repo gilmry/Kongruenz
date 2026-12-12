@@ -63,6 +63,14 @@ pub trait LectureAudit: Send + Sync {
 pub trait MessagesTraites: Send + Sync {
     /// Le résultat d'un message déjà traité, s'il l'a été.
     async fn deja_traite(&self, id: MessageId) -> Result<Option<Vec<u8>>, ErreurMagasin>;
+
+    /// Marque traité un message qui n'ajoute aucune entrée (acte sans effet) : le résultat
+    /// rendu la première fois l'est encore au rejeu.
+    ///
+    /// # Errors
+    /// [`ErreurMagasin::DejaTraite`] (le premier résultat est gardé),
+    /// [`ErreurMagasin::Indisponible`].
+    async fn marquer(&self, traite: MessageTraite) -> Result<(), ErreurMagasin>;
 }
 
 /// Magasin d'audit (ADR-011) : ajout seul, jamais de modification.
@@ -311,7 +319,10 @@ impl<L: Lecteur> AbonneLecteur<L> {
         Ok(true)
     }
 
-    async fn rejouer(&self, flux: &StreamId) {
+    /// Reconstruit un flux depuis l'audit, dans l'ordre des versions, après vérification de sa
+    /// chaîne : ce qui manque est appliqué, ce qui l'est déjà est ignoré. Une chaîne rompue ou
+    /// un audit illisible est compté, rien n'est appliqué.
+    pub async fn rejouer(&self, flux: &StreamId) {
         let Ok(entrees) = self.audit.charger(flux).await else {
             self.compter(RaisonRefus::AuditIndisponible);
             return;

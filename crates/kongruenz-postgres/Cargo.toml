@@ -20,6 +20,7 @@ uuid = { workspace = true }
 
 [dev-dependencies]
 chrono = { workspace = true }
+kongruenz-contrat = { path = "../kongruenz-contrat" }
 kongruenz-memoire = { workspace = true }
 serde = { workspace = true }
 tokio = { workspace = true }

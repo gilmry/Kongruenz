@@ -150,6 +150,37 @@ async fn ajout_relecture_verification() {
     assert_eq!(m.deja_traite(MessageId::new()).await, Ok(None));
 }
 
+// @happy et @negative — un acte sans effet est marqué sans entrée, dans la même table que les
+// messages des ajouts : un second marquage, ou un ajout sous le même message, est refusé.
+#[tokio::test]
+#[ignore = "service : KZ_SERVICES (harness/run-services.sh)"]
+async fn marquage_sans_entree() {
+    let m = magasin().await;
+    let s = SignataireLocal::new("essai").expect("signataire");
+    let commande = MessageId::new();
+    m.marquer(MessageTraite {
+        message_id: commande,
+        resultat: b"premier".to_vec(),
+    })
+    .await
+    .expect("marquer");
+    assert_eq!(
+        m.marquer(MessageTraite {
+            message_id: commande,
+            resultat: b"second".to_vec(),
+        })
+        .await,
+        Err(ErreurMagasin::DejaTraite)
+    );
+    assert_eq!(m.deja_traite(commande).await, Ok(Some(b"premier".to_vec())));
+    let agregat = Uuid::now_v7();
+    assert_eq!(
+        faire(&m, &s, agregat, 1, commande).await,
+        Err(ErreurAuditer::Magasin(ErreurMagasin::DejaTraite))
+    );
+    assert!(m.charger(&flux(agregat)).await.expect("charger").is_empty());
+}
+
 // @edge — deux écritures concurrentes sur la même version : une seule gagne, l'autre
 // conflit_de_version ; rien d'autre n'est écrit. Les deux entrées sont scellées sur le même
 // prédécesseur AVANT l'ajout : la course se joue au magasin (transaction, contrainte d'unicité),
@@ -189,6 +220,40 @@ async fn concurrence_de_version() {
                 attendue: Version(v + 1),
                 recue: Version(v)
             })
+        );
+    }
+    let relues = m.charger(&flux(agregat)).await.expect("charger");
+    assert_eq!(relues.len(), 6);
+    assert!(matches!(
+        verifier_chaine(&flux(agregat), &relues, &s.trousseau()),
+        Verdict::Intacte { .. }
+    ));
+}
+
+// @edge — la même course par `auditer` : un seul gagnant ; le perdant perd au scellement ou au
+// magasin selon l'ordre d'arrivée, et le contrat n'en voit qu'un code, `conflit_de_version`.
+#[tokio::test]
+#[ignore = "service : KZ_SERVICES (harness/run-services.sh)"]
+async fn concurrence_par_auditer() {
+    let m = magasin().await;
+    let s = SignataireLocal::new("essai").expect("signataire");
+    let agregat = Uuid::now_v7();
+    faire(&m, &s, agregat, 1, MessageId::new())
+        .await
+        .expect("v1");
+    for v in 2..=6 {
+        let (a, b) = tokio::join!(
+            faire(&m, &s, agregat, v, MessageId::new()),
+            faire(&m, &s, agregat, v, MessageId::new())
+        );
+        let gagnants = [&a, &b].iter().filter(|r| r.is_ok()).count();
+        assert_eq!(gagnants, 1, "{a:?} {b:?}");
+        let perdant = if a.is_ok() { b } else { a };
+        let perdant = perdant.expect_err("perdant");
+        assert_eq!(
+            kongruenz_contrat::CodeRefus::depuis_auditer(&perdant),
+            Some(kongruenz_contrat::CodeRefus::ConflitDeVersion),
+            "{perdant:?}"
         );
     }
     let relues = m.charger(&flux(agregat)).await.expect("charger");

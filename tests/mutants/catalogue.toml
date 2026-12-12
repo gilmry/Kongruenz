@@ -307,3 +307,19 @@ fichier = "crates/kongruenz-kernel/src/cles.rs"
 avant = "        dernier_hash: dernier_hash.unwrap_or(Hash32::GENESIS),\n"
 apres = "        dernier_hash: Hash32::GENESIS,\n"
 tests = ["kongruenz-memoire::cles::tests"]
+
+[[mutant]]
+id = "M-ADR-004-1"
+protege = "ADR-004"
+fichier = "crates/kongruenz-kernel/src/publication.rs"
+avant = "        let garde = verrou.lock().await;\n"
+apres = "        let garde = ();\n"
+tests = ["kongruenz-memoire::publication"]
+
+[[mutant]]
+id = "M-ADR-012-4"
+protege = "ADR-012"
+fichier = "crates/kongruenz-kernel/src/habilitation.rs"
+avant = "        Err(_) => Err(ErreurJeton::Invalide),\n"
+apres = "        Err(_) => Err(ErreurJeton::Indisponible),\n"
+tests = ["kongruenz-memoire::verificateur"]

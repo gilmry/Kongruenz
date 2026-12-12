@@ -17,6 +17,7 @@
 //! - [`i18n`] — `Language` + `TranslationKey` (transverse multilingue).
 //! - [`result`] — types d'erreur du kernel.
 //! - [`faits`] — faits audités, magasin d'audit, abonnés lecteurs vérifiants (FR-002, `DoD` 2).
+//! - [`publication`] — ajout à l'audit et publication sérialisés par flux (B-8) : les faits d'un flux partent dans l'ordre.
 //! - [`habilitation`] — habilitations relues par `jti`, plafond le plus strict (ADR-012).
 //! - [`audit`] — audit chaîné signé (ADR-011) : `EntreeAudit`, port `Signataire`, `Trousseau`.
 //! - [`cles`] — registre des clés publiques en ajout seul et ancre de zone 3 : la vérification ne dépend pas du signataire en ligne.
@@ -49,6 +50,7 @@ pub mod i18n;
 pub mod ids;
 pub mod money;
 pub mod page;
+pub mod publication;
 pub mod query_bus;
 pub mod repository;
 pub mod result;

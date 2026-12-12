@@ -494,6 +494,37 @@ impl CodeRefus {
             H::Indisponible => None,
         }
     }
+
+    /// Code de refus d'un jeton refusé à la frontière ; `None` si la vérification est
+    /// indisponible (erreur technique).
+    #[must_use]
+    pub const fn depuis_jeton(e: kongruenz_kernel::habilitation::ErreurJeton) -> Option<Self> {
+        use kongruenz_kernel::habilitation::ErreurJeton as J;
+        match e {
+            J::Invalide => Some(Self::JetonInvalide),
+            J::Expire => Some(Self::JetonExpire),
+            J::Revoque => Some(Self::JetonRevoque),
+            J::Indisponible => None,
+        }
+    }
+
+    /// Code de refus d'un échec d'audit ; `None` pour une panne technique ou une incohérence
+    /// interne, qui n'est pas un refus. Deux écritures concurrentes sur la même version perdent
+    /// soit au scellement (le flux a déjà avancé : `VersionInattendue`), soit au magasin
+    /// (`ConflitDeVersion`) selon l'ordre d'arrivée : le contrat n'en voit qu'un code.
+    #[must_use]
+    pub const fn depuis_auditer(e: &kongruenz_kernel::faits::ErreurAuditer) -> Option<Self> {
+        use kongruenz_kernel::audit::{ErreurAudit as A, ErreurSignataire as S};
+        use kongruenz_kernel::faits::{ErreurAuditer as E, ErreurMagasin as M};
+        match e {
+            E::Audit(A::VersionInattendue { .. }) | E::Magasin(M::ConflitDeVersion { .. }) => {
+                Some(Self::ConflitDeVersion)
+            }
+            E::Audit(A::Signataire(S::Indisponible)) => Some(Self::SignataireIndisponible),
+            E::Audit(A::FluxDifferent | A::Serialisation | A::Signataire(_))
+            | E::Magasin(M::DejaTraite | M::Indisponible | M::Illisible) => None,
+        }
+    }
 }
 
 /// Réponse de refus.
@@ -501,6 +532,62 @@ impl CodeRefus {
 #[serde(deny_unknown_fields)]
 pub struct Refus {
     pub code: CodeRefus,
+}
+
+#[cfg(test)]
+mod tests_auditer {
+    use super::CodeRefus;
+    use kongruenz_kernel::audit::{ErreurAudit as A, ErreurSignataire as S};
+    use kongruenz_kernel::event_store::Version;
+    use kongruenz_kernel::faits::{ErreurAuditer as E, ErreurMagasin as M};
+
+    // @edge — la course perdue au scellement ou au magasin donne le même code ; la panne du
+    // signataire a le sien ; le reste n'est pas un refus.
+    #[test]
+    fn echecs_d_audit_au_contrat() {
+        let v = |n| Version(n);
+        let cas = [
+            (
+                E::Audit(A::VersionInattendue {
+                    attendue: v(3),
+                    recue: v(2),
+                }),
+                Some(CodeRefus::ConflitDeVersion),
+            ),
+            (
+                E::Magasin(M::ConflitDeVersion {
+                    attendue: v(3),
+                    recue: v(2),
+                }),
+                Some(CodeRefus::ConflitDeVersion),
+            ),
+            (
+                E::Audit(A::Signataire(S::Indisponible)),
+                Some(CodeRefus::SignataireIndisponible),
+            ),
+            (E::Audit(A::Signataire(S::Refuse)), None),
+            (E::Magasin(M::Indisponible), None),
+            (E::Magasin(M::DejaTraite), None),
+        ];
+        for (e, attendu) in cas {
+            assert_eq!(CodeRefus::depuis_auditer(&e), attendu, "{e:?}");
+        }
+    }
+
+    // @negative — chaque refus de jeton a son code ; l'indisponibilité n'en a pas.
+    #[test]
+    fn refus_de_jeton_au_contrat() {
+        use kongruenz_kernel::habilitation::ErreurJeton as J;
+        let cas = [
+            (J::Invalide, Some(CodeRefus::JetonInvalide)),
+            (J::Expire, Some(CodeRefus::JetonExpire)),
+            (J::Revoque, Some(CodeRefus::JetonRevoque)),
+            (J::Indisponible, None),
+        ];
+        for (e, attendu) in cas {
+            assert_eq!(CodeRefus::depuis_jeton(e), attendu, "{e:?}");
+        }
+    }
 }
 
 #[cfg(test)]

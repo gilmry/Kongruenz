@@ -197,6 +197,16 @@ impl MessagesTraites for MagasinAuditPostgres {
         .await
         .map_err(indisponible)
     }
+
+    async fn marquer(&self, traite: MessageTraite) -> Result<(), ErreurMagasin> {
+        sqlx::query("INSERT INTO messages_traites (message_id, resultat) VALUES ($1, $2)")
+            .bind(traite.message_id.0)
+            .bind(traite.resultat)
+            .execute(&self.pool)
+            .await
+            .map(|_| ())
+            .map_err(|e| erreur(&e, Version::INITIAL))
+    }
 }
 
 #[async_trait]

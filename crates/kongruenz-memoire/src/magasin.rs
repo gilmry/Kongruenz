@@ -59,6 +59,17 @@ impl MessagesTraites for MagasinAuditMemoire {
             .get(&id)
             .cloned())
     }
+
+    async fn marquer(&self, traite: MessageTraite) -> Result<(), ErreurMagasin> {
+        let mut c = self.contenu.lock().unwrap_or_else(PoisonError::into_inner);
+        let deja = c.traites.contains_key(&traite.message_id);
+        if deja {
+            return Err(ErreurMagasin::DejaTraite);
+        }
+        c.traites.insert(traite.message_id, traite.resultat);
+        drop(c);
+        Ok(())
+    }
 }
 
 #[async_trait]
@@ -110,42 +121,10 @@ mod tests {
         sceller(precedent, e, &Rien {}, s).await.unwrap()
     }
 
-    #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-    struct Rien {}
-
-    impl kongruenz_kernel::vocabulaire::Charge for Rien {
-        fn convient_a(&self, _t: &kongruenz_kernel::enveloppe::TypeMessage) -> bool {
-            true
-        }
-    }
+    use crate::essai::Rien;
 
     fn enveloppe(v: u64) -> Enveloppe {
-        use kongruenz_kernel::enveloppe::{
-            ActeurId, JetonId, NatureActeur, NomType, Role, Segment, TraceId, TypeMessage,
-            Vocabulaire,
-        };
-        Enveloppe::constructeur()
-            .message_id(MessageId::new())
-            .type_message(TypeMessage::new(
-                Segment::try_from("associe").unwrap(),
-                Segment::try_from("rfc").unwrap(),
-                NomType::try_from("Proposee").unwrap(),
-                std::num::NonZeroU64::MIN,
-            ))
-            .vocabulaire(Vocabulaire::AdconEvenement)
-            .survenu_le(kongruenz_kernel::time::OccurredAt(
-                chrono::TimeZone::with_ymd_and_hms(&chrono::Utc, 2026, 12, 12, 10, 0, 0).unwrap(),
-            ))
-            .agregat_id(uuid::Uuid::nil())
-            .agregat_version(Version(v))
-            .acteur(ActeurId::try_from("sujet-fictif-1").unwrap())
-            .nature_acteur(NatureActeur::Personne)
-            .role(Role::try_from("associe").unwrap())
-            .jeton_id(JetonId::try_from("jti-fictif-1").unwrap())
-            .trace_id(TraceId::try_from("4bf92f3577b34da6a3ce929d0e0e4736").unwrap())
-            .cause(MessageId(uuid::Uuid::from_u128(1)))
-            .construire()
-            .unwrap()
+        crate::essai::enveloppe(uuid::Uuid::nil(), v)
     }
 
     // @happy et @negative — ajout dans l'ordre ; version en conflit et message déjà traité
@@ -173,5 +152,26 @@ mod tests {
         assert_eq!(m.charger(&e1.flux()).await.unwrap(), vec![e1, e2]);
         assert_eq!(m.deja_traite(traite(2).message_id).await, Ok(Some(vec![2])));
         assert_eq!(m.deja_traite(traite(3).message_id).await, Ok(None));
+    }
+
+    // @happy et @negative — un acte sans effet est marqué sans entrée ; le premier résultat est
+    // gardé, un second marquage ou un ajout sous le même message est refusé.
+    #[tokio::test]
+    async fn marquage_sans_entree() {
+        let s = SignataireLocal::new("essai").unwrap();
+        let m = MagasinAuditMemoire::new();
+        m.marquer(traite(7)).await.unwrap();
+        let autre = MessageTraite {
+            resultat: vec![9],
+            ..traite(7)
+        };
+        assert_eq!(m.marquer(autre).await, Err(ErreurMagasin::DejaTraite));
+        assert_eq!(m.deja_traite(traite(7).message_id).await, Ok(Some(vec![7])));
+        let e1 = entree(&s, None, enveloppe(1)).await;
+        assert_eq!(
+            m.ajouter(e1.clone(), traite(7)).await,
+            Err(ErreurMagasin::DejaTraite)
+        );
+        assert!(m.charger(&e1.flux()).await.unwrap().is_empty());
     }
 }
