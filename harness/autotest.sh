@@ -13,7 +13,8 @@
 #            par une plage → rouge ;
 #   verrou   un gate lourd attend qu'un autre rende le verrou commun, il ne joue pas en double ;
 #   a-confirmer un marquage hors inventaire, un repère périmé, un état hors liste → rouge ;
-#   plancher images et migrations (lettre, point 5) : harness/autotest-plancher.sh.
+#   plancher images et migrations (lettre, point 5) : harness/autotest-plancher.sh ;
+#   livraison le smoke de l'OS livré (story 4.5) : harness/autotest-livraison.sh.
 set -uo pipefail
 H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 T="$(mktemp -d)"
@@ -285,6 +286,9 @@ if [ "$c" -eq 0 ]; then ok "a-confirmer : marquage coupé en fin de ligne, inven
 
 # --- plancher : conteneurs et migrations (lettre, point 5) ---
 bash "$H/autotest-plancher.sh" || echec=1
+
+# --- livraison locale : le smoke de l'OS (story 4.5) ---
+bash "$H/autotest-livraison.sh" || echec=1
 
 [ "$echec" -eq 0 ] && echo "harnais: 🟢 les gates savent rougir." || echo "harnais: 🔴 un gate passe au vert à tort."
 exit "$echec"

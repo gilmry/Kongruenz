@@ -123,6 +123,32 @@ else ko "opérateur Keycloak : manifestes officiels modifiés (officiel/SHA256SU
 for k in applicatif/briques/techniques applicatif/briques/zone-1 applicatif/briques/zone-2 poste-k3d/flux-dev; do
   if kustomize build "$D/$k" >"$T/b.yaml" 2>"$T/err"; then ok "kustomize build $k"; else ko "kustomize build $k : $(tail -1 "$T/err")"; fi
 done
+# L'OS par Flux (story 4.5) : valeurs lues là où la pile est jugée (substrat, environnement), comme
+# Flux les lit (`--load-restrictor LoadRestrictionsNone`) ; l'image y est une empreinte, jamais une
+# étiquette seule.
+k=applicatif/os/poste-k3d-dev
+cat >"$T/os-flux.py" <<'PY'
+import sys, yaml
+docs = [d for d in yaml.safe_load_all(open(sys.argv[1])) if d]
+cm = {d["metadata"]["name"]: yaml.safe_load(d["data"]["values.yaml"]) for d in docs if d["kind"] == "ConfigMap"}
+hr = [d for d in docs if d["kind"] == "HelmRelease"]
+assert len(hr) == 1 and [v["name"] for v in hr[0]["spec"]["valuesFrom"]] == \
+    ["os-associe-valeurs-substrat", "os-associe-valeurs-environnement", "os-associe-valeurs-image"], "ordre des valeurs"
+assert cm["os-associe-valeurs-substrat"] == yaml.safe_load(open(sys.argv[2] + "/substrats/poste-k3d.yaml")), "substrat"
+assert cm["os-associe-valeurs-environnement"] == yaml.safe_load(open(sys.argv[2] + "/environnements/dev.yaml")), "environnement"
+assert str(cm["os-associe-valeurs-image"]["os-associe"]["image"]["empreinte"]).startswith("sha256:"), "image sans empreinte"
+svc = [d for d in docs if d["kind"] == "Service"]
+assert all(s["metadata"].get("annotations", {}).get("kongruenz.coop/flux") for s in svc), "Service exposé sans flux déclaré"
+PY
+if kustomize build --load-restrictor LoadRestrictionsNone "$D/$k" >"$T/b.yaml" 2>"$T/err"; then
+  if python3 "$T/os-flux.py" "$T/b.yaml" "$A"; then ok "kustomize build $k : valeurs du rendu, image par empreinte, exposition déclarée"; echo "  ✓ OS par Flux : valeurs du rendu, image par empreinte, exposition déclarée"
+  else ko "kustomize build $k : valeurs, image ou exposition non conformes"; fi
+else ko "kustomize build $k : $(tail -1 "$T/err")"; fi
+# Contre-épreuve : une image par étiquette seule (empreinte vide) est refusée.
+cp -r "$D/$k" "$T/os-sans-empreinte"; sed -i 's/empreinte: .*/empreinte: ""/' "$T/os-sans-empreinte/image.yaml"
+sed -i "s|\.\./\.\./|$A/|g" "$T/os-sans-empreinte/kustomization.yaml"
+kustomize build --load-restrictor LoadRestrictionsNone "$T/os-sans-empreinte" >"$T/b2.yaml" 2>/dev/null
+if python3 "$T/os-flux.py" "$T/b2.yaml" "$A" 2>/dev/null; then ko "$k : une image sans empreinte passe"; else ok "$k : image sans empreinte refusée"; echo "  ✓ OS par Flux : image sans empreinte refusée"; fi
 # Un Secret ne s'écrit jamais dans deploiement/ : les secrets d'amorçage sont tirés et chiffrés par
 # SOPS au montage (deploiement/poste-k3d/secrets-dev.py), jamais versionnés.
 secrets_ecrits="$(grep -rlE '^kind:[[:space:]]*Secret[[:space:]]*$' "$D" --include='*.yaml' --include='*.yml' 2>/dev/null | grep -v '/poste-k3d/local/' || true)"

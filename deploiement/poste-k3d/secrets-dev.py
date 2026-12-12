@@ -19,8 +19,15 @@ def cle_garage():
     return "GK" + secrets.token_hex(12), secrets.token_hex(32)
 
 
+# Type de Secret quand il n'est pas `Opaque` (CNPG exige `basic-auth` pour l'amorce du propriétaire).
+TYPES = {"os-pg-proprietaire": "kubernetes.io/basic-auth"}
+
+
 def tirer():
     archives, fichiers, sauvegardes, preuves = (cle_garage() for _ in range(4))
+    # Propriétaire de la base de l'OS (story 4.5) : CNPG crée le rôle avec ce mot de passe, l'OS
+    # reçoit l'adresse de la base dans son propre espace (`os`), jamais le secret de `donnees`.
+    mdp_os = secrets.token_hex(24)
     return {
         (2, "confiance", "keycloak-admin-amorce"): {"username": "admin-amorce", "password": secrets.token_urlsafe(24)},
         (2, "confiance", "royaume-essai"): {"mot-de-passe-personne-1": secrets.token_urlsafe(24),
@@ -37,6 +44,9 @@ def tirer():
         # chaîne d'audit va dans `preuves` (écriture côté noyau à venir).
         (1, "donnees", "garage-fichiers"): {"ACCESS_KEY_ID": fichiers[0], "ACCESS_SECRET_KEY": fichiers[1]},
         (1, "donnees", "garage-preuves"): {"ACCESS_KEY_ID": preuves[0], "ACCESS_SECRET_KEY": preuves[1]},
+        (1, "donnees", "os-pg-proprietaire"): {"username": "kongruenz", "password": mdp_os},
+        (1, "os", "os-associe-base"): {
+            "uri": f"postgresql://kongruenz:{mdp_os}@os-pg-rw.donnees.svc.cluster.local:5432/kongruenz"},
     }
 
 
@@ -45,7 +55,7 @@ def main(dossier, empreintes):
     for (zone, ns, nom), valeurs in tirer().items():
         os.makedirs(os.path.join(dossier, f"zone-{zone}"), mode=0o700, exist_ok=True)
         doc = {"apiVersion": "v1", "kind": "Secret", "metadata": {"name": nom, "namespace": ns},
-               "type": "Opaque", "stringData": valeurs}
+               "type": TYPES.get(nom, "Opaque"), "stringData": valeurs}
         chemin = os.path.join(dossier, f"zone-{zone}", f"{nom}.yaml")
         fd = os.open(chemin, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as f:

@@ -86,3 +86,25 @@ Même terrain complet, gate vert de bout en bout (mêmes adresses : API 172.28.0
 source-controller 75, OpenBao 56, os-pg 55, coredns 51, local-path 34, Garage 7). Hausse de ≈ 220 Mio
 sur le passage précédent, surtout l'opérateur Keycloak (+53) et l'opérateur CNPG (+50) ; écart entre
 passages ou effet de k3s 1.37, non départagé.
+
+## 2026-12-12 — story 4.5 : l'OS d'associé en plus (k3s v1.37.3, sous-réseau 172.27)
+
+Fin du gate `terrain`, terrain complet et OS d'associé déployé par Flux à son empreinte (working set,
+`crictl stats`) : total des conteneurs **1 522 Mio** (Keycloak 660, son opérateur 251, keycloak-pg
+118, kustomize-controller 116, source-controller 72, helm-controller 67, os-pg 57, OpenBao 53,
+opérateur CNPG 43, coredns 43, local-path 30, Garage 10, **OS d'associé 1 Mio**). Conteneur du nœud
+k3s : 3,0 Gio (`docker stats`, cache compris) ; poste : 4,7 Go disponibles sur 7,8 pendant la mesure.
+
+L'OS ne pèse presque rien parce qu'il ne fait presque rien : il branche des ports absents
+(`docs/pilotage/attente-4.5.md`, E-1) ; la mesure est à refaire quand il lira sa base, OpenBao et les
+clés de Keycloak.
+
+**Latence** (mesure, pas gate ; curl séquentiel depuis le poste, NodePort → kube-proxy → pod, 300
+requêtes chacune) : `GET /sante` médiane 1,2 ms, p95 1,8 ms ; `POST /v1/commandes` sans jeton (401)
+médiane 1,1 ms, p95 1,4 ms ; avec un jeton d'agent de Keycloak (refusé) médiane 1,1 ms, p95 1,4 ms.
+Aucune de ces requêtes ne touche la base ni OpenBao : ce n'est pas la latence d'une commande acceptée.
+
+Second passage le même jour, gate `terrain` **à côté de la livraison** `kongruenz-livre` levée
+(sous-réseau 172.16, E-3) : vert ; conteneurs 1 465 Mio, OS 1 Mio ; poste descendu vers 2,2 Go
+disponibles au pic (Keycloak). Latence plus dispersée sous cette charge : `GET /sante` p95 3,9 ms,
+commandes refusées p95 2,3 ms (médianes 1,4 ms).

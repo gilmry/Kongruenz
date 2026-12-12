@@ -1,0 +1,28 @@
+# L'OS d'associé (story 4.5), instance poste-k3d × dev, appliqué par la Kustomization Flux
+# `os-zone-1` (deploiement/poste-k3d/flux-dev/zones.yaml), après la plomberie, les secrets et les
+# briques de la zone 1. La pile Helm `pile-tranche` est empaquetée et poussée au registre local par
+# le gate `terrain` et par harness/livrer-local.sh ; ses valeurs sont celles que le gate `rendu`
+# juge : substrat puis environnement (mêmes fichiers, même ordre que `helm template -f … -f …`),
+# puis l'image, que seule la construction connaît (empreinte, voir image.yaml).
+# Flux construit avec `--load-restrictor LoadRestrictionsNone` : les fichiers de valeurs sont lus
+# là où le rendu les juge, sans copie.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: os
+resources:
+- os-associe.yaml
+- os-poste.yaml
+generatorOptions:
+  disableNameSuffixHash: true
+  labels:
+    reconcile.fluxcd.io/watch: Enabled
+configMapGenerator:
+- name: os-associe-valeurs-substrat
+  files:
+  - values.yaml=../../substrats/poste-k3d.yaml
+- name: os-associe-valeurs-environnement
+  files:
+  - values.yaml=../../environnements/dev.yaml
+- name: os-associe-valeurs-image
+  files:
+  - values.yaml=image.yaml

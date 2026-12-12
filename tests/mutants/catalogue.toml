@@ -660,3 +660,31 @@ fichier = "docs/contrat/schemas/Commande.1.json"
 avant = "      \"enum\": [\n        \"revision_introuvable\",\n"
 apres = "      \"x-enum\": [\n        \"revision_introuvable\",\n"
 tests = ["kongruenz-contrat::exemples_et_contre_exemples"]
+
+# Story 4.5 — l'OS dans la grappe. Règles du harnais, jugées par leur autotest (sélection `script:`).
+# Le smoke de la livraison exige le refus d'une commande sans jeton (FR-006).
+[[mutant]]
+id = "M-DoD-2-5"
+protege = "DoD-2"
+fichier = "harness/smoke-os.sh"
+avant = "  [ \"$c\" = 401 ] || { echo \"smoke: 🔴 commande sans jeton : HTTP $c, attendu 401\"; return 1; }\n"
+apres = "  true || { echo \"smoke: 🔴 commande sans jeton : HTTP $c, attendu 401\"; return 1; }\n"
+tests = ["script:harness/autotest-livraison.sh"]
+
+# Le plancher ne laisse passer que le Containerfile qu'il construit et analyse (lettre, point 5).
+[[mutant]]
+id = "M-R-LETTRE-5-5"
+protege = "R-LETTRE-5"
+fichier = "harness/run-plancher.sh"
+avant = "    [ \"$c\" = ./Containerfile ] && continue\n"
+apres = "    continue\n"
+tests = ["script:harness/autotest.sh"]
+
+# L'OS est déployé par empreinte, jamais par une étiquette seule (FR-032, story 4.5).
+[[mutant]]
+id = "M-FR-032-1"
+protege = "FR-032"
+fichier = "harness/run-rendu.sh"
+avant = "startswith(\"sha256:\"), \"image sans empreinte\"\n"
+apres = "startswith(\"\"), \"image sans empreinte\"\n"
+tests = ["script:harness/run-rendu.sh"]

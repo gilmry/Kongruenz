@@ -10,4 +10,7 @@ paths = [
   '''(^|/)target/''',
   '''(^|/)harness/rapports/''',
   '''(^|/)node_modules/''',
+  # État local du terrain et de la livraison (clés age de TEST, parts chiffrées d'OpenBao) :
+  # ignoré par .gitignore, jamais versionné ; le passage sur l'historique git le garde (story 4.5).
+  '''(^|/)deploiement/poste-k3d/local/''',
 ]

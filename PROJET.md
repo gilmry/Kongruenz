@@ -88,7 +88,7 @@ kit-origine: —
 | harnais (les gates savent rougir, 15 cas) | 🟢 | 2026-12-12 `956f056` | `bash harness/autotest.sh` |
 | ci-complet (Foyer) | 🟢 | 2026-12-12 | `bash <foyer>/pilote/gates/ci-complet.sh .` |
 | rendu (terrain) | 🟢 | 2026-12-12 | 155 vérifications, sur `story/4-terrain` |
-| terrain (k3d levé) | 🟢 avec réserve | 2026-12-12 | 114 flux non déclarés refusés, 6 déclarés passent ; poste → NodePort non filtrable (A-7) |
+| terrain (k3d levé) | 🟢 | 2026-12-12 (`story/4.5-os-grappe`) | briques 4.3 et 4.4 et OS d'associé (4.5) par Flux ; sous-réseau d'instance 172.27 (E-3) ; flux 1, 2, 3, 5 de l'OS non prouvés (E-1) |
 | doc-vivante | 🔴 attendu | 2026-12-12 | 5 scénarios sans test lié ; hors ci.sh jusqu'à la clôture de T.1 |
 | contrat (anti-drift) | 🟢 | 2026-12-12 | `bash harness/run-contrat.sh` ; mutants M-ADR-013-1/2 tués |
 | E2E (correctness) | 🟢/🔴/⚪ | | |
@@ -115,6 +115,7 @@ kit-origine: —
 | 4.1 Cluster k3d et terrain cloisonné (DoD 3) | fait, attend acceptation ; DoD 3 prouvé pour les flux entre espaces de noms, réserve A-7 (origine poste) | CI terrain | — | `story/4-terrain` (copie `kongruenz-terrain`) | 1 | — | — |
 | 4.2 Socle Helm, chart de l'OS, arborescence fractale (DoD 4) | fait, attend acceptation ; 36 instances rendues, socle à version précise | CI rendu | — | `story/4-terrain` | 2 | — | — |
 | 4.3, 4.4 Briques de confiance et de données | faites sur `story/4-terrain`, CI verte sur la branche ; fusion sur `main` retirée (images rouges au scan Trivy), correction en cours | CI terrain | — | `story/4-terrain` | 2 | — | — |
+| 4.5 L'OS dans la grappe, de bout en bout | faite en partie, attend acceptation : image (Containerfile, distroless, non racine, sans shell) construite depuis les fichiers suivis, analysée par le plancher avec sa nomenclature, déployée par Flux à son empreinte ; santé et refus de jetons (flux 4, sans écho) prouvés dans la grappe ; **flux 1, 2, 3, 5 et A-9 non prouvés** : le binaire de `main` branche des ports absents (E-1) ; p95 1,4 à 1,8 ms, OS 1 Mio ; livraison locale `harness/livrer-local.sh` ; arrêts E-1 à E-6 (`docs/pilotage/attente-4.5.md`) | CI terrain | — | `story/4.5-os-grappe` | 1 | — | — |
 | L.1 à L.5 Sluis Lite (déploiement consenti) | à ouvrir à la signature d'ADR-019 et de Sluis ADR-047 | — | — | ADR-019 (proposé) | — | — | — |
 | M.2 Marche 2 : k3d sur un VPS OVH, répétition en données fictives | ouverte à la clôture de 4.6 (décision du PO) | — | — | `docs/pilotage/feuille-de-route.md` | — | — | — |
 | M.3 Marche 3 : K3s natif, un nœud | ouverte au premier revenu ou aux premiers comptes réels | — | — | idem | — | — | — |
@@ -142,11 +143,21 @@ kit-origine: —
 - **Version en service** : <version ou tag> · commit `<sha>` · depuis le AAAA-MM-JJ  <!-- vide tant que rien n'est livré : c'est ce qui aiguille le rôle entre premier déploiement et redéploiement -->
 - **Version précédente** : <version ou tag> · commit `<sha>`  <!-- celle que le retour arrière remet -->
 
+**Livraison locale** (2026-12-12, story 4.5 ; poste du PO, pas la cible ci-dessus : « Version en
+service » reste vide) : grappe k3d `kongruenz-livre` (poste-k3d × dev, levée par Flux depuis Git par
+le chemin du gate `terrain`), **laissée levée**. OS d'associé : `http://127.0.0.1:31081` (`/sante`,
+`/pret`, `POST /v1/commandes`) ; Keycloak de test : `http://127.0.0.1:31080/realms/kongruenz-essai`.
+Rejouer (idempotent) : `bash harness/livrer-local.sh` ; état : `--etat` ; arrêter en gardant les
+données : `bash harness/livrer-local.sh --arreter` ; détruire : `--detruire`. Clés age de test et
+parts d'OpenBao chiffrées dans `deploiement/poste-k3d/local/livre/` (ignoré par git). L'OS y refuse
+tout jeton et n'est jamais prêt (`docs/pilotage/attente-4.5.md`, E-1).
+
 ### Livraisons
 
 | Le | Version · commit | Migration de schéma ? | Smoke public (un passage) | Issue | Si échec : sa sortie (étape, code de sortie, ligne d'échec) |
 |---|---|---|---|---|---|
 | AAAA-MM-JJ | <version> · `<sha>` | non / oui (arbitrage ✅ ADR <n>) | 🟢/🔴 | en service / retour arrière vers <version> | |
+| 2026-12-12 | livraison **locale** (`kongruenz-livre`) · `story/4.5-os-grappe` | non | 🟢 smoke local : `/sante` 200, commande sans jeton 401 | levée sur le poste | |
 
 <!-- Jamais la sortie brute d'un script ou d'un smoke : elle peut porter un secret. L'étape en cause,
      le code de sortie et la ligne d'échec, relue et sans valeur de variable, suffisent ; le détail
@@ -225,6 +236,8 @@ kit-origine: —
 | B-1 · version de Rust | « amende ADR-002, passe à Rust 1.89 » : MSRV 1.89, `rust-toolchain.toml` et `rust-version` suivent ; CI complète verte sous 1.89 ; la 2.3 reprend ; option écartée : ignorer les 8 alertes | PO | 2026-12-12 | ADR-002 amendé |
 
 ## Journal (chronologie courte)
+
+- 2026-12-12 — Story 4.5 (`story/4.5-os-grappe`) : image de l'OS (Containerfile multi-étapes, distroless « static », utilisateur 10001, sans shell, 9,7 Mo) construite depuis les fichiers suivis, analysée par le plancher (Trivy, aucune faille, nomenclature CycloneDX) ; déployée par Flux (`os-zone-1`) à son empreinte, vérifiée sur le pod ; santé et refus de jetons (flux 4 en partie) prouvés dans la grappe ; latence p95 1,4 à 1,8 ms, OS 1 Mio. Flux 1, 2, 3, 5 et A-9 non prouvés : le binaire de `main` branche des ports absents. Arrêts E-1 à E-6 dans `docs/pilotage/attente-4.5.md` (E-3 : 172.28.0.0/16 pris sur le poste par un autre projet, sous-réseau devenu paramètre d'instance).
 
 - 2026-12-10 — Pilote lancé depuis la lettre de mission (Foyer `d62fccd` sur main) ; Q0 = nouveau ; registre créé.
 - 2026-12-10 — Analyste : product-brief v0.1 depuis la lettre et les deux RFC (révision 9) ; R1 ouvert (le cockpit ne lit pas de fait d'audit).
