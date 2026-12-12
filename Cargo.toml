@@ -8,6 +8,7 @@ members = [
     "crates/kongruenz-contrat",
     "crates/kongruenz-memoire",
     "crates/kongruenz-postgres",
+    "crates/kongruenz-openbao",
 
     # OS d'associé : story 0.3 (modules/associe)
 
@@ -32,6 +33,7 @@ kongruenz-event-bus-inmemory = { path = "crates/kongruenz-event-bus-inmemory" }
 kongruenz-test-support = { path = "crates/kongruenz-test-support" }
 kongruenz-memoire = { path = "crates/kongruenz-memoire" }
 kongruenz-postgres = { path = "crates/kongruenz-postgres" }
+kongruenz-openbao = { path = "crates/kongruenz-openbao" }
 
 # Frugal external dependencies — kernel-allowed only
 async-trait = "0.1"
@@ -46,6 +48,9 @@ sha2 = "0.10"
 
 # Lot 2 (ADR-016) : signature Ed25519, clé locale de dev, vérification.
 ed25519-dalek = "3"
+# Lot 2 (ADR-016) : client HTTP d'OpenBao transit (rustls, sans OpenSSL) et format des signatures.
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots"] }
+base64 = "0.22"
 
 # Infrastructure-tier dependencies — interdites dans *-domain
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "macros", "uuid", "chrono", "rust_decimal"] }

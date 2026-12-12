@@ -283,3 +283,27 @@ fichier = "crates/kongruenz-postgres/src/lib.rs"
 avant = "            charge: e.charge.clone(),\n"
 apres = "            charge: Vec::new(),\n"
 tests = ["kongruenz-postgres::tests"]
+
+[[mutant]]
+id = "M-FR-003-5"
+protege = "FR-003"
+fichier = "crates/kongruenz-openbao/src/lib.rs"
+avant = "    if t.data.exportable {\n"
+apres = "    if false {\n"
+tests = ["kongruenz-openbao::tests"]
+
+[[mutant]]
+id = "M-FR-004-4"
+protege = "FR-004"
+fichier = "crates/kongruenz-memoire/src/cles.rs"
+avant = "        if existante == publique {\n"
+apres = "        if true {\n"
+tests = ["kongruenz-memoire::cles::tests"]
+
+[[mutant]]
+id = "M-FR-004-5"
+protege = "FR-004"
+fichier = "crates/kongruenz-kernel/src/cles.rs"
+avant = "        dernier_hash: dernier_hash.unwrap_or(Hash32::GENESIS),\n"
+apres = "        dernier_hash: Hash32::GENESIS,\n"
+tests = ["kongruenz-memoire::cles::tests"]

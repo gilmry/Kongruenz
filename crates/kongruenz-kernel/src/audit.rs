@@ -135,6 +135,11 @@ impl Trousseau {
     pub fn is_empty(&self) -> bool {
         self.cles.is_empty()
     }
+
+    /// Les clés publiques connues (identifiant, 32 octets), dans l'ordre des identifiants.
+    pub fn cles(&self) -> impl Iterator<Item = (&CleId, [u8; 32])> {
+        self.cles.iter().map(|(id, cle)| (id, cle.to_bytes()))
+    }
 }
 
 /// Une entrée du journal d'audit d'un flux.

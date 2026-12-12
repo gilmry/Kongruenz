@@ -16,7 +16,7 @@
 use std::num::NonZeroU64;
 
 use chrono::{TimeZone, Utc};
-use kongruenz_kernel::audit::{RaisonRupture, Verdict, verifier_chaine};
+use kongruenz_kernel::audit::{RaisonRupture, Verdict, sceller, verifier_chaine};
 use kongruenz_kernel::enveloppe::{
     ActeurId, Enveloppe, JetonId, MessageId, NatureActeur, NomType, Role, Segment, TraceId,
     TypeMessage, Vocabulaire,
@@ -151,7 +151,9 @@ async fn ajout_relecture_verification() {
 }
 
 // @edge — deux écritures concurrentes sur la même version : une seule gagne, l'autre
-// conflit_de_version ; rien d'autre n'est écrit.
+// conflit_de_version ; rien d'autre n'est écrit. Les deux entrées sont scellées sur le même
+// prédécesseur AVANT l'ajout : la course se joue au magasin (transaction, contrainte d'unicité),
+// pas dans `sceller` qui refuserait plus tôt une version déjà prise.
 #[tokio::test]
 #[ignore = "service : KZ_SERVICES (harness/run-services.sh)"]
 async fn concurrence_de_version() {
@@ -161,23 +163,32 @@ async fn concurrence_de_version() {
     faire(&m, &s, agregat, 1, MessageId::new())
         .await
         .expect("v1");
-    for _ in 0..5 {
-        let v = m.charger(&flux(agregat)).await.expect("charger").len() as u64 + 1;
-        let (a, b) = tokio::join!(
-            faire(&m, &s, agregat, v, MessageId::new()),
-            faire(&m, &s, agregat, v, MessageId::new())
-        );
-        let gagnants = [&a, &b].iter().filter(|r| r.is_ok()).count();
-        assert_eq!(gagnants, 1, "{a:?} {b:?}");
-        let perdant = if a.is_ok() { b } else { a };
-        assert!(
-            matches!(
-                perdant,
-                Err(ErreurAuditer::Magasin(
-                    ErreurMagasin::ConflitDeVersion { .. }
-                ))
-            ),
-            "{perdant:?}"
+    for v in 2..=6 {
+        let precedent = m.charger(&flux(agregat)).await.expect("charger").pop();
+        let c = Proposee {
+            zeta: 0,
+            alpha: "é".into(),
+        };
+        let x = sceller(precedent.as_ref(), enveloppe(agregat, v), &c, &s)
+            .await
+            .expect("sceller");
+        let y = sceller(precedent.as_ref(), enveloppe(agregat, v), &c, &s)
+            .await
+            .expect("sceller");
+        let traite = || MessageTraite {
+            message_id: MessageId::new(),
+            resultat: Vec::new(),
+        };
+        let (ra, rb) = tokio::join!(m.ajouter(x, traite()), m.ajouter(y, traite()));
+        let gagnants = [&ra, &rb].iter().filter(|r| r.is_ok()).count();
+        assert_eq!(gagnants, 1, "{ra:?} {rb:?}");
+        let perdant = if ra.is_ok() { rb } else { ra };
+        assert_eq!(
+            perdant,
+            Err(ErreurMagasin::ConflitDeVersion {
+                attendue: Version(v + 1),
+                recue: Version(v)
+            })
         );
     }
     let relues = m.charger(&flux(agregat)).await.expect("charger");

@@ -4,7 +4,8 @@
 # - Conteneurs `kz-test-<service>-<pid>`, publiés sur 127.0.0.1 à un port tiré par Docker,
 #   mémoire plafonnée, lancés un à un. Le trap n'arrête QUE les conteneurs lancés ici.
 # - Mots de passe tirés au lancement (jamais écrits dans le dépôt), passés aux tests par
-#   l'environnement (KZ_SERVICES=1, KZ_PG_ADMIN, KZ_PG_APP).
+#   l'environnement (KZ_SERVICES=1, KZ_PG_ADMIN, KZ_PG_APP, KZ_BAO_ADRESSE, KZ_BAO_JETON,
+#   KZ_BAO_RACINE).
 # - Tests `#[ignore]` joués avec `--ignored` ; le gate échoue si aucun test n'a tourné.
 # - Le verrou commun n'est tenu que pendant cargo (lourd), pas pendant la vie des conteneurs.
 #
@@ -14,6 +15,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/commun.sh"
 cd "$KZ_RACINE"
 
 KZ_PG_IMAGE="${KZ_PG_IMAGE:-postgres:18-alpine}"
+KZ_BAO_IMAGE="${KZ_BAO_IMAGE:-quay.io/openbao/openbao:2.7.3}"
 LANCES=()
 nettoyer() {
   local c
@@ -55,11 +57,43 @@ docker exec -i "$pg" psql -q -U postgres -v ON_ERROR_STOP=1 \
   < crates/kongruenz-postgres/migrations/0001_audit.up.sql >/dev/null
 echo "  ✓ migration 0001 et rôle applicatif"
 
+# --- OpenBao transit (story 1.9) --------------------------------------------------------------
+# Serveur de dev (en mémoire, descellé, jeton racine tiré ici). Le jeton applicatif n'a que la
+# politique `kz-signer` : signer avec kz-audit et kz-rotation, lire leur description.
+bao="kz-test-bao-$$"
+racine="$(mot_de_passe)"
+docker run -d --rm --name "$bao" --memory 256m \
+  -e BAO_DEV_ROOT_TOKEN_ID="$racine" -e BAO_DEV_LISTEN_ADDRESS=0.0.0.0:8200 \
+  -p 127.0.0.1::8200 "$KZ_BAO_IMAGE" >/dev/null
+LANCES+=("$bao")
+bao_exec() { docker exec -e BAO_ADDR=http://127.0.0.1:8200 -e BAO_TOKEN="$racine" -i "$bao" bao "$@"; }
+attendre "openbao prêt ($bao)" 60 bao_exec status
+bao_exec secrets enable transit >/dev/null
+bao_exec write -f transit/keys/kz-audit type=ed25519 >/dev/null
+bao_exec write -f transit/keys/kz-rotation type=ed25519 >/dev/null
+bao_exec write -f transit/keys/kz-exportable type=ed25519 exportable=true >/dev/null
+bao_exec write -f transit/keys/kz-aes type=aes256-gcm96 >/dev/null
+bao_exec policy write kz-signer - >/dev/null <<'POLITIQUE'
+path "transit/sign/kz-audit" { capabilities = ["update"] }
+path "transit/sign/kz-rotation" { capabilities = ["update"] }
+path "transit/keys/kz-audit" { capabilities = ["read"] }
+path "transit/keys/kz-rotation" { capabilities = ["read"] }
+path "transit/keys/kz-exportable" { capabilities = ["read"] }
+path "transit/keys/kz-aes" { capabilities = ["read"] }
+POLITIQUE
+jeton_app="$(bao_exec token create -policy=kz-signer -ttl=15m -field=token)"
+echo "  ✓ transit, clés et politique kz-signer"
+port_bao="$(docker port "$bao" 8200/tcp | head -1 | sed 's/.*://')"
+
 export KZ_SERVICES=1
+export KZ_BAO_ADRESSE="http://127.0.0.1:$port_bao"
+export KZ_BAO_JETON="$jeton_app"
+export KZ_BAO_RACINE="$racine"
 export KZ_PG_ADMIN="postgres://postgres:$admin@127.0.0.1:$port/postgres"
 export KZ_PG_APP="postgres://kongruenz_app:$app@127.0.0.1:$port/postgres"
 
-lourd cargo test --quiet -p kongruenz-postgres --test services -- --ignored --test-threads=1 \
+lourd cargo test --quiet -p kongruenz-postgres -p kongruenz-openbao --test services \
+  -- --ignored --test-threads=1 \
   2>&1 | tee "$journal" || { echo "services: 🔴 un test échoue (voir ci-dessus)."; exit 1; }
 
 n="$(compter "$journal")"

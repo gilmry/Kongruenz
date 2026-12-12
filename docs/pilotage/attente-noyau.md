@@ -215,3 +215,57 @@ persistante. Un schéma appliqué en production devient irréversible : à valid
    transaction et refuse une version qui ne suit pas (`ConflitDeVersion`). Sous concurrence,
    deux transactions peuvent lire le même maximum : c'est alors la contrainte d'unicité qui
    tranche (testé : une seule gagne, l'autre reçoit `ConflitDeVersion`).
+
+## A-10 — Signataire OpenBao transit (story 1.9) · hypothèses et limites
+
+Prouvé contre un OpenBao 2.7.3 de dev en conteneur : signature `ed25519` par `transit/sign`,
+vérification par la routine commune, rotation (`v1` puis `v2`, chaîne mêlée intacte), clé non
+exportable (export refusé même au jeton racine), refus des clés exportables et non `ed25519`,
+politique `kz-signer` (signer ailleurs : 403), jeton absent des journaux.
+
+1. **Authentification Kubernetes non prouvée.** Le connecteur prend un jeton OpenBao. La
+   connexion par compte de service (`POST /v1/auth/kubernetes/login {jwt, role}`, documentée)
+   n'est pas jouée en local : elle suppose le cluster. À faire au terrain, derrière le même
+   `JetonAcces`.
+2. **TLS vers OpenBao `[à confirmer]`.** Les tests parlent en HTTP au serveur de dev. En cluster,
+   l'adresse et la confiance (CA du cluster) restent à fixer avec Sluis.
+3. **Dépendance : `reqwest` 0.12 (`rustls-tls-native-roots`, sur `ring`) et non 0.13.** La 0.13
+   passe par défaut à `aws-lc-rs` (code C à compiler). La 0.12 reste dans le lot 2 d'ADR-016
+   (reqwest rustls) sans OpenSSL. Racines de confiance **du système** et non `webpki-roots` :
+   celles-ci sont sous licence `CDLA-Permissive-2.0`, refusée par `deny.toml` (gate plancher) ;
+   la CA du cluster s'installe dans le magasin du système de l'image, sans changer la politique
+   de licences. (`openssl-probe` ne fait que chercher les chemins des certificats, sans OpenSSL.)
+   - **Option 1** (faite) : 0.12 + `ring`.
+   - **Option 2** : 0.13 avec `aws-lc-rs`.
+   **Recommandation** : option 1 jusqu'à la fin de maintenance de la 0.12.
+4. **Nom des clés dans la chaîne : `<prefixe>-v<N>`** (`bao-v1`). Fait partie de chaque entrée
+   signée, donc du format de chaîne (A-3) : à valider avec lui.
+
+## A-11 — Registre des clés publiques et ancre de zone 3 (consigne du PO du 2026-12-12) · point irréversible proposé, non tranché
+
+Contexte : OpenBao scellé ou perdu (perte du VPS), la chaîne d'audit doit rester vérifiable.
+Fait dans le noyau, sans toucher au schéma : port `RegistreCles` (ajout seul ; la même clé se
+rejoue, une autre sous le même identifiant est refusée `Conflit`), `verifier_flux` (magasin et
+registre seuls, jamais le signataire), port `DepotAncre` et `ancrer` (dernier hachage, version
+et clés publiques, jamais d'une chaîne rompue). Adaptateurs en mémoire. Le signataire OpenBao,
+avec un registre, consigne les clés à la connexion **et avant de rendre la première signature
+d'une nouvelle version** : aucune entrée n'est signée par une clé absente du registre ; un
+OpenBao recréé dont la `v1` diffère de celle consignée est refusé (prouvé contre OpenBao).
+
+1. **Persistance du registre (schéma de base).** Non faite : c'est une table nouvelle.
+   - **Option 1** : table `audit_cles (cle_id TEXT PRIMARY KEY, publique BYTEA CHECK
+     (octet_length(publique) = 32), consignee_le TIMESTAMPTZ)`, mêmes droits qu'`audit_entrees`
+     (INSERT et SELECT seulement), migration `0002`, dans la même base que l'audit.
+   - **Option 2** : la clé publique recopiée dans chaque entrée d'audit (colonne de plus).
+     Pas de table, mais une donnée redondante par ligne, et une clé lue dans la ligne même
+     qu'elle doit vérifier (un faussaire réécrit les deux).
+   **Recommandation** : option 1.
+2. **Forme de l'ancre déposée en zone 3.** Le port porte une structure (flux, version, dernier
+   hachage, clés). Sa forme sérialisée dans Garage, sa fréquence (à chaque entrée, périodique)
+   et sa signature éventuelle relèvent du terrain.
+   - **Option 1** : un objet JSON par flux, réécrit à chaque ancrage, versionné par Garage.
+   - **Option 2** : un journal d'ancres en ajout seul (un objet par ancrage).
+   **Recommandation** : option 2 (une ancre écrasée ne prouve plus l'état antérieur) `[à confirmer]`
+   avec la politique de rétention de la zone 3.
+3. **Rotation et perte entre deux ancrages.** Une clé consignée au registre seulement (avant
+   l'ancrage suivant) est perdue si la base l'est aussi ; l'ancre suivante la recopie.

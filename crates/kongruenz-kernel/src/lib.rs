@@ -19,6 +19,7 @@
 //! - [`faits`] — faits audités, magasin d'audit, abonnés lecteurs vérifiants (FR-002, `DoD` 2).
 //! - [`habilitation`] — habilitations relues par `jti`, plafond le plus strict (ADR-012).
 //! - [`audit`] — audit chaîné signé (ADR-011) : `EntreeAudit`, port `Signataire`, `Trousseau`.
+//! - [`cles`] — registre des clés publiques en ajout seul et ancre de zone 3 : la vérification ne dépend pas du signataire en ligne.
 //! - [`command_bus`] — CQRS write : `Command`, `CommandHandler`, `CommandBus`.
 //! - [`query_bus`] — CQRS read : `Query`, `QueryHandler`, `QueryBus`.
 //! - [`enveloppe`] — enveloppe complétée d'un message (FR-001) : acteur, rôle, jeton (`jti` seul), trace, cause.
@@ -36,6 +37,7 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
 pub mod audit;
+pub mod cles;
 pub mod command_bus;
 pub mod email;
 pub mod enveloppe;

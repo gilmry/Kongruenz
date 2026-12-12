@@ -7,11 +7,15 @@
 //! - [`HabilitationsMemoire`] : port `Habilitations` d'ADR-012, borné par l'expiration.
 //! - [`MagasinAuditMemoire`] : magasin d'audit, ajout seul, entrée et message traité ensemble.
 //! - [`BusCommandesMemoire`] : bus de commandes idempotent par `message_id` (FR-002).
+//! - [`RegistreClesMemoire`] et [`DepotAncreMemoire`] : registre des clés publiques en ajout seul
+//!   et dépôt d'ancres de zone 3 (la vérification ne dépend pas du signataire en ligne).
 
 mod bus_commandes;
+mod cles;
 mod habilitations;
 mod magasin;
 pub use bus_commandes::BusCommandesMemoire;
+pub use cles::{DepotAncreMemoire, RegistreClesMemoire};
 pub use habilitations::HabilitationsMemoire;
 pub use magasin::MagasinAuditMemoire;
 
