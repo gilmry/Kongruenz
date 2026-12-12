@@ -366,3 +366,36 @@ fichier = "harness/plancher-migrations.sh"
 avant = "    if ! cmp -s \"$T/avant\" \"$T/descendu\"; then\n"
 apres = "    if false; then\n"
 tests = ["script:harness/autotest-plancher.sh"]
+
+# Story 1.8 : vérificateur de jetons Keycloak (kongruenz-keycloak).
+[[mutant]]
+id = "M-FR-006-3"
+protege = "FR-006"
+fichier = "crates/kongruenz-keycloak/src/lib.rs"
+avant = "        if maintenant >= limite {\n"
+apres = "        if maintenant > limite {\n"
+tests = ["kongruenz-keycloak::essais"]
+
+[[mutant]]
+id = "M-FR-006-4"
+protege = "FR-006"
+fichier = "crates/kongruenz-keycloak/src/lib.rs"
+avant = "        if texte(claims, \"iss\") != Some(self.config.emetteur.as_str()) {\n"
+apres = "        if false {\n"
+tests = ["kongruenz-keycloak::essais"]
+
+[[mutant]]
+id = "M-FR-006-5"
+protege = "FR-006"
+fichier = "crates/kongruenz-keycloak/src/lib.rs"
+avant = "            && maintenant < d.0 + intervalle\n"
+apres = "            && false\n"
+tests = ["kongruenz-keycloak::essais"]
+
+[[mutant]]
+id = "M-DoD-2-2"
+protege = "DoD-2"
+fichier = "crates/kongruenz-keycloak/src/lib.rs"
+avant = "        if !audience_contient(claims.get(\"aud\"), &self.config.audience) {\n"
+apres = "        if false {\n"
+tests = ["kongruenz-keycloak::essais"]

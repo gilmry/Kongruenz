@@ -326,3 +326,41 @@ avec ceux du noyau :
    au scellement (`VersionInattendue`), soit au magasin (`ConflitDeVersion`).
    `CodeRefus::depuis_auditer` les rend toutes deux en `conflit_de_version`. Test PostgreSQL
    `concurrence_par_auditer`, joué trois fois de suite, vert.
+
+## A-13 — Vérificateur de jetons Keycloak (story 1.8) · hypothèses, une dépendance au choix
+
+Crate `crates/kongruenz-keycloak`. Il implémente le port `VerificateurJeton` du noyau.
+
+1. **Dépendance `jsonwebtoken` 9.3, sans les fonctions par défaut.** ADR-016 la prévoit au
+   lot 4, sans fixer la version. Option retenue : la 9.x.
+   - La 9.x ne tire que `ring`, déjà au lock par rustls, plus `base64`, `serde` et
+     `serde_json`.
+   - La 10.x impose de choisir un moteur : `aws_lc_rs`, ou `rust_crypto` avec la crate `rsa`.
+     L'un ou l'autre ajoute une dépendance qu'ADR-016 ne liste pas.
+   - Recommandation : garder la 9.x tant qu'aucune alerte ne la vise. Revoir au premier avis
+     de sécurité `[à confirmer : suivi par cargo deny]`.
+2. **Noms des claims (hypothèse d'ADR-012 § 5).** Ils sont configurables (`NomsDeClaims`) :
+   - portées : `scope` ;
+   - niveau : `acr` (entier, ou entier en texte) ;
+   - nature d'acteur : `kz_nature` (`personne`, `agent`, `service`), claim fixe du client ;
+   - rôle : `kz_role`.
+
+   Le modèle de royaume du gate (`harness/keycloak/royaume.json.modele`) les produit par des
+   mappers. C'est un royaume **d'essai**, pas la configuration du royaume versionnée.
+   - Une portée hors forme fait refuser tout le jeton. Les portées OIDC standard (`openid`)
+     sont gardées : elles n'ouvrent aucune commande.
+3. **Tolérance d'horloge de 30 s, et au plus une relecture du JWKS toutes les 10 s.** Les
+   deux valeurs sont `[à confirmer]` par l'exploitation.
+   - À la borne exacte `exp + tolérance`, le jeton est expiré.
+   - Un `nbf` dans le futur au-delà de la tolérance rend `Expire` : ErreurJeton n'a qu'une
+     variante pour la fenêtre de validité.
+4. **Algorithme.** RS256 est épinglé avant la recherche de la clé. Seules les clés `RSA`
+   d'usage `sig` (ou sans usage) et d'algorithme `RS256` (ou sans algorithme) sont retenues.
+   Une clé de chiffrement du JWKS (Keycloak publie `RSA-OAEP`) est ignorée.
+5. **Limites.**
+   - Le journal du refus revient à l'adaptateur HTTP. Il n'est pas écrit, l'endpoint étant
+     hors du périmètre du noyau. `ErreurJeton` ne porte aucune donnée du jeton, et un test
+     vérifie que ni la signature, ni le `jti`, ni la clé ne paraissent dans les traces.
+   - Un `kid` inconnu pendant l'intervalle est refusé sans relecture. Une rotation de clé de
+     Keycloak peut donc faire refuser, pendant au plus 10 s, des jetons signés par la
+     nouvelle clé. Le client réessaie.

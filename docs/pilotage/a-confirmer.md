@@ -157,13 +157,18 @@ fédérations. Les points qui en dépendent restent marqués.
 | 107 | `docs/pilotage/attente-noyau.md` | `TLS vers OpenBao` | TLS vers OpenBao en cluster (A-10, story 1.9) | toujours marqué | — | terrain |
 | 108 | `docs/pilotage/attente-noyau.md` | `une ancre écrasée ne prouve plus l'état antérieur` | recommandation sur l'ancre de zone 3 (A-11) | toujours marqué | — | PO |
 | 109 | `docs/pilotage/attente-noyau.md` | `sérialiser les ajouts, ou adopter l'option 2` | séquence globale de l'audit (A-12, point 2) | toujours marqué | — | Architecte |
+| 110 | `crates/kongruenz-keycloak/src/lib.rs` | `Décalage d'horloge toléré sur` | décalage d'horloge toléré par le vérificateur Keycloak (A-13, story 1.8) | toujours marqué | — | exploitation |
+| 111 | `crates/kongruenz-keycloak/src/lib.rs` | `Tolérance de 30 s et un rafraîchissement au plus toutes les 10 s` | valeurs par défaut : 30 s de tolérance, 10 s entre deux rafraîchissements JWKS (A-13) | toujours marqué | — | exploitation |
+| 112 | `docs/pilotage/attente-noyau.md` | `suivi par cargo deny` | suivi des avis de sécurité de jsonwebtoken 9 (A-13) | toujours marqué | — | Architecte |
+| 113 | `docs/pilotage/attente-noyau.md` | `deux valeurs sont` | tolérance et intervalle de rafraîchissement (A-13) | toujours marqué | — | exploitation |
+| 114 | `harness/run-services.sh` | `celui du poste` | uid de l'image Keycloak égal à celui du poste ailleurs que sur ce poste (story 1.8) | toujours marqué | — | terrain |
 
 ## Décompte
 
-112 marquages au relevé du gate après fusion du noyau, 109 lignes (une ligne couvre tous les marquages de sa ligne ; n° 103 à 109 : noyau, épopée 1) :
+115 marquages au relevé du gate après fusion du noyau, 114 lignes (une ligne couvre tous les marquages de sa ligne ; n° 103 à 114 : noyau, épopée 1) :
 
 - **confirmé** : 7 lignes (n° 5, 34, 41, 45, 51, 52, 59), sur trois sources (S1, S2, S5) ;
-- **toujours marqué** : 77 lignes, dont 6 « en partie » (n° 47, 48, 60, 74, 95, 98) ; S3 et S4
+- **toujours marqué** : 82 lignes, dont 6 « en partie » (n° 47, 48, 60, 74, 95, 98) ; S3 et S4
   ne lèvent les restaurations qu'en partie, partout où elles sont citées ;
 - **tranché par le PO** : 8 lignes (n° 2, 3, 32, 33, 39, 73, 93, 99 : A6, A9, R1, ADR-018) ;
 - **règle** : 17 lignes.

@@ -5,7 +5,7 @@
 #   mémoire plafonnée, lancés un à un. Le trap n'arrête QUE les conteneurs lancés ici.
 # - Mots de passe tirés au lancement (jamais écrits dans le dépôt), passés aux tests par
 #   l'environnement (KZ_SERVICES=1, KZ_PG_ADMIN, KZ_PG_APP, KZ_BAO_ADRESSE, KZ_BAO_JETON,
-#   KZ_BAO_RACINE).
+#   KZ_BAO_RACINE, KZ_KC_ADRESSE, KZ_KC_MDP).
 # - Tests `#[ignore]` joués avec `--ignored` ; le gate échoue si aucun test n'a tourné.
 # - Le verrou commun n'est tenu que pendant cargo (lourd), pas pendant la vie des conteneurs.
 #
@@ -16,6 +16,7 @@ cd "$KZ_RACINE"
 
 KZ_PG_IMAGE="${KZ_PG_IMAGE:-postgres:18-alpine}"
 KZ_BAO_IMAGE="${KZ_BAO_IMAGE:-quay.io/openbao/openbao:2.7.3}"
+KZ_KC_IMAGE="${KZ_KC_IMAGE:-quay.io/keycloak/keycloak:26.8.2}"
 LANCES=()
 nettoyer() {
   local c
@@ -39,7 +40,8 @@ compter() { # compter <journal> : somme des « N passed » des lignes « test re
 }
 
 journal="$(mktemp)"
-trap 'nettoyer; rm -f "$journal"' EXIT
+royaumes="$(mktemp -d)"
+trap 'nettoyer; rm -f "$journal"; rm -rf "$royaumes"' EXIT
 
 # --- PostgreSQL (story 1.7) ---------------------------------------------------------------
 pg="kz-test-pg-$$"
@@ -87,14 +89,35 @@ jeton_app="$(bao_exec token create -policy=kz-signer -ttl=4h -field=token)"
 echo "  ✓ transit, clés et politique kz-signer"
 port_bao="$(docker port "$bao" 8200/tcp | head -1 | sed 's/.*://')"
 
+# --- Keycloak (story 1.8) -------------------------------------------------------------------
+# Mode dev, deux royaumes fictifs importés (kz-essai, kz-autre) depuis le modèle versionné ; le
+# mot de passe de l'utilisateur fictif est tiré ici. L'émetteur suit l'adresse appelée
+# (127.0.0.1:<port>), le jeton et le JWKS sont donc demandés à la même adresse.
+kc="kz-test-kc-$$"
+mdp_kc="$(mot_de_passe)"
+for r in kz-essai kz-autre; do
+  sed -e "s/__ROYAUME__/$r/" -e "s/__MDP__/$mdp_kc/" harness/keycloak/royaume.json.modele \
+    > "$royaumes/$r.json"
+done
+# Le dossier reste en 700 : l'image tourne sous l'uid 1000, celui du poste [à confirmer ailleurs].
+docker run -d --rm --name "$kc" --memory 768m -e JAVA_OPTS_KC_HEAP="-Xms128m -Xmx384m" \
+  -v "$royaumes:/opt/keycloak/data/import:ro" -p 127.0.0.1::8080 \
+  "$KZ_KC_IMAGE" start-dev --import-realm >/dev/null
+LANCES+=("$kc")
+port_kc="$(docker port "$kc" 8080/tcp | head -1 | sed 's/.*://')"
+kc_pret() { curl -fsS "http://127.0.0.1:$port_kc/realms/kz-autre/.well-known/openid-configuration"; }
+attendre "keycloak prêt ($kc)" 240 kc_pret
+
 export KZ_SERVICES=1
 export KZ_BAO_ADRESSE="http://127.0.0.1:$port_bao"
 export KZ_BAO_JETON="$jeton_app"
 export KZ_BAO_RACINE="$racine"
 export KZ_PG_ADMIN="postgres://postgres:$admin@127.0.0.1:$port/postgres"
 export KZ_PG_APP="postgres://kongruenz_app:$app@127.0.0.1:$port/postgres"
+export KZ_KC_ADRESSE="http://127.0.0.1:$port_kc"
+export KZ_KC_MDP="$mdp_kc"
 
-lourd cargo test --quiet -p kongruenz-postgres -p kongruenz-openbao --test services \
+lourd cargo test --quiet -p kongruenz-postgres -p kongruenz-openbao -p kongruenz-keycloak --test services \
   -- --ignored --test-threads=1 \
   2>&1 | tee "$journal" || { echo "services: 🔴 un test échoue (voir ci-dessus)."; exit 1; }
 
