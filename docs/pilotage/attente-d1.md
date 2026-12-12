@@ -157,6 +157,37 @@ Le gate `applications` demande la grappe de la 4.5 et ≈ 2,5 Go : il est décla
 joué à la livraison et sur demande (`bash harness/livrer-applications.sh --etat`), pas à chaque
 commit.
 
+### D-15 · Taginy sans comptes de démonstration
+
+Au démarrage, l'API journalise « Unable to seed demo users: Validation error: Password must be at
+least 10 characters » : le semis de Taginy (`seed_demo_rbac`, `backend/src/main.rs`) pose des mots
+de passe de 9 caractères que sa propre règle refuse. Seul le compte administrateur existe
+(`admin@taginy.exemple`, mot de passe tiré au hasard, dans le Secret `taginy-secrets`).
+
+- **Option 1 (appliquée).** Entrer par l'administrateur ; le catalogue est vide tant qu'on ne
+  l'alimente pas. **À corriger chez Taginy** (mots de passe du semis, ou règle).
+- **Option 2.** Semer des données fictives depuis Kongruenz par l'API de Taginy à la livraison.
+
+### D-16 · PostgreSQL 19 de CNPG
+
+Les bases sont des instances CNPG à l'image `POSTGRESQL_IMAGE` du terrain (PostgreSQL 19.0) ;
+Taginy et Carnet ne déclarent pas tester cette version. Les migrations des deux passent (104 pour
+Carnet, sous un propriétaire non superutilisateur), le smoke le montre ; rien de plus n'est prouvé.
+
+- **Option 1 (appliquée).** PostgreSQL 19, l'image du terrain, une seule à épingler.
+- **Option 2.** La version que chaque application teste (16 ou 17), une image de plus par application.
+
+## Entrer dans les applications (aucune valeur ici)
+
+- Taginy, http://127.0.0.1:31090 : administrateur `admin@taginy.exemple` ; mot de passe :
+  `KUBECONFIG=~/.local/state/kongruenz-applications/kubeconfig kubectl -n taginy get secret taginy-secrets -o jsonpath='{.data.ADMIN_PASSWORD}' | base64 -d`.
+- Carnet, http://127.0.0.1:31091 : l'établissement « pilote » est créé ; la direction
+  (`direction@exemple.fr`) s'active par le lien du courriel resté en base (pas de SMTP), valable
+  72 h, second facteur obligatoire :
+  `KUBECONFIG=~/.local/state/kongruenz-applications/kubeconfig kubectl -n carnet exec carnet-pg-1 -c postgres -- psql -d carnet -tAc "SELECT corps FROM courriel_sortant ORDER BY id DESC LIMIT 1"`.
+  Non éprouvé au navigateur.
+- Accès coupés (redémarrage du poste) : `bash harness/livrer-applications.sh --acces`.
+
 ## Livraison du 2026-12-12
 
 `bash harness/livrer-applications.sh` dans `kongruenz-livre` (réseau 172.27, réécrit sur une copie),
