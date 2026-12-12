@@ -5,7 +5,7 @@ version: 0.1
 date: 2026-12-11
 auteur: agent (rôle pilote/roles/pilotage.md, persona chef-de-projet)
 sources: docs/conception/04-epics-stories.md v0.2, docs/conception/01-product-brief.md §18
-signature_humaine:
+signature_humaine: "Gilles (PO), 2026-12-12 : « plan et barreau signés »"
   nom: —
   role: PO
   date: —
