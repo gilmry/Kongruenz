@@ -1,0 +1,11 @@
+# Refus par défaut, en entrée et en sortie, pour tout pod de l'espace (architecture § 5, Sluis
+# ADR-043 § 5.2). Toute autre ouverture est une politique nommée d'après un flux déclaré.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: refus-par-defaut
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+  - Egress

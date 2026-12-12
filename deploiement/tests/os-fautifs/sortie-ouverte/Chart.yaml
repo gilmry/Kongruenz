@@ -1,0 +1,10 @@
+apiVersion: v2
+name: os-sortie-ouverte
+description: >-
+  OS fautif : redéfinit socle.networkpolicy pour s'ouvrir toute sortie. Seule faute du chart.
+type: application
+version: 0.1.0
+dependencies:
+- name: socle
+  version: 0.1.0
+  repository: file://../../../applicatif/socle

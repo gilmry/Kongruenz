@@ -1,0 +1,10 @@
+# Ouvertures de la zone 2, grappe partagée : chaque flux touchant la zone, des deux côtés.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+- ../ouvertures/associe-vers-keycloak/entree
+- ../ouvertures/keycloak-vers-os/sortie
+- ../ouvertures/keycloak-vers-postgresql/entree
+- ../ouvertures/keycloak-vers-postgresql/sortie
+- ../ouvertures/os-vers-keycloak/entree
+- ../ouvertures/os-vers-openbao/entree

@@ -1,0 +1,17 @@
+# Plafond resserré pour le poste de 7 Go (décision du PO du 2026-12-12, ADR-018 § 7) : chaque
+# espace de noms tient sous 1,5 Gi de limites ; les quatre ensemble restent sous la mémoire du poste.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+- target:
+    kind: ResourceQuota
+    name: plafond
+  patch: |-
+    - op: replace
+      path: /spec/hard
+      value:
+        pods: "10"
+        requests.cpu: "1"
+        requests.memory: 1Gi
+        limits.cpu: "2"
+        limits.memory: 1536Mi

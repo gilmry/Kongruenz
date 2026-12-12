@@ -1,0 +1,10 @@
+apiVersion: v2
+name: os-racine
+description: >-
+  OS fautif : tourne en racine (utilisateur 0). Seule faute du chart.
+type: application
+version: 0.1.0
+dependencies:
+- name: socle
+  version: 0.1.0
+  repository: file://../../../applicatif/socle

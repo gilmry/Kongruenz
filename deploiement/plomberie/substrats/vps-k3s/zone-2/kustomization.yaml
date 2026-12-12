@@ -1,0 +1,10 @@
+# Substrat vps-k3s, zone 2 : zones qui cohabitent sur une grappe (Sluis ADR-043), flux entre zones par espaces de noms.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../../../base/zone-2
+components:
+- ../../../composants/ouvertures-zone-2
+labels:
+- pairs:
+    kongruenz.coop/substrat: vps-k3s

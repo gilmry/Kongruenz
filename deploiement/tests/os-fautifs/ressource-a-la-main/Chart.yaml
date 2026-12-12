@@ -1,0 +1,10 @@
+apiVersion: v2
+name: os-ressource-a-la-main
+description: >-
+  OS fautif : écrit un Deployment à la main, durci mais hors gabarit. Seule faute du chart.
+type: application
+version: 0.1.0
+dependencies:
+- name: socle
+  version: 0.1.0
+  repository: file://../../../applicatif/socle

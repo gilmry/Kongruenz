@@ -81,7 +81,9 @@ path "transit/keys/kz-rotation" { capabilities = ["read"] }
 path "transit/keys/kz-exportable" { capabilities = ["read"] }
 path "transit/keys/kz-aes" { capabilities = ["read"] }
 POLITIQUE
-jeton_app="$(bao_exec token create -policy=kz-signer -ttl=15m -field=token)"
+# Durée de 4 h : l'attente du verrou commun (lourd) peut dépasser 30 min quand d'autres gates
+# tournent ; le serveur de dev et son jeton disparaissent à la fin du gate.
+jeton_app="$(bao_exec token create -policy=kz-signer -ttl=4h -field=token)"
 echo "  ✓ transit, clés et politique kz-signer"
 port_bao="$(docker port "$bao" 8200/tcp | head -1 | sed 's/.*://')"
 

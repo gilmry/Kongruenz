@@ -1,0 +1,30 @@
+# Valeurs de l'OS associé. Les seules clés permises sont celles du socle (socle.valider).
+nom: os-associe
+image:
+  # Image construite et poussée au registre local en story 4.5 [à confirmer : nom du registre k3d].
+  depot: k3d-kongruenz-registre.localhost:5111/kongruenz/os-associe
+  etiquette: "0.0.0-tranche"
+  empreinte: ""
+port: 8080
+repliques: 1
+securite:
+  utilisateur: 10001
+  groupe: 10001
+ressources:
+  requetes:
+    cpu: 50m
+    memoire: 64Mi
+  limites:
+    cpu: 500m
+    memoire: 256Mi
+env:
+  RUST_LOG: info
+# Clés déclarées secrètes : toujours une référence à un Secret (rempli par SOPS puis OpenBao, story
+# 4.3), jamais une valeur. Le Secret lui-même n'est pas dans ce chart.
+secrets:
+  KZ_BASE_URL:
+    secret: os-associe-base
+    cle: uri
+sondes:
+  sante: /sante
+  pret: /pret

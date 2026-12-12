@@ -49,7 +49,7 @@ impl BusCommandesMemoire {
             .read()
             .unwrap_or_else(PoisonError::into_inner)
             .get(&TypeId::of::<C>())
-            .and_then(|g| g.downcast_ref::<Arc<dyn CommandHandler<C>>>())
+            .and_then(|g| (**g).downcast_ref::<Arc<dyn CommandHandler<C>>>())
             .cloned()
     }
 

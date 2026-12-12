@@ -47,6 +47,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
 
 [[package]]
+name = "associe-application"
+version = "0.1.0"
+dependencies = [
+ "associe-domain",
+ "kongruenz-kernel",
+]
+
+[[package]]
+name = "associe-domain"
+version = "0.1.0"
+dependencies = [
+ "kongruenz-kernel",
+]
+
+[[package]]
 name = "async-trait"
 version = "0.1.92"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1151,6 +1166,7 @@ dependencies = [
 name = "kongruenz-monolith"
 version = "0.1.0"
 dependencies = [
+ "associe-application",
  "kongruenz-event-bus-inmemory",
  "kongruenz-kernel",
  "tokio",

@@ -1,0 +1,11 @@
+# Zone 2 de Sluis (ADR-014 de Sluis) : ses espaces de noms, un par famille (os, donnees, applicatifs, confiance), étiquetés de leur zone. Pod Security « restricted » imposé :
+# un pod racine ou privilégié est refusé à l'admission, en plus du contrôle du rendu.
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: confiance
+  labels:
+    kongruenz.coop/zone: z2
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest

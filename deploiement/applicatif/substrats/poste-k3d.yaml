@@ -1,0 +1,3 @@
+# Substrat poste-k3d (étape 1 de la RFC : poste, k3d, une grappe par associé) : une réplique, 7 Go pour tout le terrain.
+os-associe:
+  repliques: 1

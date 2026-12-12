@@ -1,0 +1,41 @@
+{{ include "socle.serviceaccount" . }}
+---
+{{ include "socle.service" . }}
+---
+{{ include "socle.networkpolicy" . }}
+---
+# Faute : ressource écrite à la main, même durcie, hors des gabarits du socle.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.nom }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "socle.selecteur" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "socle.etiquettes" . | nindent 8 }}
+      annotations:
+        kongruenz.coop/cles-secretes: ""
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: {{ .Values.nom }}
+        image: registre.invalid/kongruenz/os:0.0.0-tranche
+        securityContext:
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: [ALL]
+        resources:
+          requests: { cpu: 50m, memory: 64Mi }
+          limits: { cpu: 500m, memory: 256Mi }
