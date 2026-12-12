@@ -192,6 +192,20 @@ printf '[dependencies]\nintrus-domain = { path = "../intrus-domain" }\n' >> "$T/
 sed -i 's/members = \["mini-domain"\]/members = ["mini-domain", "kongruenz-monolith", "intrus-domain"]/' "$T/d/Cargo.toml"
 s="$(KZ_RACINE="$T/d" bash "$T/d/harness/verify.sh" 2>&1)"; c=$?
 if [ "$c" -ne 0 ] && grep -q "V5" <<<"$s"; then ok "verify : tranche qui lie un autre module → rouge « V5 »"; else ko "verify : tranche non bornée (code $c) $s"; fi
+# Story 2.3 : V5 nomme ses crates ; l'adaptateur HTTP de l'associé passe, un autre crate
+# « associe-* » rougit (le préfixe ne suffit plus).
+mini
+for c in kongruenz-monolith associe-http associe-intrus; do
+  mkdir -p "$T/d/$c/src"; echo "//! Crate de l'autotest." > "$T/d/$c/src/lib.rs"
+  printf '[package]\nname = "%s"\nversion = "0.1.0"\nedition = "2024"\nlicense = "AGPL-3.0-or-later"\npublish = false\n' "$c" > "$T/d/$c/Cargo.toml"
+done
+printf '[dependencies]\nassocie-http = { path = "../associe-http" }\n' >> "$T/d/kongruenz-monolith/Cargo.toml"
+sed -i 's/members = \["mini-domain"\]/members = ["mini-domain", "kongruenz-monolith", "associe-http", "associe-intrus"]/' "$T/d/Cargo.toml"
+s="$(KZ_RACINE="$T/d" bash "$T/d/harness/verify.sh" 2>&1)"; c=$?
+if ! grep -q "V5" <<<"$s"; then ok "verify : tranche qui lie l'adaptateur HTTP de l'associé → pas de « V5 »"; else ko "verify : adaptateur HTTP refusé par V5 (code $c) $s"; fi
+printf 'associe-intrus = { path = "../associe-intrus" }\n' >> "$T/d/kongruenz-monolith/Cargo.toml"
+s="$(KZ_RACINE="$T/d" bash "$T/d/harness/verify.sh" 2>&1)"; c=$?
+if [ "$c" -ne 0 ] && grep -q "V5 le binaire de la tranche lie associe-intrus" <<<"$s"; then ok "verify : tranche qui lie un autre crate associe-* → rouge « V5 »"; else ko "verify : associe-intrus non vu (code $c) $s"; fi
 
 # --- verify : lien versionné qui sort du dépôt ---
 mini

@@ -1,22 +1,114 @@
 //! Story 0.3 : le binaire de la tranche démarre et ne monte que le noyau, les bus et l'associé.
+//! Story 2.3 : il sert le contrat HTTP ; tant que les adaptateurs réels manquent, il refuse fermé
+//! (aucun jeton accepté, `/pret` à 503).
+//!
+//! Le binaire sert jusqu'à son arrêt : le test le lance sur un port libre, borne chaque attente
+//! (30 s au plus en tout) et le tue par un garde `Drop`, même en cas d'échec.
 #![allow(
     clippy::unwrap_used,
+    clippy::expect_used,
     reason = "cible de test : un échec de lancement est l'échec voulu"
 )]
 
-use std::process::Command;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::process::{Child, Command, Stdio};
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
 
-/// @happy : le binaire démarre, sort à 0 et annonce ce qu'il monte.
+/// Délai total accordé au test.
+const DELAI: Duration = Duration::from_secs(30);
+
+/// Tue l'enfant quand le test se termine, qu'il réussisse ou échoue.
+struct Garde(Child);
+
+impl Drop for Garde {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+fn reste(debut: Instant) -> Duration {
+    DELAI
+        .checked_sub(debut.elapsed())
+        .expect("délai de 30 s dépassé")
+}
+
+/// Un `GET` HTTP/1.1 minimal ; rend la ligne de statut et le corps.
+fn get(adresse: &str, chemin: &str, debut: Instant) -> (String, String) {
+    let mut flux = loop {
+        if let Ok(f) = TcpStream::connect(adresse) {
+            break f;
+        }
+        reste(debut);
+        std::thread::sleep(Duration::from_millis(50));
+    };
+    flux.set_read_timeout(Some(reste(debut))).unwrap();
+    flux.set_write_timeout(Some(reste(debut))).unwrap();
+    write!(
+        flux,
+        "GET {chemin} HTTP/1.1\r\nHost: {adresse}\r\nConnection: close\r\n\r\n"
+    )
+    .unwrap();
+    let mut reponse = String::new();
+    flux.read_to_string(&mut reponse).unwrap();
+    let (tete, corps) = reponse.split_once("\r\n\r\n").unwrap_or((&reponse, ""));
+    (
+        tete.lines().next().unwrap_or_default().to_owned(),
+        corps.to_owned(),
+    )
+}
+
+/// @happy : le binaire démarre, annonce ce qu'il monte et sert le contrat ; @security : sans
+/// adaptateurs réels, il refuse fermé et `/pret` répond 503, sans corps.
 #[test]
-fn demarre_et_annonce_les_modules_montes() {
-    let sortie = Command::new(env!("CARGO_BIN_EXE_kongruenz-monolith"))
-        .output()
-        .unwrap();
-    assert!(sortie.status.success(), "le binaire doit sortir à 0");
-    let texte = String::from_utf8(sortie.stdout).unwrap();
-    let ligne = texte
-        .lines()
-        .find(|l| l.starts_with("modules montés : "))
-        .expect("une ligne « modules montés : » est attendue");
-    assert_eq!(ligne, "modules montés : noyau, bus, associe");
+fn demarre_annonce_les_modules_et_sert_ferme() {
+    let debut = Instant::now();
+    let port = TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    let adresse = format!("127.0.0.1:{port}");
+    let mut garde = Garde(
+        Command::new(env!("CARGO_BIN_EXE_kongruenz-monolith"))
+            .env("KZ_ECOUTE", &adresse)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap(),
+    );
+    let sortie = garde.0.stdout.take().unwrap();
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        for ligne in BufReader::new(sortie).lines().map_while(Result::ok) {
+            if tx.send(ligne).is_err() {
+                break;
+            }
+        }
+    });
+    let ligne = loop {
+        let l = rx
+            .recv_timeout(reste(debut))
+            .expect("aucune annonce dans le délai");
+        if l.starts_with("modules montés : ") {
+            break l;
+        }
+    };
+    assert_eq!(ligne, "modules montés : noyau, bus, associe, http");
+
+    let (statut, corps) = get(&adresse, "/sante", debut);
+    assert!(statut.contains(" 200 "), "{statut}");
+    assert!(corps.is_empty());
+    let (statut, corps) = get(&adresse, "/pret", debut);
+    assert!(statut.contains(" 503 "), "{statut}");
+    assert!(corps.is_empty());
+    let (statut, corps) = get(&adresse, "/v1/faits", debut);
+    assert!(statut.contains(" 401 "), "{statut}");
+    assert_eq!(corps, r#"{"code":"jeton_absent"}"#);
+    assert!(
+        garde.0.try_wait().unwrap().is_none(),
+        "le binaire doit servir jusqu'à son arrêt"
+    );
 }

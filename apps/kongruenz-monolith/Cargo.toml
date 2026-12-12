@@ -15,8 +15,7 @@ readme.workspace = true
 kongruenz-kernel = { workspace = true }
 kongruenz-event-bus-inmemory = { workspace = true }
 associe-application = { workspace = true }
-
-tokio = { workspace = true, features = ["sync", "rt", "macros", "rt-multi-thread"] }
+associe-http = { workspace = true }
 
 [lints]
 workspace = true
