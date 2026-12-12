@@ -1,7 +1,7 @@
 ---
 type: proposition
 destinataire: PO (humain), dépôt Foyer, `pilote/ui/cockpit/`
-statut: acceptée par le PO le 2026-12-12 ; à appliquer dans Foyer par l'humain
+statut: acceptée par le PO le 2026-12-12 ; forme « registre de faits en fichier » tranchée le même jour (A9) ; côté cockpit à appliquer dans Foyer par l'humain
 story: 3.2 (R1 du Brief, FR-020)
 date: 2026-12-12
 ---
@@ -23,41 +23,50 @@ côté Kongruenz : la tranche marche sans lui.*
 Un `Fait` ne porte ni nom de personne, ni identifiant de jeton, ni charge brute (FR-020). Les deux
 routes `/v1/…` demandent un jeton valide (401 sinon) ; elles n'acceptent aucune méthode d'écriture.
 
-## 2. Le changement proposé côté cockpit
+## 2. Le changement proposé côté cockpit (forme tranchée par le PO le 2026-12-12 : registre de faits en fichier)
 
-Une **colonne « Chaîne »** au portefeuille, pour un produit qui déclare une URL de vue :
+Le cockpit lit déjà des registres de fichiers, montés en lecture seule. Kongruenz lui en fournit un
+de plus : **le registre de faits**.
 
-1. Dans `produits.json`, une clé facultative par produit : `"vue": "<URL de base de Kongruenz>"`.
-   Sans elle, rien ne change (un produit sans vue n'a pas de colonne remplie).
-2. Le collecteur (`app/portefeuille.py`) relève `GET <vue>/v1/faits?limite=1` comme il relève
-   déjà les sondes, et ne garde que trois valeurs : `chaine.resultat`, `chaine.derniere_verification`
-   et la séquence du dernier fait. Il valide la réponse contre le schéma fermé (`PageFaits`) ;
-   une réponse hors forme est ignorée, comme une valeur hors forme de l'en-tête machine.
-3. **Alerte** quand `resultat` vaut `rompue`, ou quand la dernière vérification date de plus de
-   `COCKPIT_SEUIL_VERIFICATION_HEURES` (24 par défaut, `[hypothèse à valider]`).
-4. Un clic sur la cellule montre la dernière page de faits (type, date, flux, version, état),
-   sans autre champ.
+1. **Côté Kongruenz** (dans la tranche, story 3.1) : une commande `harness/registre-faits.sh` lit
+   `GET /v1/faits` avec un jeton de lecture et écrit le fichier `registre-faits.json` dans un
+   répertoire donné, par écriture atomique (fichier temporaire puis renommage). Son contenu est
+   **exactement un `PageFaits`** du contrat (`docs/contrat/schemas/PageFaits.1.json`) : aucune forme
+   nouvelle, aucun texte libre, aucun nom, aucun identifiant de jeton. Elle se relance à la demande
+   ou à intervalle ; un échec laisse l'ancien fichier intact.
+2. **Côté cockpit** (dans Foyer, par l'humain) : dans `produits.json`, une clé facultative par
+   produit : `"registre_faits": "<chemin du fichier, monté en lecture seule>"`. Le collecteur
+   (`app/portefeuille.py`) le lit comme il lit l'en-tête machine, le valide contre le schéma
+   `PageFaits`, et ne garde que `chaine.resultat`, `chaine.derniere_verification` et la séquence du
+   dernier fait. Un fichier hors forme est ignoré.
+3. **Alerte** quand `resultat` vaut `rompue`, quand la dernière vérification date de plus de
+   `COCKPIT_SEUIL_VERIFICATION_HEURES` (24 par défaut, `[hypothèse à valider]`), ou quand un fait est
+   à l'état `conflit_en_attente_de_decision` : c'est ainsi que l'escalade **apparaît dans le
+   cockpit** (lettre, phase B) ; la décision reste une commande d'un humain nommé, jamais un geste
+   du cockpit.
+4. Un clic sur la cellule montre les faits du fichier (type, date, flux, version, état), sans
+   autre champ.
 
 Ce que la proposition **ne demande pas** :
 
-- aucun droit d'écriture : le cockpit n'appelle ni `POST /v1/commandes` ni `POST /v1/revocations` ;
-  son jeton ne porte que la lecture `[à confirmer : nom de la portée de lecture dans Keycloak,
-  fixé à la story 1.8]` ;
-- aucun accès au bus de commandes, à la base ou à OpenBao ;
-- aucun passage obligé : couper le cockpit ne change rien aux échanges de Kongruenz (FR-020) ;
-- aucune lecture de texte libre : le cockpit ne lit jamais de charge, donc rien qu'il afficherait
-  ne peut porter une instruction.
+- aucun droit d'écriture ni aucun jeton côté cockpit : il ne lit qu'un fichier ; le jeton de lecture
+  reste du côté de Kongruenz, chez la commande qui écrit le registre ;
+- aucun accès réseau du cockpit vers Kongruenz, aucun accès au bus, à la base ou à OpenBao ;
+- aucun passage obligé : couper le cockpit, ou ne plus écrire le fichier, ne change rien aux
+  échanges de Kongruenz (FR-020) ;
+- aucune lecture de texte libre : le fichier n'a que des valeurs de forme fermée.
 
 ## 3. Secret du jeton de lecture
 
-Le jeton du cockpit est un secret : il vient d'OpenBao ou d'un fichier SOPS de l'instance du
-cockpit, jamais de `produits.json` ni d'un registre. Sur un poste, en développement, une valeur
-fictive suffit, puisque la vue de la tranche ne sert que des données fictives.
+Le jeton de lecture n'est porté que par la commande qui écrit le registre, côté Kongruenz : il vient
+d'OpenBao ou d'un fichier SOPS, jamais d'un registre ni de `produits.json`. Le cockpit n'en a aucun.
+Sur un poste, en développement, une valeur fictive suffit.
 
 ## 4. Comment le vérifier (côté Foyer, si le PO l'applique)
 
-Dans le gate `tests/e2e-cockpit.sh` du cockpit, un faux Kongruenz qui sert un `PageFaits`
-« intacte », puis « rompue », puis une réponse hors forme : colonne verte, alerte, valeur ignorée.
+Dans le gate `tests/e2e-cockpit.sh` du cockpit, trois registres de faits jetables : « intacte »,
+« rompue », puis un fichier hors forme : colonne verte, alerte, valeur ignorée ; un quatrième avec un
+conflit en attente : alerte d'escalade.
 
 ## 5. Côté Kongruenz, ce qui reste vrai sans ce changement
 
