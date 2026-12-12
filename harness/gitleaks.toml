@@ -1,0 +1,13 @@
+# Configuration du gate `plancher` (secrets) : les règles par défaut de Gitleaks, moins les sorties
+# jamais versionnées (ignorées par .gitignore). Le code du projet n'est jamais exclu : un faux
+# positif s'annote « gitleaks:allow » sur sa ligne, avec sa raison.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "sorties de build et rapports, jamais versionnés"
+paths = [
+  '''(^|/)target/''',
+  '''(^|/)harness/rapports/''',
+  '''(^|/)node_modules/''',
+]

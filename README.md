@@ -22,15 +22,13 @@ L'écosystème est conçu pour fonctionner :
 - **en web** (Astro + Svelte + API Rust) **et en desktop/mobile** (Tauri) avec une
   synchronisation propre.
 
-## Modules
+## OS et bus
 
-| Module | Domaine | Statut |
-|---|---|---|
-| [koprogo](modules/koprogo/) | Gestion de copropriétés (droit belge, Livre 3 du Code civil) | Scaffold |
-| [banko](modules/banko/) | Banque / comptabilité (PCMN belge) | Scaffold |
-| [gestudio](modules/gestudio/) | Gestion d'école / ASBL | Scaffold |
-| [taginy](modules/taginy/) | Projet de Saïma | Scaffold |
-| [digital-flows](modules/digital-flows/) | Projet de Marc | Scaffold |
+Le dépôt ne porte que le noyau, ses trois bus (commandes, requêtes, événements, selon l'Explicit
+Architecture d'Herberto Graça) et les OS. La première tranche ajoute l'OS d'associé
+(`modules/associe`, story 0.3). Les modules d'exemple du squelette initial (koprogo, banko, gestudio,
+taginy, digital-flows) ont été retirés le 2026-12-12 ; ce qui en sert la vision est inventorié dans
+`docs/conception/inventaire-modules-retires.md` et reste lisible au commit `43db7e7`.
 
 ## Architecture
 
@@ -75,13 +73,9 @@ Kongruenz/
 │   ├── kongruenz-event-bus-inmemory/    # EventBus synchrone
 │   └── kongruenz-test-support/          # fakes + builders
 ├── modules/
-│   ├── koprogo/   ├─ domain ─ application ─ infrastructure
-│   ├── banko/     ├─ domain ─ application ─ infrastructure
-│   ├── gestudio/  ├─ domain ─ application ─ infrastructure
-│   ├── taginy/    ├─ domain ─ application ─ infrastructure
-│   └── digital-flows/ ├─ domain ─ application ─ infrastructure
+│   └── associe/   ├─ domain ─ application ─ infrastructure   (story 0.3)
 ├── apps/
-│   └── kongruenz-monolith/              # binaire assemblant tous les modules
+│   └── kongruenz-monolith/              # binaire assemblant noyau, bus et OS
 ├── docs/
 │   ├── architecture.md
 │   └── adr/

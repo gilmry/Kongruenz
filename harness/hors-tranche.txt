@@ -1,0 +1,3 @@
+# Crates du workspace que les gates lint, unit et le formatage ne jugent pas encore.
+# Un crate ne sort de cette liste que réparé ; il n'y entre que par arbitrage du PO (PROJET.md).
+# Format : « crate : raison ».

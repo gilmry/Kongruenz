@@ -1,0 +1,217 @@
+# Mutants déclarés (gate `mutants`, harness/mutants.py). Écrits par les gardiens de tags : chacun
+# casse une règle nommée ; un test doit le tuer, sinon il est déclaré survivant avec sa story.
+
+[[mutant]]
+id = "M-ADR-011-1"
+protege = "ADR-011"
+fichier = "crates/kongruenz-kernel/src/event_store.rs"
+avant = "    hasher.update(event_type.as_bytes());\n"
+apres = "\n"
+tests = ["kongruenz-kernel::event_store::tests"]
+
+[[mutant]]
+id = "M-ADR-011-2"
+protege = "ADR-011"
+fichier = "crates/kongruenz-kernel/src/event_store.rs"
+avant = "    hasher.update(prev_hash.0);\n"
+apres = "\n"
+tests = ["kongruenz-kernel::event_store::tests"]
+
+[[mutant]]
+id = "M-ADR-013-1"
+protege = "ADR-013"
+fichier = "crates/kongruenz-contrat/src/lib.rs"
+avant = "#[serde(deny_unknown_fields)]\npub struct Reference {\n"
+apres = "pub struct Reference {\n"
+tests = ["kongruenz-contrat"]
+
+[[mutant]]
+id = "M-ADR-013-2"
+protege = "ADR-013"
+fichier = "crates/kongruenz-contrat/src/lib.rs"
+avant = "    T::deserialize(d).map(Some)\n"
+apres = "    Ok(Option::<T>::deserialize(d)?)\n"
+tests = ["kongruenz-contrat"]
+
+# Story 1.1 — enveloppe complétée (FR-001).
+[[mutant]]
+id = "M-FR-001-1"
+protege = "FR-001"
+fichier = "crates/kongruenz-kernel/src/enveloppe.rs"
+avant = "        if enveloppe.cause.is_none() && !vocabulaire.est_commande() {\n"
+apres = "        if false {\n"
+tests = ["kongruenz-kernel::enveloppe::tests"]
+
+[[mutant]]
+id = "M-FR-001-2"
+protege = "FR-001"
+fichier = "crates/kongruenz-kernel/src/enveloppe.rs"
+avant = "#[serde(deny_unknown_fields)]\npub struct ConstructeurEnveloppe {\n"
+apres = "pub struct ConstructeurEnveloppe {\n"
+tests = ["kongruenz-kernel::enveloppe::tests"]
+
+[[mutant]]
+id = "M-FR-001-3"
+protege = "FR-001"
+fichier = "crates/kongruenz-kernel/src/enveloppe.rs"
+avant = "            trace_id: self.trace_id.ok_or(E::TraceIdManquante)?,\n"
+apres = "            trace_id: self.trace_id.ok_or(E::JetonIdManquant)?,\n"
+tests = ["kongruenz-kernel::enveloppe::tests"]
+
+# Story 1.2 — vocabulaires et charges fermées (FR-005).
+[[mutant]]
+id = "M-FR-005-1"
+protege = "FR-005"
+fichier = "crates/kongruenz-kernel/src/vocabulaire.rs"
+avant = "        if self.vocabulaire(t)? == declare {\n"
+apres = "        if self.vocabulaire(t).is_ok() {\n"
+tests = ["kongruenz-kernel::vocabulaire::tests"]
+
+[[mutant]]
+id = "M-FR-005-2"
+protege = "FR-005"
+fichier = "crates/kongruenz-contrat/src/vocabulaires.rs"
+avant = "            Self::ConflitSignale => Vocabulaire::OpconEvenement,\n"
+apres = "            Self::ConflitSignale => Vocabulaire::AdconEvenement,\n"
+tests = ["kongruenz-contrat::vocabulaires"]
+
+[[mutant]]
+id = "M-FR-005-3"
+protege = "FR-005"
+fichier = "crates/kongruenz-kernel/src/vocabulaire.rs"
+avant = "        if charge.convient_a(enveloppe.type_message()) {\n"
+apres = "        if true {\n"
+tests = ["kongruenz-contrat::vocabulaires"]
+
+# Story 1.3 — chaînage étendu et port de signature (FR-003, ADR-011).
+[[mutant]]
+id = "M-FR-003-1"
+protege = "FR-003"
+fichier = "crates/kongruenz-kernel/src/event_store.rs"
+avant = "        self.0.update(n.to_be_bytes());\n"
+apres = "        let _ = n;\n"
+tests = ["kongruenz-kernel::audit::tests"]
+
+[[mutant]]
+id = "M-FR-003-2"
+protege = "FR-003"
+fichier = "crates/kongruenz-kernel/src/event_store.rs"
+avant = "    e.champ(c.acteur.as_str().as_bytes());\n"
+apres = "    let _ = c.acteur;\n"
+tests = ["kongruenz-kernel::audit::tests"]
+
+[[mutant]]
+id = "M-FR-003-3"
+protege = "FR-003"
+fichier = "crates/kongruenz-kernel/src/audit.rs"
+avant = "            Some(existante) if *existante != cle => Err(ErreurCle::Conflit),\n"
+apres = "            Some(_) if false => Err(ErreurCle::Conflit),\n"
+tests = ["kongruenz-kernel::audit::tests"]
+
+[[mutant]]
+id = "M-ADR-011-3"
+protege = "ADR-011"
+fichier = "crates/kongruenz-kernel/src/audit.rs"
+avant = "            if p.flux() != flux_de(&enveloppe) {\n"
+apres = "            if false {\n"
+tests = ["kongruenz-kernel::audit::tests"]
+
+# Story 1.4 — vérification par rejeu (FR-004, DoD 1).
+[[mutant]]
+id = "M-FR-004-1"
+protege = "FR-004"
+fichier = "crates/kongruenz-kernel/src/audit.rs"
+avant = "        if e.hash_precedent != precedent {\n"
+apres = "        if false {\n"
+tests = ["kongruenz-kernel::audit::tests_verification"]
+
+[[mutant]]
+id = "M-FR-004-2"
+protege = "FR-004"
+fichier = "crates/kongruenz-kernel/src/audit.rs"
+avant = "            Err(ErreurVerification::CleInconnue) => return rompue(RaisonRupture::CleInconnue),\n"
+apres = "            Err(ErreurVerification::CleInconnue) => return rompue(RaisonRupture::Signature),\n"
+tests = ["kongruenz-kernel::audit::tests_verification"]
+
+[[mutant]]
+id = "M-FR-004-3"
+protege = "FR-004"
+fichier = "crates/kongruenz-contrat/src/lib.rs"
+avant = "            N::TrouDeVersion => Self::TrouDeVersion,\n"
+apres = "            N::TrouDeVersion => Self::Entree,\n"
+tests = ["kongruenz-contrat::tests_rupture"]
+
+[[mutant]]
+id = "M-DoD-1-1"
+protege = "DoD-1"
+fichier = "crates/kongruenz-kernel/src/audit.rs"
+avant = "        if e.version() != attendue {\n"
+apres = "        if false {\n"
+tests = ["kongruenz-kernel::audit::tests_verification"]
+
+# Story 1.6 — habilitations et plafond le plus strict (FR-006, ADR-012).
+[[mutant]]
+id = "M-FR-006-1"
+protege = "FR-006"
+fichier = "crates/kongruenz-kernel/src/habilitation.rs"
+avant = "    if maintenant.0 >= h.expire_le.0 {\n"
+apres = "    if maintenant.0 > h.expire_le.0 {\n"
+tests = ["kongruenz-kernel::habilitation::tests"]
+
+[[mutant]]
+id = "M-FR-006-2"
+protege = "FR-006"
+fichier = "crates/kongruenz-kernel/src/habilitation.rs"
+avant = "    if exigence.personne_seulement && h.nature_acteur != NatureActeur::Personne {\n"
+apres = "    if false {\n"
+tests = ["kongruenz-kernel::habilitation::tests"]
+
+[[mutant]]
+id = "M-ADR-012-1"
+protege = "ADR-012"
+fichier = "crates/kongruenz-kernel/src/habilitation.rs"
+avant = "    a.min(b)\n"
+apres = "    a.max(b)\n"
+tests = ["kongruenz-kernel::habilitation::tests"]
+
+[[mutant]]
+id = "M-ADR-012-2"
+protege = "ADR-012"
+fichier = "crates/kongruenz-kernel/src/habilitation.rs"
+avant = "    let effectif = plafond(h.niveau, plafond(plafonds.role, plafonds.entite));\n"
+apres = "    let effectif = plafond(h.niveau, plafonds.role);\n"
+tests = ["kongruenz-kernel::habilitation::tests"]
+
+[[mutant]]
+id = "M-ADR-012-3"
+protege = "ADR-012"
+fichier = "crates/kongruenz-memoire/src/habilitations.rs"
+avant = "            Some(existante) if *existante != h => Err(ErreurHabilitation::Discordante),\n"
+apres = "            Some(_) if false => Err(ErreurHabilitation::Discordante),\n"
+tests = ["kongruenz-memoire::habilitations"]
+
+# Complément de la story 1.2 — type parent de chaque type (FR-005, exigence du PO du 2026-12-12).
+[[mutant]]
+id = "M-FR-005-4"
+protege = "FR-005"
+fichier = "crates/kongruenz-kernel/src/vocabulaire.rs"
+avant = "            if parent.vocabulaire() != v {\n"
+apres = "            if false {\n"
+tests = ["kongruenz-kernel::vocabulaire::tests"]
+
+[[mutant]]
+id = "M-FR-005-5"
+protege = "FR-005"
+fichier = "crates/kongruenz-kernel/src/vocabulaire.rs"
+avant = "            .find(|p| p.nom() == nom)\n"
+apres = "            .find(|p| p.nom().eq_ignore_ascii_case(nom))\n"
+tests = ["kongruenz-kernel::vocabulaire::tests"]
+# Story 0.3 : le binaire de la tranche annonce exactement ce qu'il monte ; l'associé retiré
+# de la liste doit rougir le test de démarrage.
+[[mutant]]
+id = "M-ADR-003-1"
+protege = "ADR-003"
+fichier = "apps/kongruenz-monolith/src/main.rs"
+avant = "const MODULES: [&str; 3] = [\"noyau\", \"bus\", associe_application::MODULE];\n"
+apres = "const MODULES: [&str; 3] = [\"noyau\", \"bus\", \"\"];\n"
+tests = ["kongruenz-monolith"]

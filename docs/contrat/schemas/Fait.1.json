@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kongruenz.example/contrat/Fait.1.json",
+  "description": "Ligne de projection ; ni nom, ni identifiant de jeton, ni charge brute.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sequence",
+    "type",
+    "vocabulaire",
+    "survenu_le",
+    "flux_type",
+    "flux_id",
+    "version",
+    "role",
+    "etat"
+  ],
+  "properties": {
+    "sequence": {
+      "type": "integer",
+      "format": "int64"
+    },
+    "type": {
+      "$ref": "#/$defs/TypeMessage"
+    },
+    "vocabulaire": {
+      "$ref": "#/$defs/Vocabulaire"
+    },
+    "survenu_le": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "flux_type": {
+      "$ref": "#/$defs/FluxType"
+    },
+    "flux_id": {
+      "$ref": "#/$defs/Uuid"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "associe"
+      ]
+    },
+    "etat": {
+      "type": "string",
+      "enum": [
+        "ouverte",
+        "consentie",
+        "objectee",
+        "conflit_en_attente_de_decision",
+        "conflit_escalade"
+      ]
+    }
+  },
+  "$defs": {
+    "FluxType": {
+      "type": "string",
+      "enum": [
+        "associe.rfc",
+        "associe.conflit"
+      ]
+    },
+    "TypeMessage": {
+      "type": "string",
+      "enum": [
+        "associe.rfc.Proposer",
+        "associe.rfc.Consentir",
+        "associe.rfc.Objecter",
+        "associe.conflit.Signaler",
+        "associe.conflit.DeciderEscalade",
+        "associe.rfc.Proposee",
+        "associe.rfc.ConsentementDonne",
+        "associe.rfc.ObjectionLevee",
+        "associe.conflit.Signale",
+        "associe.conflit.EscaladeDecidee"
+      ]
+    },
+    "Uuid": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "Vocabulaire": {
+      "type": "string",
+      "enum": [
+        "adcon.commande",
+        "adcon.evenement",
+        "opcon.commande",
+        "opcon.evenement"
+      ]
+    }
+  }
+}

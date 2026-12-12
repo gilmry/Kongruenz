@@ -64,11 +64,7 @@ mod tests {
     use super::*;
     use async_trait::async_trait;
     use chrono::Utc;
-    use kongruenz_kernel::{
-        event_bus::DomainEvent,
-        ids::EventId,
-        time::OccurredAt,
-    };
+    use kongruenz_kernel::{event_bus::DomainEvent, ids::EventId, time::OccurredAt};
     use serde::{Deserialize, Serialize};
     use std::sync::atomic::{AtomicU32, Ordering};
     use uuid::Uuid;

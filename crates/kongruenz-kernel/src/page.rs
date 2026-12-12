@@ -2,7 +2,7 @@
 //!
 //! Identifié comme pattern transverse à plusieurs modules dans l'audit de
 //! KoproGo (`application/dto/filters.rs`). Ajouté au kernel pour éviter la
-//! duplication entre `koprogo-application`, `banko-application`, etc.
+//! duplication entre les couches application des OS.
 
 use serde::{Deserialize, Serialize};
 
@@ -56,7 +56,7 @@ pub struct Page<T> {
 
 impl<T> Page<T> {
     #[must_use]
-    pub fn new(items: Vec<T>, request: PageRequest, total: u64) -> Self {
+    pub const fn new(items: Vec<T>, request: PageRequest, total: u64) -> Self {
         Self {
             items,
             page: request.page,

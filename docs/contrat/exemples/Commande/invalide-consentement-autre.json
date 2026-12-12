@@ -1,0 +1,9 @@
+{
+  "message_id": "0193b8a0-0000-7000-8000-000000000001",
+  "type": "associe.rfc.Consentir",
+  "version": 1,
+  "charge": {
+    "proposition_id": "0193b8a0-0000-7000-8000-000000000002",
+    "consentement": "peut-etre"
+  }
+}

@@ -75,6 +75,8 @@ hypothèse falsifiable, corrigée dès qu'une passe réelle la contredit.
 
 Une passe = une story fermée (gates verts, PR locale acceptée par le PO sur `main`, ADR-015).
 
+> **Amendement retenu par défaut (mandat du PO du 2026-12-11, `/goal`)** : pendant l'exécution autonome, une passe se ferme sur ses gates verts, sur sa branche `story/<n>-<slug>` empilée sur la précédente ; l'acceptation du PO et la fusion sur `main` viennent ensuite, story par story ou en bloc (registre, arbitrage A2). Rien n'est poussé.
+
 | Vague | Passes | Stories (ordre) | Barrière de sortie |
 |---|---|---|---|
 | V0 Harnais | 1–3 | 0.1, 0.2, 0.3 | **0.1 et 0.2** : rien ne s'écrit avant que les gates et le harnais de contrat tournent |

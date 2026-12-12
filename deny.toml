@@ -10,12 +10,17 @@ no-default-features = false
 db-path = "~/.cargo/advisory-db"
 db-urls = ["https://github.com/rustsec/advisory-db"]
 yanked = "deny"
-ignore = []
+# Alertes « non maintenu » triées le 2026-12-11 (plan de gestion des vulnérabilités, 03b) :
+# aucune n'est une vulnérabilité ; les remplacer ajoute une dépendance (arrêt, lettre de mission).
+# Arbitrage en attente au registre (PROJET.md). Elles ressortiront si l'ignorance est retirée.
+ignore = [
+    { id = "RUSTSEC-2026-0543", reason = "chrono non maintenu : gardé par décision du PO du 2026-12-12 (A4) jusqu'à une alerte de vulnérabilité réelle" },
+]
 
 [licenses]
 # Manifeste Maury : AGPL-3.0 pour le code, pas de dépendance hostile.
-unlicensed = "deny"
 allow = [
+    "AGPL-3.0-or-later", # licence du projet lui-même (crates du workspace)
     "Apache-2.0",
     "Apache-2.0 WITH LLVM-exception",
     "MIT",
@@ -33,6 +38,8 @@ confidence-threshold = 0.93
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
+# Les dépendances internes par chemin sont permises : aucun crate n'est publié (publish = false).
+allow-wildcard-paths = true
 highlight = "all"
 
 # Règle hexagonale : aucun crate `*-domain` ne doit dépendre
@@ -41,9 +48,9 @@ highlight = "all"
 crate = "sqlx"
 deny = ["runtime-async-std"]
 
-# Liste de crates qui NE doivent jamais apparaître dans une
-# dépendance transitive d'un `*-domain/`.
-deny = []
+# La pureté des crates `*-domain` (aucune infrastructure, même transitive)
+# est vérifiée par harness/verify.sh (cargo tree), pas ici : cargo-deny
+# n'a pas de règle « par crate racine ».
 
 [sources]
 unknown-registry = "deny"

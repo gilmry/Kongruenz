@@ -1,0 +1,19 @@
+[package]
+publish = false
+name = "associe-application"
+description = "OS d'associé : cas d'usage, ne connaît que les ports."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+
+[dependencies]
+kongruenz-kernel = { workspace = true }
+associe-domain = { workspace = true }
+
+[lints]
+workspace = true

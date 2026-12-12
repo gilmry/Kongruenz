@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kongruenz.example/contrat/Commande.1.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "message_id",
+    "type",
+    "version",
+    "charge"
+  ],
+  "properties": {
+    "message_id": {
+      "$ref": "#/$defs/Uuid"
+    },
+    "type": {
+      "$ref": "#/$defs/TypeMessage"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "trace_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "cause": {
+      "$ref": "#/$defs/Uuid"
+    },
+    "@context": {
+      "$ref": "#/$defs/ContexteSchemaOrg"
+    },
+    "charge": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ChargeProposer"
+        },
+        {
+          "$ref": "#/$defs/ChargeConsentir"
+        },
+        {
+          "$ref": "#/$defs/ChargeObjecter"
+        },
+        {
+          "$ref": "#/$defs/ChargeSignaler"
+        },
+        {
+          "$ref": "#/$defs/ChargeDeciderEscalade"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "ChargeConsentir": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "proposition_id",
+        "consentement"
+      ],
+      "properties": {
+        "proposition_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "consentement": {
+          "type": "string",
+          "const": "consentir"
+        }
+      }
+    },
+    "ChargeDeciderEscalade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "conflit_id",
+        "decision"
+      ],
+      "properties": {
+        "conflit_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "decision": {
+          "type": "string",
+          "const": "escalader"
+        }
+      }
+    },
+    "ChargeObjecter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "proposition_id",
+        "motif",
+        "reference"
+      ],
+      "properties": {
+        "proposition_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "motif": {
+          "type": "string",
+          "enum": [
+            "alterite",
+            "reversibilite",
+            "doctrine"
+          ]
+        },
+        "reference": {
+          "$ref": "#/$defs/Reference"
+        }
+      }
+    },
+    "ChargeProposer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "proposition_id",
+        "sujet"
+      ],
+      "properties": {
+        "proposition_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "sujet": {
+          "$ref": "#/$defs/Reference"
+        },
+        "conflit_escalade": {
+          "$ref": "#/$defs/Uuid"
+        }
+      }
+    },
+    "ChargeSignaler": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "conflit_id",
+        "objet"
+      ],
+      "properties": {
+        "conflit_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "objet": {
+          "$ref": "#/$defs/Reference"
+        }
+      }
+    },
+    "ContexteSchemaOrg": {
+      "description": "Contexte schema.org optionnel (lot 3)",
+      "type": "string",
+      "const": "https://schema.org"
+    },
+    "Reference": {
+      "description": "Référence fermée à un objet ou à une doctrine ; jamais un texte.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "espace",
+        "identifiant"
+      ],
+      "properties": {
+        "espace": {
+          "type": "string",
+          "enum": [
+            "doctrine",
+            "rfc",
+            "conflit",
+            "document"
+          ]
+        },
+        "identifiant": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+        },
+        "empreinte": {
+          "description": "SHA-256 hexadécimal d'un document hors bus, si la référence en désigne un",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "TypeMessage": {
+      "type": "string",
+      "enum": [
+        "associe.rfc.Proposer",
+        "associe.rfc.Consentir",
+        "associe.rfc.Objecter",
+        "associe.conflit.Signaler",
+        "associe.conflit.DeciderEscalade",
+        "associe.rfc.Proposee",
+        "associe.rfc.ConsentementDonne",
+        "associe.rfc.ObjectionLevee",
+        "associe.conflit.Signale",
+        "associe.conflit.EscaladeDecidee"
+      ]
+    },
+    "Uuid": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

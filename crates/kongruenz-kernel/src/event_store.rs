@@ -29,8 +29,10 @@
 //! Le kernel fournit ici **le contrat** ; les implémentations vivent dans
 //! `<module>-infrastructure/`.
 
+use crate::enveloppe::{ActeurId, MessageId, NatureActeur, Role, TypeMessage};
 use crate::event_bus::EventEnvelope;
 use crate::result::KernelResult;
+use crate::time::OccurredAt;
 use async_trait::async_trait;
 use core::fmt;
 use serde::{Deserialize, Serialize};
@@ -113,7 +115,11 @@ mod hex_bytes {
     use serde::{Deserialize, Deserializer, Serializer};
 
     pub fn serialize<S: Serializer>(bytes: &[u8; 32], s: S) -> Result<S::Ok, S::Error> {
-        let hex: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
+        let hex = bytes.iter().fold(String::with_capacity(64), |mut acc, b| {
+            use std::fmt::Write as _;
+            let _ = write!(acc, "{b:02x}");
+            acc
+        });
         s.serialize_str(&hex)
     }
 
@@ -272,6 +278,89 @@ pub fn compute_entry_hash(
     Hash32(out)
 }
 
+// ── Chaînage étendu (ADR-011, story 1.3) ─────────────────────────────────────────────────────
+
+/// Étiquette de format, hachée en tête de chaque entrée.
+///
+/// Changer l'encodage, c'est changer d'étiquette, jamais réinterpréter une chaîne existante.
+/// **Format proposé, à valider avant la
+/// première chaîne persistante** (`docs/pilotage/attente-noyau.md`, A-3).
+pub const FORMAT_CHAINE: &[u8] = b"kongruenz.audit.v1";
+
+/// Les champs couverts par `hash_entree`, dans l'ordre d'ADR-011 : rien de plus, rien de moins.
+///
+/// Ne sont **pas** couverts (ADR-011 ne les nomme pas) : `message_id`, `vocabulaire`,
+/// `jeton_id`, `trace_id`. Question consignée (A-4).
+#[derive(Debug, Clone, Copy)]
+pub struct ChampsCouverts<'a> {
+    pub hash_precedent: &'a Hash32,
+    pub hash_charge: &'a Hash32,
+    pub agregat_type: &'a str,
+    pub agregat_id: Uuid,
+    pub version: Version,
+    pub survenu_le: OccurredAt,
+    pub type_message: &'a TypeMessage,
+    pub acteur: &'a ActeurId,
+    pub nature_acteur: NatureActeur,
+    pub role: &'a Role,
+    pub cause: Option<MessageId>,
+}
+
+/// Encodeur à longueur préfixée : chaque champ est précédé de sa longueur en `u64` gros-boutiste,
+/// si bien que deux découpages différents ne donnent jamais les mêmes octets.
+struct Encodeur(Sha256);
+
+impl Encodeur {
+    fn champ(&mut self, octets: &[u8]) {
+        // `usize` tient dans `u64` sur toutes les cibles prises en charge.
+        let n = octets.len() as u64;
+        self.0.update(n.to_be_bytes());
+        self.0.update(octets);
+    }
+}
+
+/// Forme canonique d'une date dans la chaîne : RFC 3339, UTC, six décimales, suffixe `Z`.
+#[must_use]
+pub fn date_canonique(d: OccurredAt) -> String {
+    d.0.format("%Y-%m-%dT%H:%M:%S%.6fZ").to_string()
+}
+
+/// `hash_entree` d'ADR-011.
+///
+/// SHA-256 de l'étiquette de format puis des onze champs couverts, chacun à longueur préfixée.
+/// `cause` absente = champ de longueur nulle (un identifiant présent
+/// fait toujours 16 octets).
+#[must_use]
+pub fn calculer_hash_entree(c: &ChampsCouverts<'_>) -> Hash32 {
+    let mut e = Encodeur(Sha256::new());
+    e.champ(FORMAT_CHAINE);
+    e.champ(&c.hash_precedent.0);
+    e.champ(&c.hash_charge.0);
+    e.champ(c.agregat_type.as_bytes());
+    e.champ(c.agregat_id.as_bytes());
+    e.champ(&c.version.0.to_be_bytes());
+    e.champ(date_canonique(c.survenu_le).as_bytes());
+    e.champ(c.type_message.to_string().as_bytes());
+    e.champ(c.acteur.as_str().as_bytes());
+    e.champ(nature_canonique(c.nature_acteur));
+    e.champ(c.role.as_str().as_bytes());
+    match c.cause {
+        Some(m) => e.champ(m.0.as_bytes()),
+        None => e.champ(&[]),
+    }
+    let mut out = [0u8; 32];
+    out.copy_from_slice(&e.0.finalize());
+    Hash32(out)
+}
+
+const fn nature_canonique(n: NatureActeur) -> &'static [u8] {
+    match n {
+        NatureActeur::Personne => b"personne",
+        NatureActeur::Agent => b"agent",
+        NatureActeur::Service => b"service",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -284,8 +373,10 @@ mod tests {
 
     #[test]
     fn hash32_display_is_lowercase_hex() {
-        let h = Hash32([0xab, 0xcd, 0xef, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                       0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        let h = Hash32([
+            0xab, 0xcd, 0xef, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0,
+        ]);
         let s = format!("{h}");
         assert!(s.starts_with("abcdef00"));
         assert_eq!(s.len(), 64);
@@ -339,6 +430,9 @@ mod tests {
             compute_entry_hash(&entry1, &payload2_tampered, "2026-05-14T10:00:01Z", "E2");
         let entry3_tampered =
             compute_entry_hash(&entry2_tampered, &payload3, "2026-05-14T10:00:02Z", "E3");
-        assert_ne!(entry3, entry3_tampered, "tampering propagates through chain");
+        assert_ne!(
+            entry3, entry3_tampered,
+            "tampering propagates through chain"
+        );
     }
 }

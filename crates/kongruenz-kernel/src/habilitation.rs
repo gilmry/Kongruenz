@@ -1,0 +1,370 @@
+//! Habilitations relues par `jti` et plafond le plus strict (ADR-012 ; FR-006, story 1.6).
+//!
+//! L'enveloppe ne transporte que `jeton_id`. L'adaptateur HTTP, après avoir vérifié le jeton,
+//! dépose une [`Habilitation`] sous ce `jti` dans le port [`Habilitations`] ; le gestionnaire la
+//! relit et la **revérifie au moment du traitement** par [`verifier_habilitation`]. Une
+//! habilitation absente vaut refus.
+//!
+//! Plafond : les niveaux forment un ordre total ([`Niveau`]) ; le niveau effectif est le plus
+//! strict du niveau porté par l'habilitation, du plafond du rôle et du plafond de l'entité
+//! ([`plafond`]). Les valeurs des niveaux et le nom du claim qui les porte (`acr`) relèvent de la
+//! configuration du royaume `[hypothèse à valider, ADR-012 § 5]`.
+
+use std::collections::BTreeSet;
+
+use async_trait::async_trait;
+use thiserror::Error;
+
+use crate::enveloppe::{
+    ActeurId, Enveloppe, ErreurForme, JetonId, NatureActeur, Role, texte_contraint,
+};
+use crate::time::OccurredAt;
+
+fn forme_portee(s: &str) -> bool {
+    let mut c = s.chars();
+    c.next().is_some_and(|p| p.is_ascii_lowercase())
+        && s.len() <= 64
+        && s.chars().all(|x| {
+            x.is_ascii_lowercase() || x.is_ascii_digit() || matches!(x, '_' | '.' | ':' | '-')
+        })
+}
+
+texte_contraint!(
+    /// Une portée (`scope`) accordée par le jeton, ex. `associe.rfc.consentir`.
+    Portee,
+    forme_portee,
+    ErreurForme::Portee
+);
+
+/// Niveau d'assurance, sur un ordre total : plus grand = plus fort.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Niveau(pub u8);
+
+/// Le plus strict de deux plafonds.
+#[must_use]
+pub fn plafond(a: Niveau, b: Niveau) -> Niveau {
+    a.min(b)
+}
+
+/// Droits déposés sous un `jti` après vérification du jeton.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Habilitation {
+    pub sujet: ActeurId,
+    pub nature_acteur: NatureActeur,
+    pub role: Role,
+    pub portees: BTreeSet<Portee>,
+    pub niveau: Niveau,
+    pub expire_le: OccurredAt,
+}
+
+/// Ce qu'une commande exige.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Exigence {
+    pub portee: Portee,
+    pub niveau_requis: Niveau,
+    /// Proposer, Consentir, Objecter, Signaler, `DeciderEscalade` : une personne seulement.
+    pub personne_seulement: bool,
+}
+
+/// Plafonds applicables au traitement.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Plafonds {
+    pub role: Niveau,
+    pub entite: Niveau,
+}
+
+/// Refus d'habilitation. Ne porte jamais le jeton ni ses claims.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Error)]
+pub enum ErreurHabilitation {
+    #[error("aucune habilitation sous cet identifiant de jeton")]
+    Absente,
+    #[error("habilitation expirée au traitement")]
+    Expiree,
+    #[error("habilitation hors portée")]
+    HorsPortee,
+    #[error("niveau insuffisant")]
+    NiveauInsuffisant,
+    #[error("commande réservée à une personne")]
+    ActeurNonHumain,
+    #[error("l'enveloppe ne correspond pas à l'habilitation")]
+    Discordante,
+    #[error("registre d'habilitations indisponible")]
+    Indisponible,
+}
+
+/// Revérifie une habilitation au moment du traitement.
+///
+/// # Errors
+/// Une variante de [`ErreurHabilitation`] par refus.
+pub fn verifier_habilitation(
+    habilitation: Option<&Habilitation>,
+    enveloppe: &Enveloppe,
+    exigence: &Exigence,
+    plafonds: Plafonds,
+    maintenant: OccurredAt,
+) -> Result<(), ErreurHabilitation> {
+    let h = habilitation.ok_or(ErreurHabilitation::Absente)?;
+    if maintenant.0 >= h.expire_le.0 {
+        return Err(ErreurHabilitation::Expiree);
+    }
+    if h.sujet != *enveloppe.acteur()
+        || h.role != *enveloppe.role()
+        || h.nature_acteur != enveloppe.nature_acteur()
+    {
+        return Err(ErreurHabilitation::Discordante);
+    }
+    if exigence.personne_seulement && h.nature_acteur != NatureActeur::Personne {
+        return Err(ErreurHabilitation::ActeurNonHumain);
+    }
+    if !h.portees.contains(&exigence.portee) {
+        return Err(ErreurHabilitation::HorsPortee);
+    }
+    let effectif = plafond(h.niveau, plafond(plafonds.role, plafonds.entite));
+    if effectif < exigence.niveau_requis {
+        return Err(ErreurHabilitation::NiveauInsuffisant);
+    }
+    Ok(())
+}
+
+/// Port `Habilitations` (ADR-012) : en mémoire pour la tranche, bornée par `exp`.
+#[async_trait]
+pub trait Habilitations: Send + Sync {
+    /// Dépose l'habilitation d'un jeton vérifié.
+    async fn deposer(
+        &self,
+        jti: JetonId,
+        habilitation: Habilitation,
+    ) -> Result<(), ErreurHabilitation>;
+
+    /// Relit l'habilitation d'un `jti`.
+    async fn lire(&self, jti: &JetonId) -> Result<Option<Habilitation>, ErreurHabilitation>;
+}
+
+/// Relit l'habilitation de l'enveloppe par son `jeton_id` et la revérifie.
+///
+/// # Errors
+/// Une variante de [`ErreurHabilitation`] par refus, ou registre indisponible.
+pub async fn relire_et_verifier(
+    registre: &dyn Habilitations,
+    enveloppe: &Enveloppe,
+    exigence: &Exigence,
+    plafonds: Plafonds,
+    maintenant: OccurredAt,
+) -> Result<(), ErreurHabilitation> {
+    let h = registre.lire(enveloppe.jeton_id()).await?;
+    verifier_habilitation(h.as_ref(), enveloppe, exigence, plafonds, maintenant)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+    use std::sync::Mutex;
+
+    use chrono::{Duration, TimeZone, Utc};
+    use proptest::prelude::*;
+    use uuid::Uuid;
+
+    use super::*;
+    use crate::audit::essai::enveloppe;
+
+    fn t0() -> OccurredAt {
+        OccurredAt(Utc.with_ymd_and_hms(2026, 12, 12, 10, 0, 0).unwrap())
+    }
+
+    fn plus(s: i64) -> OccurredAt {
+        OccurredAt(t0().0 + Duration::seconds(s))
+    }
+
+    fn portee(p: &str) -> Portee {
+        Portee::try_from(p).unwrap()
+    }
+
+    /// Habilitation de l'acteur des enveloppes d'essai (`sujet-fictif-1`, associé, personne).
+    fn hab() -> Habilitation {
+        Habilitation {
+            sujet: ActeurId::try_from("sujet-fictif-1").unwrap(),
+            nature_acteur: NatureActeur::Personne,
+            role: Role::try_from("associe").unwrap(),
+            portees: [portee("associe.rfc.consentir")].into(),
+            niveau: Niveau(2),
+            expire_le: plus(300),
+        }
+    }
+
+    fn exigence() -> Exigence {
+        Exigence {
+            portee: portee("associe.rfc.consentir"),
+            niveau_requis: Niveau(2),
+            personne_seulement: true,
+        }
+    }
+
+    const LARGES: Plafonds = Plafonds {
+        role: Niveau(3),
+        entite: Niveau(3),
+    };
+
+    fn verifier(
+        h: Option<&Habilitation>,
+        ex: &Exigence,
+        p: Plafonds,
+    ) -> Result<(), ErreurHabilitation> {
+        verifier_habilitation(h, &enveloppe(Uuid::nil(), 1, 1), ex, p, t0())
+    }
+
+    // @happy — habilitation valide.
+    #[test]
+    fn habilitation_valide() {
+        assert_eq!(verifier(Some(&hab()), &exigence(), LARGES), Ok(()));
+    }
+
+    // @negative — les quatre refus : absente, expirée, hors portée, niveau insuffisant.
+    #[test]
+    fn quatre_refus() {
+        use ErreurHabilitation as E;
+        assert_eq!(verifier(None, &exigence(), LARGES), Err(E::Absente));
+        let expiree = Habilitation {
+            expire_le: t0(),
+            ..hab()
+        };
+        assert_eq!(
+            verifier(Some(&expiree), &exigence(), LARGES),
+            Err(E::Expiree)
+        );
+        let ailleurs = Exigence {
+            portee: portee("associe.rfc.objecter"),
+            ..exigence()
+        };
+        assert_eq!(
+            verifier(Some(&hab()), &ailleurs, LARGES),
+            Err(E::HorsPortee)
+        );
+        let haut = Exigence {
+            niveau_requis: Niveau(3),
+            ..exigence()
+        };
+        assert_eq!(
+            verifier(Some(&hab()), &haut, LARGES),
+            Err(E::NiveauInsuffisant)
+        );
+    }
+
+    // @negative — le plafond le plus strict l'emporte : rôle ou entité sous le requis.
+    #[test]
+    fn plafond_du_role_ou_de_l_entite() {
+        let role_bas = Plafonds {
+            role: Niveau(1),
+            entite: Niveau(3),
+        };
+        let entite_basse = Plafonds {
+            role: Niveau(3),
+            entite: Niveau(1),
+        };
+        for p in [role_bas, entite_basse] {
+            assert_eq!(
+                verifier(Some(&hab()), &exigence(), p),
+                Err(ErreurHabilitation::NiveauInsuffisant)
+            );
+        }
+    }
+
+    // @security — un agent sur une commande réservée à une personne, même avec la portée ;
+    // une enveloppe qui ne correspond pas à l'habilitation.
+    #[test]
+    fn agent_et_discordance() {
+        let agent = Habilitation {
+            nature_acteur: NatureActeur::Agent,
+            ..hab()
+        };
+        // L'enveloppe d'essai déclare une personne : l'agent est d'abord discordant…
+        assert_eq!(
+            verifier(Some(&agent), &exigence(), LARGES),
+            Err(ErreurHabilitation::Discordante)
+        );
+        // … et refusé comme non humain quand l'enveloppe dit vrai.
+        let mut v = serde_json::to_value(enveloppe(Uuid::nil(), 1, 1)).unwrap();
+        v["nature_acteur"] = "agent".into();
+        let env_agent: Enveloppe = serde_json::from_value(v).unwrap();
+        assert_eq!(
+            verifier_habilitation(Some(&agent), &env_agent, &exigence(), LARGES, t0()),
+            Err(ErreurHabilitation::ActeurNonHumain)
+        );
+        let sans_personne = Exigence {
+            personne_seulement: false,
+            ..exigence()
+        };
+        assert_eq!(
+            verifier_habilitation(Some(&agent), &env_agent, &sans_personne, LARGES, t0()),
+            Ok(())
+        );
+        let autre = Habilitation {
+            sujet: ActeurId::try_from("sujet-fictif-2").unwrap(),
+            ..hab()
+        };
+        assert_eq!(
+            verifier(Some(&autre), &exigence(), LARGES),
+            Err(ErreurHabilitation::Discordante)
+        );
+    }
+
+    struct RegistreEssai(Mutex<BTreeMap<JetonId, Habilitation>>);
+
+    #[async_trait]
+    impl Habilitations for RegistreEssai {
+        async fn deposer(&self, jti: JetonId, h: Habilitation) -> Result<(), ErreurHabilitation> {
+            self.0.lock().unwrap().insert(jti, h);
+            Ok(())
+        }
+        async fn lire(&self, jti: &JetonId) -> Result<Option<Habilitation>, ErreurHabilitation> {
+            Ok(self.0.lock().unwrap().get(jti).cloned())
+        }
+    }
+
+    // @edge — expiration entre l'entrée et le traitement : acceptée à l'entrée, refusée au
+    // traitement, relue par `jti`.
+    #[tokio::test]
+    async fn expiration_entre_entree_et_traitement() {
+        let r = RegistreEssai(Mutex::new(BTreeMap::new()));
+        let h = Habilitation {
+            expire_le: plus(1),
+            ..hab()
+        };
+        r.deposer(JetonId::try_from("jti-fictif-1").unwrap(), h)
+            .await
+            .unwrap();
+        let e = enveloppe(Uuid::nil(), 1, 1);
+        assert_eq!(
+            relire_et_verifier(&r, &e, &exigence(), LARGES, t0()).await,
+            Ok(())
+        );
+        assert_eq!(
+            relire_et_verifier(&r, &e, &exigence(), LARGES, plus(1)).await,
+            Err(ErreurHabilitation::Expiree)
+        );
+        let vide = RegistreEssai(Mutex::new(BTreeMap::new()));
+        assert_eq!(
+            relire_et_verifier(&vide, &e, &exigence(), LARGES, t0()).await,
+            Err(ErreurHabilitation::Absente)
+        );
+    }
+
+    // @edge — forme des portées.
+    #[test]
+    fn forme_des_portees() {
+        assert!(Portee::try_from("associe.rfc.consentir").is_ok());
+        for p in ["", "Associe", "a b", "é", &"a".repeat(65)] {
+            assert_eq!(Portee::try_from(p), Err(ErreurForme::Portee), "{p}");
+        }
+    }
+
+    proptest! {
+        // @edge — propriété : plafond(a, b) ≤ a et ≤ b, et vaut l'un des deux.
+        #[test]
+        fn plafond_borne(a in any::<u8>(), b in any::<u8>()) {
+            let p = plafond(Niveau(a), Niveau(b));
+            prop_assert!(p <= Niveau(a));
+            prop_assert!(p <= Niveau(b));
+            prop_assert!(p == Niveau(a) || p == Niveau(b));
+        }
+    }
+}

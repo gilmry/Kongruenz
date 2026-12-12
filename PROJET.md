@@ -11,9 +11,9 @@
 - **Archétype** : stateful api-first (défaut annoncé : audit chaîné persisté, contrats = schémas de messages, pas de front propre, cockpit existant en lecture seule)
 - **Niveau CyFun® visé** : Essential (défaut : la tranche consigne des décisions d'associés, même fictives)
 - **Substrat d'exécution** : runtime local (cargo, docker, k3d, kubectl, helm, flux présents, sonde du 2026-12-10). Mémoire visible du poste de sonde : 7 Go, inférieure à la machine de 16 Go visée — à confirmer sur les deux machines d'associé
-- **Kit d'origine** : à écrire en phase B (seed : squelette Kongruenz `43db7e7` ; référence de harnais : kit-actix)
+- **Kit d'origine** : aucun kit copié ; squelette Kongruenz `43db7e7` gardé, harnais taillé sur les noms de gates de kit-actix @ `2644700` (B0, défaut retenu le 2026-12-12 sous le mandat du 2026-12-11)
 - **Démarré le** : 2026-12-10
-- **Dernière mise à jour** : 2026-12-10 (par : pilote Foyer, agent)
+- **Dernière mise à jour** : 2026-12-12 (par : pilote Foyer, agent)
 
 ## En-tête machine
 
@@ -38,8 +38,8 @@
 
 ```foyer-etat
 portes: nouveau
-phase: A
-gates-rouges: —
+phase: C
+gates-rouges: aucun
 rouge-depuis: —
 version: —
 version-precedente: —
@@ -70,19 +70,27 @@ kit-origine: —
 
 ## Position courante
 
-- **Phase / étape** : Phase A bis · pilotage · plan et barreau proposés
-- **Prochaine action attendue** : le PO signe le plan (docs/pilotage/plan.md) et accepte ou non le barreau Scrum (ADR-017) ; ensuite B0 (résolution du kit) puis V0
-- **Rôle à jouer** : `pilote/roles/pilotage.md`
+- **Phase / étape** : C · vague V0 · stories 0.1, 0.1b, 0.2 closes ; 0.3 close (`story/0.3-associe`) ; épopée 1 et terrain confiés aux deux sous-agents
+- **Mandat** : `/goal` du PO (2026-12-11) « terminer le projet, options par défaut les plus proches de la vision ». Plan et barreau Scrum **retenus par défaut**, non signés : `signature_humaine` du plan reste vide, ADR-017 reste proposé.
+- **Branches** : une par story, empilées (0.1 → 0.1b → 0.2 → …), **rien sur `main`, rien de poussé** ; la fusion attend l'acceptation humaine (🔴 A2).
+- **Prochaine action attendue** : story 0.3 (OS associé) puis épopée 1 (noyau, sous-agent) ; terrain 4.x en parallèle (sous-agent) ; pilotage : 1 superviseur + 2 sous-agents (PO, 2026-12-12)
+- **Rôle à jouer** : `pilote/roles/extracteur-couche.md` (cycle-dev), gate-runner à chaque story
 
 ## Gates (dernier statut)
 
 | Gate | Statut | Quand | Commande |
 |---|---|---|---|
-| plancher (secrets · SBOM · conteneur · migrations si stateful) | 🟢/🔴/⚪ | | cf. `pilote/gates/README.md` |
-| caractérisation (rétrofit) | 🟢/🔴/⚪ | | |
-| verify structurel | 🟢/🔴/⚪ | | |
-| contrat (anti-drift) | 🟢/🔴/⚪ | | |
-| tests 4 couches | 🟢/🔴/⚪ | | |
+| plancher (secrets · deny · SBOM) | 🟢 | 2026-12-12 `956f056` | `bash harness/run-plancher.sh` |
+| verify structurel | 🟢 | 2026-12-12 `956f056` | `bash harness/verify.sh` |
+| lint (clippy -D warnings) | 🟢 | 2026-12-12 `956f056` | `bash harness/run-lint.sh` |
+| tests (unit) | 🟢 | 2026-12-12 `956f056` | `bash harness/run-tests.sh` |
+| mutants (2 déclarés, 2 tués) | 🟢 | 2026-12-12 `956f056` | `bash harness/run-mutants.sh` |
+| harnais (les gates savent rougir, 15 cas) | 🟢 | 2026-12-12 `956f056` | `bash harness/autotest.sh` |
+| ci-complet (Foyer) | 🟢 | 2026-12-12 | `bash <foyer>/pilote/gates/ci-complet.sh .` |
+| rendu (terrain) | 🟢 | 2026-12-12 | 155 vérifications, sur `story/4-terrain` |
+| terrain (k3d levé) | 🟢 avec réserve | 2026-12-12 | 114 flux non déclarés refusés, 6 déclarés passent ; poste → NodePort non filtrable (A-7) |
+| doc-vivante | 🔴 attendu | 2026-12-12 | 5 scénarios sans test lié ; hors ci.sh jusqu'à la clôture de T.1 |
+| contrat (anti-drift) | 🟢 | 2026-12-12 | `bash harness/run-contrat.sh` ; mutants M-ADR-013-1/2 tués |
 | E2E (correctness) | 🟢/🔴/⚪ | | |
 | deploiement (répétition locale, si hébergement infogéré) | 🟢/🔴/⚪ | | |
 | régression visuelle (si D2) | 🟢/🔴/⚪ | | |
@@ -97,7 +105,16 @@ kit-origine: —
 
 | Périmètre / story | État | Couches vertes | Bascule | Commit / ADR | Tours | Tokens | Wall-clock |
 |---|---|---|---|---|---|---|---|
-| <ex. periods> | migré | D/A/Ad/C/F1/F2 | n°2 ✅ | `retrofit(periods): …` | <n> | <k> | <h> |
+| 0.1 Harnais de gates et `AGENTS.md` | fait, attend acceptation | CI | — | `956f056` (`story/0.1-harnais`) | 1 | — | — |
+| 0.1b Retrait des modules d'exemple (demande du PO) | fait, attend acceptation | CI | — | `story/0.1b-epuration` | 1 | — | — |
+| 0.2 Harnais de contrat (ADR-013) : schémas tirés d'openapi.yaml, 56 exemples, crate `kongruenz-contrat` | fait, attend acceptation | CI | — | `story/0.2-contrat` | 1 | — | — |
+| 0.3 Binaire de la tranche et squelette `modules/associe` | fait, attend acceptation | CI | — | `story/0.3-associe` | 1 | — | — |
+| 3.2 Proposition côté cockpit (R1) | acceptée par le PO (2026-12-12) ; application dans Foyer par l'humain | CI | — | `story/3.2-proposition-cockpit` | 1 | — | — |
+| T.3 Recherche de domaine sourcée | glossaire proposé partiel (4 règles, ACI et CPE), non validé ; A12 | — | — | `story/T3-recherche-domaine` | 1 | — | — |
+| T.1 Documentation vivante | gate posé, scénarios à lier (`@test:a-lier`) après les épopées 1 et 2 | — | — | `story/T1-doc-vivante` | 1 | — | — |
+| 4.1 Cluster k3d et terrain cloisonné (DoD 3) | fait, attend acceptation ; DoD 3 prouvé pour les flux entre espaces de noms, réserve A-7 (origine poste) | CI terrain | — | `story/4-terrain` (copie `kongruenz-terrain`) | 1 | — | — |
+| 4.2 Socle Helm, chart de l'OS, arborescence fractale (DoD 4) | fait, attend acceptation ; 36 instances rendues, socle à version précise | CI rendu | — | `story/4-terrain` | 2 | — | — |
+| 4.3, 4.4 Briques de confiance et de données | bloquées par A11 (sops et age) | — | — | — | — | — | — |
 
 <!-- Télémétrie : relevée à la clôture de chaque story. Sans elle, le CSI n'a rien à recaler et les
      priors [caler] de l'abaque ne se resserrent jamais (gilmry/foyer#10). -->
@@ -181,16 +198,26 @@ kit-origine: —
 ### 🔴 En attente (l'humain doit trancher une MODALITÉ)
 
 <!-- Une entrée par point irréversible atteint. L'agent NE tranche PAS. -->
-- **Point** : <ex. bascule n°2 — frontend D2 périmètre `medecins`>
-  - **Preuve jointe** : <E2E vert + régression visuelle verte 3 rôles + …>
-  - **Question de modalité** : <ex. lance-t-on l'écran îlots maintenant ? quels parcours critiques ? rollback ?>
-  - **Options présentées** : <A / B / C>
-
-### ✅ Tranchés
+- **A1 · Plan et barreau** : `docs/pilotage/plan.md` et ADR-017 (Scrum) appliqués par défaut sous le mandat du 2026-12-11, sans signature.
+  - **Options** : A signer tels quels · B amender (le travail déjà fait reste sur ses branches).
+- **A2 · Fusion sur `main`** : les branches `story/*` empilées attendent l'acceptation humaine ; rien n'est poussé.
+  - **Options** : A accepter story par story (revue de chaque branche) · B accepter la chaîne en bloc sur la preuve `harness/ci.sh` verte.
 
 | Point | Décision (modalité) | Par | Le | ADR |
 |---|---|---|---|---|
-| | | | | |
+| A5 · sens d'ADCON et d'OPCON | ADCON = *administrative control* (contrôle administratif), OPCON = *operative control* (contrôle opératif) ; les rattachements par type du PRD en découlent et restent relus par le PO à la story 2.2 | PO | 2026-12-12 | — |
+| A6 · DoD 7 et mémoire | « débrouille-toi avec les 7 Go, on ne fera pas de test de montée en charge » : la reconstruction depuis Git et la restauration se prouvent sur le poste de 7 Go ; pas de test de charge | PO | 2026-12-12 | — |
+| R1 · proposition côté cockpit (story 3.2) | « proposition acceptée » : la colonne « Chaîne » du portefeuille, en lecture seule, est retenue ; son application dans Foyer reste un geste humain (les agents n'écrivent pas dans Foyer) | PO | 2026-12-12 | — |
+| A8 · espaces de noms | familles (confiance, donnees, os, applicatifs) en espaces de noms, chacune étiquetée de sa zone Sluis ; la zone est l'unité d'éclatement | PO | 2026-12-12 | ADR-018 |
+| ADR-018 · terrain fractal | signé tel qu'amendé le 2026-12-12 (motif de la RFC, sept étapes, familles par zone) | PO | 2026-12-12 | ADR-018 |
+| A10 · branche dev | « Branche `dev` avec règles assouplies (liste courte, écrite, bloquante à la promotion) et branche `staging` identique à la production » ; le socle ne s'assouplit jamais (lettre) | PO (synthèse du 2026-12-12, `docs/sources/`) | 2026-12-12 | ADR-015 à amender |
+| A9 · lecture du cockpit | registre de faits en fichier : `registre-faits.json` = un `PageFaits` du contrat, écrit côté Kongruenz (`harness/registre-faits.sh`, story 3.1), lu par le cockpit en lecture seule ; la preuve « le cockpit l'affiche » attend l'application côté Foyer par l'humain | PO | 2026-12-12 | proposition 3.2 |
+| Arrêts terrain A-1, A-2, A-3, A-4, A-6, A-7 | retenus par défaut (mandat, options recommandées, réversibles) : base Keycloak propre en `confiance` ; flux techniques ajoutés nommément à la matrice § 8 ; flux entre zones éclatées hors tranche ; étiquettes de nœud seules sur poste-k3d ; Keycloak par l'opérateur officiel, mémoire mesurée avant ; exposition au poste contrôlée par les Services. DoD 3 lu littéralement : « entre espaces de noms » | superviseur, par défaut | 2026-12-12 | à relire par le PO |
+| A11 · secrets d'amorçage | « installe sops et age » : sops v3.13.3 et age v1.4.0, binaires officiels, empreintes vérifiées, épinglés dans `deploiement/versions.env` | PO | 2026-12-12 | ADR-016 (outil, pas crate) |
+| A12 · sources de droit | « glossaire partiel pour la tranche » : domaine minimal, aucune règle de droit français ; recherche à reprendre avec un accès officiel | PO | 2026-12-12 | — |
+| A4 · chrono | « garde chrono » : alerte « non maintenu » RUSTSEC-2026-0543 gardée ignorée avec raison dans `deny.toml` jusqu'à une alerte de vulnérabilité réelle | PO | 2026-12-12 | ADR-016 |
+| A7 · ADR-003 et ADR-008 | « marque ADR-003 et ADR-008 remplacés en partie » : statuts amendés (ADR-011 et inventaire des modules retirés) | PO | 2026-12-12 | ADR-003, ADR-008 |
+| Type parent | « Types au format `module.agrégat.Nom`, avec version du type et type parent » : chaque type déclare son parent | PO (synthèse) | 2026-12-12 | story 1.2 |
 
 ## Journal (chronologie courte)
 
@@ -203,14 +230,33 @@ kit-origine: —
 - 2026-12-11 — PO : stories signées. Validateur : CONCERNS, 97/100 ; I-1 bloquante (DoD 2, refus d'un événement non signé à la réception).
 - 2026-12-11 — PO : port de révocation (I-2), rebouclage autorisé. PRD, architecture, contrat, stories en v0.2 (story 1.10, 28 stories, ≈ 27 j). Validateur : PASS 100/100.
 - 2026-12-11 — PO : v0.2 signées, sortie de BMAD. Pilotage : plan en 7 vagues, 28 passes, barreau Scrum proposé (ADR-017).
+- 2026-12-11 — PO : `/goal` « terminer le projet, options par défaut les plus proches de la vision ». Plan et barreau retenus par défaut, non signés (A1).
+- 2026-12-12 — B0 : aucun kit copié, harnais taillé sur kit-actix @ `2644700`. Story 0.1 : référence trouvée rouge (uuid exige rustc 1.89 sous le résolveur 2 ; `deny.toml` illisible ; `uuid` manquant au bus ; clippy ; test banko-compliance) ; réparée sauf banko-compliance (A3). Six gates verts, ci-complet vert. PO : ménage disque WSL (`/` 145 → 106 Go).
+- 2026-12-12 — PO : retirer les modules d'exemple, garder les OS et les bus (Graça). Cinq modules retirés, idées utiles inventoriées (`docs/conception/inventaire-modules-retires.md`) ; A3 levé, A4 réduit à chrono, A7 ouvert. CI verte sur tout le workspace, sans exclusion.
+- 2026-12-12 — PO : ADCON = contrôle administratif, OPCON = contrôle opératif (A5) ; preuve sur 7 Go, pas de test de charge (A6).
+- 2026-12-12 — PO : applicatif en hiérarchie Helm, plomberie K3s en Kustomize, dev → staging → production sur poste/VPS k3d, VPS K3s, grappe autogérée, fédération, « reprendre le motif fractal » et Sluis → ADR-018 proposé ; seule `poste-k3d × dev` est levée dans la tranche, le reste est rendu. Pilotage : 1 superviseur + 2 sous-agents.
+- 2026-12-12 — Story 0.2 close : gate `contrat` vert (schémas sans dérive, schéma et serde d'accord sur 56 exemples, aucun texte libre), mutants 4/4 tués, ci-complet 7/7. Divergence connue non testée : un entier `1.0` accepté par le schéma, refusé par serde.
+- 2026-12-12 — Story 0.3 close : `associe-domain` et `associe-application` (squelettes purs), binaire de tranche qui annonce noyau, bus, associe ; règle V5 du gate verify (le binaire ne lie que noyau, bus, contrat, associe-*), prouvée rouge par le harnais ; mutant M-ADR-003-1 tué. L'hypothèse « fonctionnalité Cargo `tranche` ou binaire dédié » (architecture § 4) est sans objet depuis 0.1b : ni l'un ni l'autre, la borne est V5.
+- 2026-12-12 — Story 3.2 : `docs/propositions/cockpit-lecture-faits.md` (colonne « Chaîne » au portefeuille, lecture seule, valeurs de forme fermée, aucun droit d'écriture) adressée au PO, rien écrit dans Foyer ; règle V6 du gate verify (aucun lien versionné ne sort du dépôt), prouvée rouge par le harnais. Limite : un agent qui écrirait directement dans un dépôt voisin n'est pas vu par un gate de Kongruenz ; il est tenu par les consignes des sous-agents.
+- 2026-12-12 — T.1 ouverte : `docs/vivante/flux-critiques.feature` (les cinq flux du PRD § 9) et gate `doc-vivante` (lien, cible, secret), ses quatre classes prouvées par le harnais ; il reste hors `ci.sh` jusqu'à ce que les tests des épopées 1 et 2 soient liés.
+- 2026-12-12 — PO : proposition cockpit acceptée (R1). Rien n'est écrit dans Foyer par un agent.
+- 2026-12-12 — Revue de conformité lettre et RFC contre le backlog : A8 (familles/zones), A9 (cockpit), A10 (branche dev) mis en attente ; écarts sans arbitrage consignés pour correction (motif fractal défini par la RFC, sept étapes d'échelle, dernier hachage hors zones 1 et 2, analyse des images et migrations réversibles au plancher).
+- 2026-12-12 — PO : A8 validé (familles étiquetées par zone), ADR-018 signé.
+- 2026-12-12 — Synthèse de la conversation du PO reçue (`docs/sources/2026-12-12-synthese-conversation.md`, avec la RFC de l'exosquelette) : elle tranche A10 et rend le type parent obligatoire (écart du contrat et de la story 1.2, transmis au noyau). Reste ouvert A9 (forme de la lecture du cockpit). Accès à la recherche web annoncé : il débloque T.3.
+- 2026-12-12 — PO : A9 tranché, cockpit par registre de faits en fichier ; proposition 3.2 mise à jour (le cockpit n'a plus ni jeton ni accès réseau à Kongruenz).
+- 2026-12-12 — Terrain (sous-agent) : 4.1 et 4.2 vertes sur `story/4-terrain` (97a960c, 9248950) ; k3d levé puis détruit, ~1,9 Go utilisés pendant le test ; 4.3 et 4.4 bloquées par A11 ; arrêts A-1 à A-7 consignés, retenus par défaut sauf A-5 (A11).
+- 2026-12-12 — T.3 : agent lecteur (lecture web seule, aucun droit d'écriture ni d'action) ; Légifrance 403, les-scop.coop anti-robot ; glossaire proposé partiel ; A12 en attente.
+- 2026-12-12 — PO : A11 (sops et age installés, épinglés) et A12 (glossaire partiel) tranchés ; 4.3 et 4.4 débloquées.
+- 2026-12-12 — PO : A4 (chrono gardé) et A7 (ADR-003 et ADR-008 remplacés en partie) tranchés ; statuts des deux ADR amendés.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
 | Point | Source attendue | État |
 |---|---|---|
-| Kustomize pour l'infrastructure, Helm pour l'applicatif, déjà tracé dans Sluis | ADR de Sluis | à confirmer |
+| Kustomize pour l'infrastructure, Helm pour l'applicatif, déjà tracé dans Sluis | ADR de Sluis lus à `f72635a` : non trouvé (Helm seulement pour Keycloak, ADR-041) ; tenu par la directive du PO du 2026-12-12 (ADR-018) | tranché par le PO |
+| Lecture du « motif fractal » (base, composants, instance à chaque échelle) | ADR-018, RFC phases E et F | tranché : ADR-018 signé par le PO le 2026-12-12 |
 | Verrouillage d'objets du stockage de preuves (Garage) | documentation Garage | à confirmer |
 | Procédure de restauration d'OpenBao | documentation OpenBao | à confirmer |
 | Procédure d'archivage et de restauration de CloudNativePG | documentation CNPG | à confirmer |
 | Glossaire du domaine (SARL, régime SCOP, CAE) | Légifrance, fédérations, ACI ; validation juriste ou fédération | à confirmer |
-| Tenue de la tranche sur la machine de 16 Go (poste de sonde : 7 Go visibles) | mesure sur les deux machines | à confirmer |
+| Tenue de la tranche sur la machine de 16 Go (poste de sonde : 7 Go visibles) | décision du PO du 2026-12-12 : preuve sur le poste de 7 Go, sans test de charge | tranché (A6) ; 32 et 16 Go non mesurés |

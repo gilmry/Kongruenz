@@ -1,0 +1,11 @@
+{
+  "sequence": 7,
+  "type": "associe.conflit.EscaladeDecidee",
+  "vocabulaire": "opcon.evenement",
+  "survenu_le": "2026-12-12T10:00:00.123+01:00",
+  "flux_type": "associe.conflit",
+  "flux_id": "0193b8a0-0000-7000-8000-000000000003",
+  "version": 1,
+  "role": "associe",
+  "etat": "conflit_escalade"
+}

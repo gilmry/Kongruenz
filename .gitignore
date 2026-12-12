@@ -32,3 +32,6 @@ secrets/
 koprogo_issues_*.json
 koprogo_labels.json
 *_audit_cache_*.json
+
+# Rapports des gates (régénérés à chaque passage)
+harness/rapports/

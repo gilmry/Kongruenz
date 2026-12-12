@@ -1,0 +1,17 @@
+{
+  "message_id": "0193b8a0-0000-7000-8000-000000000001",
+  "type": "associe.rfc.Proposer",
+  "version": 1,
+  "charge": {
+    "proposition_id": "0193b8a0-0000-7000-8000-000000000002",
+    "sujet": {
+      "espace": "document",
+      "identifiant": "statuts.v3",
+      "empreinte": "abababababababababababababababababababababababababababababababab"
+    },
+    "conflit_escalade": "0193b8a0-0000-7000-8000-000000000003"
+  },
+  "trace_id": "0af7651916cd43dd8448eb211c80319c",
+  "cause": "0193b8a0-0000-7000-8000-000000000003",
+  "@context": "https://schema.org"
+}

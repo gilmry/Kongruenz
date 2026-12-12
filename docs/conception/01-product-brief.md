@@ -99,8 +99,8 @@ Ordonnées de la plus réversible à la moins réversible :
 |---|---|---|
 | **OS** | un module Kongruenz complet (domaine, cas d'usage, adaptateurs) qui porte une entité ou un rôle | RFC, brouillon |
 | **Rôle d'associé** | l'OS qui porte ce qu'un associé peut émettre ; le seul OS de la tranche | sens juridique à confirmer |
-| **ADCON** (chaîne administrative) | fixe les limites : règles, vision, doctrines, carrières, cotation | RFC, brouillon |
-| **OPCON** (chaîne opérationnelle) | conduit les opérations au plus près du terrain | RFC, brouillon |
+| **ADCON** (*administrative control*, contrôle administratif ; défini par le PO le 2026-12-12) | fixe les limites : règles, vision, doctrines, carrières, cotation | RFC, brouillon |
+| **OPCON** (*operative control*, contrôle opératif ; défini par le PO le 2026-12-12) | conduit les opérations au plus près du terrain | RFC, brouillon |
 | **Commande** | une intention, à l'impératif, qui descend par le bus de commandes | noyau existant |
 | **Événement (fait)** | ce qui s'est passé, qui remonte par le bus d'événements ; un type appartient à une seule chaîne | RFC, brouillon |
 | **Enveloppe** | identifiant, type, date, agrégat et version, acteur, rôle, identifiant de jeton, trace, commande causante | lot 1 |

@@ -1,6 +1,7 @@
 [package]
+publish = false
 name = "kongruenz-monolith"
-description = "Binaire monolithe assemblant tous les modules Kongruenz dans un seul processus."
+description = "Binaire de la tranche : le noyau, ses bus et l'OS d'associé dans un seul processus."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,27 +14,7 @@ readme.workspace = true
 [dependencies]
 kongruenz-kernel = { workspace = true }
 kongruenz-event-bus-inmemory = { workspace = true }
-
-# Modules
-koprogo-domain = { path = "../../modules/koprogo/koprogo-domain" }
-koprogo-application = { path = "../../modules/koprogo/koprogo-application" }
-koprogo-infrastructure = { path = "../../modules/koprogo/koprogo-infrastructure" }
-
-banko-domain = { path = "../../modules/banko/banko-domain" }
-banko-application = { path = "../../modules/banko/banko-application" }
-banko-infrastructure = { path = "../../modules/banko/banko-infrastructure" }
-
-gestudio-domain = { path = "../../modules/gestudio/gestudio-domain" }
-gestudio-application = { path = "../../modules/gestudio/gestudio-application" }
-gestudio-infrastructure = { path = "../../modules/gestudio/gestudio-infrastructure" }
-
-taginy-domain = { path = "../../modules/taginy/taginy-domain" }
-taginy-application = { path = "../../modules/taginy/taginy-application" }
-taginy-infrastructure = { path = "../../modules/taginy/taginy-infrastructure" }
-
-digital-flows-domain = { path = "../../modules/digital-flows/digital-flows-domain" }
-digital-flows-application = { path = "../../modules/digital-flows/digital-flows-application" }
-digital-flows-infrastructure = { path = "../../modules/digital-flows/digital-flows-infrastructure" }
+associe-application = { workspace = true }
 
 tokio = { workspace = true, features = ["sync", "rt", "macros", "rt-multi-thread"] }
 
