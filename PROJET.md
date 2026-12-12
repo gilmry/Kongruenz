@@ -205,12 +205,7 @@ kit-origine: —
 - **A4 · Alerte « non maintenu »** ignorée dans `deny.toml` avec raison : RUSTSEC-2026-0543 (chrono, utilisé par le noyau). Le remplacer = nouvelle dépendance (jiff ou time). (unsafe-libyaml est parti avec les modules d'exemple.)
   - **Options** : A garder chrono jusqu'à une alerte de vulnérabilité réelle · B ouvrir un lot de migration vers `jiff` (ADR-016 amendé).
 - **A7 · ADR-003 et ADR-008** nomment des modules retirés le 2026-12-12 (`docs/conception/inventaire-modules-retires.md`) ; un agent n'adopte pas d'amendement.
-  - **Options** : A marquer ADR-003 et ADR-008 « remplacés en partie » (par ADR-011 et l'inventaire) · B les laisser tels quels comme histoire du squelette.- **A11 · Outils `sops` et `age` absents du poste** (arrêt A-5 du terrain, `docs/pilotage/attente-terrain.md` sur `story/4-terrain`) : la story 4.3 chiffre les secrets d'amorçage par SOPS (chemin de Sluis) ; installer ces binaires = nouvelle dépendance d'outil. Bloque 4.3 et 4.4.
-  - **Options** : A installer les binaires officiels épinglés dans `deploiement/versions.env` (chemin de Sluis, recommandé par le terrain) · B pas de SOPS dans la tranche : secrets fictifs générés dans la grappe par un Job, puis rangés dans OpenBao (rien dans le dépôt).
-- **A12 · Sources de droit français inaccessibles à l'agent lecteur** (T.3) : Légifrance répond 403, les-scop.coop oppose un défi anti-robot ; le glossaire (`docs/domaine/glossaire-propose.md`) n'a que le socle ACI et des pages descriptives.
-  - **Options** : A le PO (ou un juriste) fournit les extraits des lois 47-1775, 78-763 et 2014-856, versés dans `docs/sources/`, que l'agent lecteur relève · B la tranche se clôt sur un glossaire partiel, domaine minimal sans règle de droit français (conforme à la lettre), la recherche reprend avec un accès officiel (API PISTE de Légifrance, compte à ouvrir par un humain).
-
-### ✅ Tranchés
+  - **Options** : A marquer ADR-003 et ADR-008 « remplacés en partie » (par ADR-011 et l'inventaire) · B les laisser tels quels comme histoire du squelette.### ✅ Tranchés
 
 | Point | Décision (modalité) | Par | Le | ADR |
 |---|---|---|---|---|
@@ -222,6 +217,8 @@ kit-origine: —
 | A10 · branche dev | « Branche `dev` avec règles assouplies (liste courte, écrite, bloquante à la promotion) et branche `staging` identique à la production » ; le socle ne s'assouplit jamais (lettre) | PO (synthèse du 2026-12-12, `docs/sources/`) | 2026-12-12 | ADR-015 à amender |
 | A9 · lecture du cockpit | registre de faits en fichier : `registre-faits.json` = un `PageFaits` du contrat, écrit côté Kongruenz (`harness/registre-faits.sh`, story 3.1), lu par le cockpit en lecture seule ; la preuve « le cockpit l'affiche » attend l'application côté Foyer par l'humain | PO | 2026-12-12 | proposition 3.2 |
 | Arrêts terrain A-1, A-2, A-3, A-4, A-6, A-7 | retenus par défaut (mandat, options recommandées, réversibles) : base Keycloak propre en `confiance` ; flux techniques ajoutés nommément à la matrice § 8 ; flux entre zones éclatées hors tranche ; étiquettes de nœud seules sur poste-k3d ; Keycloak par l'opérateur officiel, mémoire mesurée avant ; exposition au poste contrôlée par les Services. DoD 3 lu littéralement : « entre espaces de noms » | superviseur, par défaut | 2026-12-12 | à relire par le PO |
+| A11 · secrets d'amorçage | « installe sops et age » : sops v3.13.3 et age v1.4.0, binaires officiels, empreintes vérifiées, épinglés dans `deploiement/versions.env` | PO | 2026-12-12 | ADR-016 (outil, pas crate) |
+| A12 · sources de droit | « glossaire partiel pour la tranche » : domaine minimal, aucune règle de droit français ; recherche à reprendre avec un accès officiel | PO | 2026-12-12 | — |
 | Type parent | « Types au format `module.agrégat.Nom`, avec version du type et type parent » : chaque type déclare son parent | PO (synthèse) | 2026-12-12 | story 1.2 |
 
 ## Journal (chronologie courte)
@@ -251,6 +248,7 @@ kit-origine: —
 - 2026-12-12 — PO : A9 tranché, cockpit par registre de faits en fichier ; proposition 3.2 mise à jour (le cockpit n'a plus ni jeton ni accès réseau à Kongruenz).
 - 2026-12-12 — Terrain (sous-agent) : 4.1 et 4.2 vertes sur `story/4-terrain` (97a960c, 9248950) ; k3d levé puis détruit, ~1,9 Go utilisés pendant le test ; 4.3 et 4.4 bloquées par A11 ; arrêts A-1 à A-7 consignés, retenus par défaut sauf A-5 (A11).
 - 2026-12-12 — T.3 : agent lecteur (lecture web seule, aucun droit d'écriture ni d'action) ; Légifrance 403, les-scop.coop anti-robot ; glossaire proposé partiel ; A12 en attente.
+- 2026-12-12 — PO : A11 (sops et age installés, épinglés) et A12 (glossaire partiel) tranchés ; 4.3 et 4.4 débloquées.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
