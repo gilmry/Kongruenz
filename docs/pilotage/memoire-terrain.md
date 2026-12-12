@@ -48,3 +48,7 @@ la famille `confiance` (2 560 Mio de limites). L'opérateur coûte à lui seul �
 chart (option 2), écart accepté. L'import du royaume est un Job ponctuel (limite 512 Mio, ≈ 6 min à
 la limite de CPU de 1) : non compté ci-dessus, il est terminé au moment de la mesure. Reste pour la
 tranche : CNPG de l'OS et Garage (4.4), l'OS (4.5) `[à confirmer]`.
+
+Même passage rejoué sur `rancher/k3s:v1.35.11-k3s1` (par empreinte, 2026-12-12) : gate `terrain`
+vert de bout en bout, mêmes adresses (API 172.28.0.4, poste 172.28.0.1), total des conteneurs
+1 372 Mio.
