@@ -165,3 +165,4 @@ fédérations. Les points qui en dépendent restent marqués.
 
 Les propositions qui en découlent (registre, PRD, ADR-018, `SECURITY.md`) sont dans
 `docs/pilotage/attente-plancher.md` : un agent ne modifie ni les ADR ni le registre.
+| 105 | `docs/adr/ADR-019-sluis-lite-deploiement-consenti.md` | `Le moteur OpenBao qui délivre ces identifiants` | OpenBao sait délivrer des identifiants éphémères par type (OVH, SSH signé, kubeconfig borné) | toujours marqué | documentation OpenBao, à lire avant la story L.6 | superviseur |
