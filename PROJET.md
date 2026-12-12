@@ -216,6 +216,7 @@ kit-origine: —
 | A1 · plan et barreau | « plan et barreau signés » : `docs/pilotage/plan.md` signé, ADR-017 (Scrum) accepté ; sa clause de révision (agents en parallèle) est atteinte, réexamen Nexus à proposer | PO | 2026-12-12 | ADR-017 |
 | A2 · fusion sur `main` | « fusion en bloc sur CI verte » : les stories closes entrent sur `main` en bloc, chaque bloc après `bash harness/ci.sh` vert ; rien n'est poussé | PO | 2026-12-12 | ADR-015 |
 | Type parent | « Types au format `module.agrégat.Nom`, avec version du type et type parent » : chaque type déclare son parent | PO (synthèse) | 2026-12-12 | story 1.2 |
+| Sluis Lite | « tu crées dans le dépôt Kongruenz un ADR et dans le dépôt Sluis un ADR pour Sluis Lite et on fait converger les deux projets » : ADR-019 (Kongruenz) et Sluis ADR-047 proposés, non signés ; dérogation du PO à la règle « les agents n'écrivent pas dans Sluis », limitée à cet ADR, sur branche locale non poussée ; travail hors tranche, après 4.5 | PO | 2026-12-12 | ADR-019, Sluis ADR-047 |
 | B-1 · version de Rust | « amende ADR-002, passe à Rust 1.89 » : MSRV 1.89, `rust-toolchain.toml` et `rust-version` suivent ; CI complète verte sous 1.89 ; la 2.3 reprend ; option écartée : ignorer les 8 alertes | PO | 2026-12-12 | ADR-002 amendé |
 
 ## Journal (chronologie courte)
@@ -252,6 +253,7 @@ kit-origine: —
 - 2026-12-12 — Associé (`story/2-associe`) : 2.1, 2.2, 3.1 et T.1 (cinq flux liés, doc-vivante dans ci.sh) faits, CI verte, 39/39 mutants tués ; 2.3 arrêtée par B-1 ; B-2 à B-8 consignés dans `docs/pilotage/attente-associe.md`, dont B-8 (ordre de publication aux abonnés, risque réel) confié au noyau.
 - 2026-12-12 — PO : B-1 tranché, ADR-002 amendé (MSRV 1.89) ; CI complète verte sous 1.89 sur `main` (26 mutants tués), après une correction de doc exigée par clippy 1.89.
 - 2026-12-12 — Plancher complet (lettre, point 5) et inventaire T.2 fusionnés sur `main` : Trivy v0.77.0 (images), migrations réversibles, 103 marquages inventoriés (gate `a-confirmer`) ; CI complète verte, 30 mutants tués. Arrêts C-1 (image du binaire à la 4.5), C-2 (rôle `kongruenz_app` à créer avant les migrations, à régler à la fusion de 1.7), C-4 (82 constats datés, premier échu le 2026-12-19 ; k3s v1.35.11 côté terrain) dans `docs/pilotage/attente-plancher.md`.
+- 2026-12-12 — PO : Sluis Lite (MCP local en stdio qui demande, Kongruenz qui consent, Flux qui applique). ADR-019 proposé sur `adr/019-sluis-lite` ; Sluis ADR-047 proposé sur la branche locale `adr/047-sluis-lite` de Sluis (`61f6c1f`), non poussé. Proposition de reprise des briques par Sluis : `docs/propositions/sluis-depuis-terrain.md`.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
