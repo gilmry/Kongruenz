@@ -206,6 +206,7 @@ async fn deux_decisions_concurrentes_une_seule_gagne() {
         ServiceAssocie::new(
             b.journal.clone(),
             b.habilitations.clone(),
+            b.revocations.clone(),
             signataire.clone(),
             Arc::new(FixedClock::new(maintenant())),
             Politique::default(),

@@ -264,6 +264,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "associe-postgres"
+version = "0.1.0"
+dependencies = [
+ "associe-application",
+ "async-trait",
+ "chrono",
+ "kongruenz-contrat",
+ "kongruenz-kernel",
+ "kongruenz-memoire",
+ "kongruenz-postgres",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "async-trait"
 version = "0.1.92"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1502,10 +1520,22 @@ dependencies = [
 name = "kongruenz-monolith"
 version = "0.1.0"
 dependencies = [
+ "actix-web",
  "associe-application",
  "associe-http",
+ "associe-postgres",
+ "async-trait",
+ "chrono",
  "kongruenz-event-bus-inmemory",
  "kongruenz-kernel",
+ "kongruenz-keycloak",
+ "kongruenz-memoire",
+ "kongruenz-openbao",
+ "kongruenz-postgres",
+ "reqwest",
+ "serde_json",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]

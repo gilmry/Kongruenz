@@ -31,6 +31,7 @@ use thiserror::Error;
 use uuid::Uuid;
 
 pub mod absents;
+pub mod ponts;
 
 /// Borne du corps d'une commande : 16 Kio `[à confirmer, attente-associe B-6]`.
 pub const BORNE_CORPS: usize = 16 * 1024;
@@ -38,7 +39,7 @@ pub const BORNE_CORPS: usize = 16 * 1024;
 /// Borne d'un jeton porteur, en octets (celle du `logout_token` du contrat).
 pub const BORNE_JETON: usize = 8192;
 
-/// Refus d'un jeton porteur par son vérificateur.
+/// Refus d'un jeton porteur par son vérificateur, ou sa panne.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Error)]
 pub enum RefusJeton {
     #[error("jeton invalide")]
@@ -47,22 +48,27 @@ pub enum RefusJeton {
     Expire,
     #[error("jeton révoqué")]
     Revoque,
+    /// Les clés du royaume ou un registre ne répondent pas : ce n'est pas un refus (500 sans
+    /// corps, B-6), jamais un 401.
+    #[error("vérification indisponible")]
+    Indisponible,
 }
 
 impl RefusJeton {
-    /// Le code du contrat.
+    /// Le code du contrat ; `None` pour une panne.
     #[must_use]
-    pub const fn code(self) -> CodeRefus {
+    pub const fn code(self) -> Option<CodeRefus> {
         match self {
-            Self::Invalide => CodeRefus::JetonInvalide,
-            Self::Expire => CodeRefus::JetonExpire,
-            Self::Revoque => CodeRefus::JetonRevoque,
+            Self::Invalide => Some(CodeRefus::JetonInvalide),
+            Self::Expire => Some(CodeRefus::JetonExpire),
+            Self::Revoque => Some(CodeRefus::JetonRevoque),
+            Self::Indisponible => None,
         }
     }
 }
 
-/// Vérification d'un jeton porteur (port de l'adaptateur ; le `VerificateurJeton` du noyau et la
-/// vérification RS256 du lot 4 l'implémenteront, attente-associe B-2).
+/// Vérification d'un jeton porteur (port de l'adaptateur ; le `VerificateurJeton` du noyau,
+/// Keycloak en RS256, l'implémente par [`ponts::JetonsNoyau`], story 4.5b).
 ///
 /// Un jeton vérifié rend son émetteur, et son habilitation est déposée sous son `jti`
 /// (ADR-012) : le jeton lui-même n'entre jamais dans l'enveloppe.
@@ -83,8 +89,8 @@ pub trait Sonde: Send + Sync {
 }
 
 /// Inscription d'une révocation reçue par déconnexion back-channel (`POST /v1/revocations`,
-/// SEC-013). Le port `Revocations` du noyau (I-2, story 1.10) l'implémentera ; il est absent de
-/// `main` (attente-associe B-10).
+/// SEC-013). Le port `Revocations` du noyau (I-2, story 1.10) l'implémente par
+/// [`ponts::RevocationsNoyau`] (story 4.5b).
 #[async_trait]
 pub trait Revocations: Send + Sync {
     /// Vérifie `logout_token` comme un jeton, puis inscrit le sujet ou la session qu'il désigne.
@@ -160,7 +166,10 @@ fn jeton_porteur(req: &HttpRequest) -> Result<&str, CodeRefus> {
 /// L'émetteur d'une requête, ou le refus à rendre.
 async fn authentifier(a: &Assemblage, req: &HttpRequest) -> Result<Emetteur, HttpResponse> {
     let jeton = jeton_porteur(req).map_err(refus)?;
-    a.jetons.verifier(jeton).await.map_err(|r| refus(r.code()))
+    a.jetons
+        .verifier(jeton)
+        .await
+        .map_err(|r| r.code().map_or_else(panne, refus))
 }
 
 /// Une trace neuve quand la commande n'en porte pas.
@@ -301,7 +310,7 @@ async fn revoquer(
     }
     match a.revocations.inscrire(&jeton).await {
         Ok(()) => HttpResponse::Ok().finish(),
-        Err(r) => refus_revocation(r.code()),
+        Err(r) => r.code().map_or_else(panne, refus_revocation),
     }
 }
 
@@ -381,13 +390,21 @@ pub fn configurer(cfg: &mut web::ServiceConfig, assemblage: web::Data<Assemblage
 /// # Errors
 /// L'adresse ne peut être écoutée.
 pub fn servir(assemblage: Assemblage, adresse: &str) -> std::io::Result<()> {
+    actix_web::rt::System::new().block_on(servir_sur(assemblage, adresse))
+}
+
+/// Sert `assemblage` sur `adresse` jusqu'à l'arrêt, dans le système actix déjà lancé (le binaire
+/// y prépare d'abord ses adaptateurs réels, story 4.5b).
+///
+/// # Errors
+/// L'adresse ne peut être écoutée.
+pub async fn servir_sur(assemblage: Assemblage, adresse: &str) -> std::io::Result<()> {
     let donnees = web::Data::new(assemblage);
-    actix_web::rt::System::new().block_on(
-        actix_web::HttpServer::new(move || {
-            let d = donnees.clone();
-            actix_web::App::new().configure(move |cfg| configurer(cfg, d))
-        })
-        .bind(adresse)?
-        .run(),
-    )
+    actix_web::HttpServer::new(move || {
+        let d = donnees.clone();
+        actix_web::App::new().configure(move |cfg| configurer(cfg, d))
+    })
+    .bind(adresse)?
+    .run()
+    .await
 }

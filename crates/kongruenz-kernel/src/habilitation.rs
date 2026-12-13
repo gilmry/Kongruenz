@@ -205,22 +205,6 @@ pub async fn verifier_et_deposer(
     }
 }
 
-/// Relit l'habilitation de l'enveloppe par son `jeton_id` et la revérifie, sans interroger les
-/// révocations : forme d'avant la story 1.10, gardée pour l'associé (arrêt A-14, point 7).
-///
-/// # Errors
-/// Une variante de [`ErreurHabilitation`] par refus, ou registre indisponible.
-pub async fn relire_et_verifier(
-    registre: &dyn Habilitations,
-    enveloppe: &Enveloppe,
-    exigence: &Exigence,
-    plafonds: Plafonds,
-    maintenant: OccurredAt,
-) -> Result<(), ErreurHabilitation> {
-    let h = registre.lire(enveloppe.jeton_id()).await?;
-    verifier_habilitation(h.as_ref(), enveloppe, exigence, plafonds, maintenant)
-}
-
 /// Relit l'habilitation de l'enveloppe par son `jeton_id`, la revérifie, puis interroge les
 /// révocations (architecture § 3 : après la revérification).
 ///
@@ -421,8 +405,15 @@ mod tests {
         }
     }
 
+    /// Un registre qui ne révoque rien de l'habilitation d'essai (une autre session).
+    fn aucune() -> UneRevocation {
+        UneRevocation(Some(
+            Deconnexion::new(None, Some(SessionId::try_from("sid-hors").unwrap()), t0()).unwrap(),
+        ))
+    }
+
     // @edge — expiration entre l'entrée et le traitement : acceptée à l'entrée, refusée au
-    // traitement, relue par `jti`.
+    // traitement, relue par `jti` (la forme sans révocations est retirée, A-14 option A).
     #[tokio::test]
     async fn expiration_entre_entree_et_traitement() {
         let r = RegistreEssai(Mutex::new(BTreeMap::new()));
@@ -435,16 +426,16 @@ mod tests {
             .unwrap();
         let e = enveloppe(Uuid::nil(), 1, 1);
         assert_eq!(
-            relire_et_verifier(&r, &e, &exigence(), LARGES, t0()).await,
+            relire_et_verifier_revocations(&r, &aucune(), &e, &exigence(), LARGES, t0()).await,
             Ok(())
         );
         assert_eq!(
-            relire_et_verifier(&r, &e, &exigence(), LARGES, plus(1)).await,
+            relire_et_verifier_revocations(&r, &aucune(), &e, &exigence(), LARGES, plus(1)).await,
             Err(ErreurHabilitation::Expiree)
         );
         let vide = RegistreEssai(Mutex::new(BTreeMap::new()));
         assert_eq!(
-            relire_et_verifier(&vide, &e, &exigence(), LARGES, t0()).await,
+            relire_et_verifier_revocations(&vide, &aucune(), &e, &exigence(), LARGES, t0()).await,
             Err(ErreurHabilitation::Absente)
         );
     }

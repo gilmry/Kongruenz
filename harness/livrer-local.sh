@@ -24,6 +24,7 @@ source "$D/versions.env"
 export KZ_GRAPPE=kongruenz-livre KZ_REGISTRE=kongruenz-registre-livre KZ_REGISTRE_PORT=5112 KZ_PORTS_HOTE="31080 31081 31082"
 source "$KZ_RACINE/harness/terrain-lever.sh"
 source "$KZ_RACINE/harness/smoke-os.sh"
+source "$KZ_RACINE/harness/flux-os.sh"
 L="$KZ_RACINE/deploiement/poste-k3d/local/livre"; mkdir -p "$L"; chmod 700 "$L"
 export KUBECONFIG="$L/kubeconfig"
 ADRESSE="http://127.0.0.1:$(port_hote 30081)"
@@ -100,6 +101,15 @@ if [ ! -d "$L/secrets-chiffres" ]; then
   secrets_chiffres "$T/secrets" && mv "$T/secrets" "$L/secrets-chiffres"
 else
   echo "  secrets chiffrés de la première livraison repris ($L/secrets-chiffres)"
+  # Un secret ajouté depuis la première livraison (story 4.5b : rôle applicatif, jeton OpenBao de
+  # l'OS) est tiré et chiffré ; ceux qui existent ne sont jamais retirés (aucune valeur ne change).
+  secrets_chiffres "$T/neufs" >/dev/null
+  for f in "$T"/neufs/zone-*/*.sops.yaml; do
+    z="$(basename "$(dirname "$f")")"
+    [ -e "$L/secrets-chiffres/$z/$(basename "$f")" ] && continue
+    cp "$f" "$L/secrets-chiffres/$z/" && echo "  secret ajouté : $z/$(basename "$f" .sops.yaml)"
+  done
+  rm -rf "$T/neufs"
 fi
 
 etape "charts, image de l'OS et artefact du commit courant au registre local"
@@ -107,12 +117,14 @@ pousser_charts
 pousser_image_os
 pousser_artefact "$L/secrets-chiffres"
 amorcer_flux
+dns_poste
 timeout 120 flux reconcile source oci deploiement -n flux-system >/dev/null 2>&1 || true
 attendre_ks 600s plomberie-zone-1 plomberie-zone-2 techniques secrets-zone-1 secrets-zone-2
 
 etape "OpenBao : initialisé une fois, déverrouillé à chaque levée"
 openbao_pret
 echo "  OpenBao descellé ; transit et clé signature-audit présents"
+openbao_jeton_os
 
 etape "Keycloak, Garage, base de l'OS"
 attendre_keycloak
@@ -122,17 +134,34 @@ kubectl -n donnees wait cluster/os-pg --for=condition=Ready --timeout=900s >/dev
 garage_ouvrir
 garage_buckets
 garage_fermer
+os_base_migrer
+
+# La pile repoussée garde sa version (0.1.0) : source-controller compare la version, pas le contenu,
+# et garde la pile qu'il a déjà (attente-4.5 E-12). Une grappe déjà livrée tournerait donc l'ancienne
+# configuration ; on retire le HelmChart en cache pour que helm-controller le recrée et tire la pile.
+attendre_ks 900s os-zone-1
+kubectl -n flux-system delete helmcharts.source.toolkit.fluxcd.io os-os --ignore-not-found --wait=true >/dev/null \
+  || echec "retrait de la pile de l'OS en cache"
+timeout 300 flux reconcile helmrelease os -n os >/dev/null 2>&1 || echec "HelmRelease de l'OS après la pile repoussée"
+kubectl -n flux-system wait helmcharts.source.toolkit.fluxcd.io/os-os --for=condition=Ready --timeout=300s >/dev/null \
+  || echec "pile de l'OS non retirée du registre local"
+# helm-controller ne compare que la version de la pile et les valeurs : même version, mêmes valeurs,
+# il ne relance pas la mise à jour. Elle est forcée une fois, sur la pile qu'on vient de tirer.
+timeout 300 flux reconcile helmrelease os -n os --force >/dev/null 2>&1 || echec "mise à jour forcée de la HelmRelease de l'OS"
 
 os_attendre
 
 etape "smoke"
 smoke_os "$ADRESSE" || echec "smoke de l'OS livré"
-c="$(curl -s -o /dev/null -w '%{http_code}' --max-time 8 "$ADRESSE/pret")"
-echo "  /pret : HTTP $c (503 attendu tant que le binaire branche des ports absents, attente-4.5 E-1)"
+pret_os "$ADRESSE" || echec "/pret de l'OS jamais 200 : base, OpenBao ou Keycloak injoignable depuis l'OS (attente-4.5 E-1)"
+echo "  /pret : HTTP 200 (base, OpenBao, Keycloak, vue reconstruite)"
+
+etape "flux critiques contre l'OS livré (story 4.5b)"
+flux_os "$ADRESSE" "http://127.0.0.1:$(port_hote 30080)" || echec "flux critiques de l'OS livré"
 
 echo ""
 echo "livraison: 🟢 poste-k3d × dev livré et LAISSÉ LEVÉ — grappe $KZ_GRAPPE"
 echo "  OS d'associé : $ADRESSE   (/sante, /pret, POST /v1/commandes)"
-echo "  Keycloak     : http://127.0.0.1:$(port_hote 30080)/realms/kongruenz-essai"
+echo "  Keycloak     : http://127.0.0.1:$(port_hote 30080)/realms/kongruenz-tranche"
 echo "  kubectl      : KUBECONFIG=deploiement/poste-k3d/local/livre/kubeconfig kubectl get pods -A"
 arret_dit

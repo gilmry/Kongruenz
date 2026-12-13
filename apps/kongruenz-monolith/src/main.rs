@@ -1,14 +1,19 @@
 //! # kongruenz-monolith
 //!
 //! Binaire de la **première tranche** : le noyau, ses bus et l'OS d'associé tournent dans un
-//! seul processus et partagent un `InMemoryEventBus`. Il ne monte rien d'autre : le gate
-//! `verify` (règle V5) refuse qu'il lie un crate du workspace hors noyau, bus, contrat et
-//! des trois crates de l'associé (story 0.3, story 2.3).
+//! seul processus et partagent un `InMemoryEventBus`. Il ne monte aucun autre module : le gate
+//! `verify` (règle V5) refuse qu'il lie un crate du workspace hors noyau, bus, contrat, crates de
+//! l'associé et adaptateurs du noyau (story 0.3, story 2.3, story 4.5b).
 //!
 //! Il sert le contrat HTTP (`associe-http`, `docs/contrat/openapi.yaml`) sur `KZ_ECOUTE`
-//! (défaut `127.0.0.1:8080` `[à confirmer]`). Tant que la vérification des jetons (lot 4), le
-//! signataire et les habilitations réels ne sont pas livrés, il branche des ports absents qui
-//! refusent tout : aucun jeton accepté, `/pret` à 503 (attente-associe B-9).
+//! (défaut `127.0.0.1:8080` `[à confirmer]`). Ses adaptateurs se lisent de l'environnement
+//! (`config`) :
+//! - configuration complète : base de l'OS, OpenBao transit et Keycloak (story 4.5b,
+//!   attente-4.5 E-1) ;
+//! - aucune configuration : ports absents qui refusent tout, aucun jeton accepté, `/pret` à 503
+//!   (développement sans service, attente-associe B-9) ;
+//! - configuration partielle ou hors forme : refus de démarrer, les noms seuls (jamais les
+//!   valeurs).
 
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -25,50 +30,81 @@ use kongruenz_kernel::audit::{CleId, Trousseau};
 use kongruenz_kernel::event_bus::EventBus;
 use kongruenz_kernel::time::{Clock, SystemClock};
 
+mod branchement;
+mod config;
+
 /// Ce que le binaire monte, dans l'ordre où il le monte.
 const MODULES: [&str; 4] = ["noyau", "bus", associe_application::MODULE, "http"];
 
 /// Adresse d'écoute par défaut.
 const ECOUTE: &str = "127.0.0.1:8080";
 
-fn main() -> ExitCode {
-    // L'EventBus partagé : un seul InMemoryEventBus pour la tranche.
-    let event_bus: Arc<dyn EventBus> = Arc::new(InMemoryEventBus::new());
-    drop(event_bus);
-
-    let Ok(cle) = CleId::try_from("absente".to_owned()) else {
-        eprintln!("kongruenz: nom de clé hors forme");
-        return ExitCode::FAILURE;
-    };
+/// Les ports absents : tout est refusé, rien n'est écrit.
+fn absents() -> Result<Assemblage, &'static str> {
+    let cle = CleId::try_from("absente".to_owned()).map_err(|_| "nom de clé hors forme")?;
     let horloge: Arc<dyn Clock> = Arc::new(SystemClock);
     let journal = Arc::new(JournalAuditMemoire::new());
-    let Ok(mut service) = ServiceAssocie::new(
+    let mut service = ServiceAssocie::new(
         journal.clone(),
         Arc::new(HabilitationsAbsentes),
+        Arc::new(RevocationsAbsentes),
         Arc::new(SignataireAbsent::new(cle)),
         horloge.clone(),
         Politique::default(),
-    ) else {
-        eprintln!("kongruenz: table des vocabulaires invalide");
-        return ExitCode::FAILURE;
-    };
+    )
+    .map_err(|_| "table des vocabulaires invalide")?;
     let trousseau: SourceTrousseau = Arc::new(Trousseau::new);
     let projection = Arc::new(Projection::new(trousseau.clone()));
     service.abonner(projection.clone());
     let lecture = Lecture::new(journal, projection, trousseau, horloge.clone());
-    let assemblage = Assemblage {
+    Ok(Assemblage {
         service: Arc::new(service),
         lecture: Arc::new(lecture),
         jetons: Arc::new(JetonsAbsents),
         horloge,
         sonde: Arc::new(NonPret),
         revocations: Arc::new(RevocationsAbsentes),
-    };
+    })
+}
 
+fn main() -> ExitCode {
+    // L'EventBus partagé : un seul InMemoryEventBus pour la tranche.
+    let event_bus: Arc<dyn EventBus> = Arc::new(InMemoryEventBus::new());
+    drop(event_bus);
+
+    let configuration = match config::lire(|n| std::env::var(n).ok()) {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("kongruenz: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
     let adresse = std::env::var("KZ_ECOUTE").unwrap_or_else(|_| ECOUTE.to_owned());
-    println!("modules montés : {}", MODULES.join(", "));
-    if associe_http::servir(assemblage, &adresse).is_err() {
-        eprintln!("kongruenz: écoute impossible");
+    let servi = actix_web::rt::System::new().block_on(async move {
+        let assemblage = configuration
+            .as_ref()
+            .map_or_else(absents, branchement::assembler);
+        let assemblage = match assemblage {
+            Ok(a) => a,
+            Err(nom) => {
+                eprintln!("kongruenz: branchement impossible : {nom}");
+                return Err(());
+            }
+        };
+        println!("modules montés : {}", MODULES.join(", "));
+        println!(
+            "adaptateurs : {}",
+            if configuration.is_some() {
+                "base, OpenBao, Keycloak"
+            } else {
+                "absents (refus de tout)"
+            }
+        );
+        associe_http::servir_sur(assemblage, &adresse)
+            .await
+            .map_err(|_| eprintln!("kongruenz: écoute impossible"))
+    });
+    if servi.is_err() {
         return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS

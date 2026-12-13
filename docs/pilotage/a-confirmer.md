@@ -182,7 +182,6 @@ fédérations. Les points qui en dépendent restent marqués.
 | 132 | `harness/run-services.sh` | `celui du poste` | uid de l'image Keycloak égal à celui du poste ailleurs que sur ce poste (story 1.8) | toujours marqué | — | terrain |
 | 133 | `docs/pilotage/attente-noyau.md` | `durée de vie des jetons du royaume` | rétention des déconnexions en mémoire égale à la durée de vie des jetons plus la tolérance (A-14, story 1.10) | toujours marqué | — | exploitation |
 | 134 | `deploiement/applicatif/briques/zone-1/garage.yaml` | `Verrouillage d'objets (ajout seul) : non trouvé dans la documentation de la v2.6.0 [à confirmer].` | Garage sans verrouillage d'objets : bucket `preuves` pas en ajout seul | confirmé | S1 | terrain, R4 (PO) |
-| 135 | `deploiement/applicatif/briques/zone-2/royaume-essai.yaml` | `son Service y est [à confirmer].` | nom du Service de l'OS pour la déconnexion back-channel | toujours marqué | — | terrain, story 4.5 |
 | 136 | `deploiement/plomberie/flux.yaml` | `Autres substrats : [à confirmer] à leur levée (adresse des serveurs, souvent plusieurs).` | adresse de l'API hors poste-k3d | toujours marqué | — | terrain (au premier VPS) |
 | 137 | `docs/conception/04-epics-stories.md` | `restauration (4.6).` | verrouillage d'objets de Garage (R4) | confirmé | S1 | terrain, R4 (PO) |
 | 138 | `docs/pilotage/attente-terrain.md` | `(constaté ; mécanisme exact` | pourquoi kube-router n'ouvre pas un ipBlock pris dans le réseau des pods | toujours marqué | — | terrain |
@@ -199,6 +198,11 @@ fédérations. Les points qui en dépendent restent marqués.
 | 149 | `docs/pilotage/attente-l1.md` | `## L1-5 — Portées du registre d'habilitations` | noms et exigences des portées du déploiement, posés en L.2 | toujours marqué | attente-l1 L1-5 | PO, story L.2 |
 | 150 | `docs/pilotage/attente-l1.md` | `## L1-6 — Flux au contrat, projection reportée` | `FluxType` étendu à `deploiement.demande` ; `Fait.etat` et `Fait.role` inchangés | toujours marqué | attente-l1 L1-6 | PO, stories L.2 et L.3 |
 | 151 | `docs/pilotage/attente-l1.md` | `## L1-8 — Nom du champ d'identifiant de la demande` | l'identifiant s'appelle `demande_id` | toujours marqué | attente-l1 L1-8 | PO |
+| 152 | `apps/kongruenz-monolith/src/config.rs` | `durée de vie des jetons du royaume` | rétention des déconnexions du binaire (330 s par défaut : jeton de 300 s et 30 s de tolérance) | toujours marqué | attente-4.5 E-11 ; même point que n° 133 | exploitation |
+| 153 | `crates/kongruenz-postgres/migrations/0002_sequence.up.sql` | `lecture de la vue` | une séquence d'identité tirée à l'insertion peut devenir visible hors d'ordre sous écritures concurrentes | toujours marqué | attente-4.5 E-7 | noyau, A-9 (PO) |
+| 154 | `docs/pilotage/attente-4.5.md` | `lecture de la vue sous écritures concurrentes` | même point que n° 153, dit dans E-7 | toujours marqué | attente-4.5 E-7 | noyau, A-9 (PO) |
+| 155 | `docs/pilotage/attente-4.5.md` | `durée de vie des jetons du royaume` | même point que n° 133 et 152, dit dans E-11 | toujours marqué | attente-4.5 E-11 | exploitation |
+| 156 | `docs/pilotage/attente-4.5.md` | `relivraison de Taginy ou de Carnet` | les piles de Taginy et de Carnet, repoussées sous la même version sur une grappe déjà livrée, gardent-elles l'ancienne (comme l'OS, E-12) ? | toujours marqué | attente-4.5 E-12 | D.1 |
 
 ## Décompte
 

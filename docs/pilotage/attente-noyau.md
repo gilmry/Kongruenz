@@ -426,3 +426,9 @@ adaptateur en mémoire (`RevocationsMemoire`), vérification du `logout_token` d
    - Recommandation : A, par l'associé, à sa prochaine story ; le noyau n'a touché aux
      fichiers de l'associé que pour la fusion (trois littéraux `Habilitation` de ses tests,
      complétés par `emis_le` et `session: None`).
+   - **Tranché par le PO le 2026-12-12 : option A. Appliquée** (story 4.5b,
+     `story/4.5b-flux-grappe`) : `ServiceAssocie::new` reçoit le port `Revocations` (troisième
+     argument) et appelle `relire_et_verifier_revocations` ; la forme à cinq arguments est
+     retirée du noyau. Le binaire partage un seul registre entre `POST /v1/revocations` et le
+     service. Tests : `modules/associe/associe-application/tests/revocation.rs` ; mutant
+     `M-SEC-001-3`.

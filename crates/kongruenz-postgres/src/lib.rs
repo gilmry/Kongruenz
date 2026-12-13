@@ -10,8 +10,9 @@
 //! la charge fermée, les hachages et la signature. Une relecture rend donc une entrée égale à
 //! celle qui a été écrite, que [`kongruenz_kernel::audit::verifier_chaine`] juge à l'identique.
 //!
-//! Le schéma (`migrations/0001_audit.*.sql`) est **proposé** (A-9) : il n'est appliqué qu'à des
-//! bases de test éphémères.
+//! Le schéma (`migrations/0001_audit.*.sql`, `0002_sequence.*.sql`) est **proposé** (A-9) : il
+//! n'est appliqué qu'à des bases de test éphémères et à la base de l'OS de la grappe de dev
+//! (données fictives, réversible ; attente-4.5 E-7), jamais à une base de production.
 
 use async_trait::async_trait;
 use kongruenz_kernel::audit::{CleId, EntreeAudit, SignatureEntree};
@@ -27,6 +28,10 @@ use uuid::Uuid;
 pub const MIGRATION_0001_MONTANTE: &str = include_str!("../migrations/0001_audit.up.sql");
 /// Migration descendante 0001.
 pub const MIGRATION_0001_DESCENDANTE: &str = include_str!("../migrations/0001_audit.down.sql");
+/// Migration montante 0002 (séquence globale des entrées, story 4.5b).
+pub const MIGRATION_0002_MONTANTE: &str = include_str!("../migrations/0002_sequence.up.sql");
+/// Migration descendante 0002.
+pub const MIGRATION_0002_DESCENDANTE: &str = include_str!("../migrations/0002_sequence.down.sql");
 
 /// Une ligne de `audit_entrees`, telle que stockée.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -147,6 +152,29 @@ impl MagasinAuditPostgres {
     pub const fn new(pool: PgPool) -> Self {
         Self { pool }
     }
+
+    /// Un magasin dont les connexions s'ouvrent à la demande (le binaire démarre même si la
+    /// base ne répond pas encore ; `/pret` le dit), chaque attente de connexion bornée à 5 s.
+    ///
+    /// # Errors
+    /// [`ErreurMagasin::Indisponible`] si l'adresse est hors forme. L'erreur ne porte pas
+    /// l'adresse (elle contient un mot de passe).
+    pub fn paresseux(url: &str) -> Result<Self, ErreurMagasin> {
+        sqlx::postgres::PgPoolOptions::new()
+            .max_connections(5)
+            .acquire_timeout(std::time::Duration::from_secs(5))
+            .connect_lazy(url)
+            .map(Self::new)
+            .map_err(indisponible)
+    }
+
+    /// Vrai si la base répond à une requête triviale.
+    pub async fn joignable(&self) -> bool {
+        sqlx::query_scalar::<_, i32>("SELECT 1")
+            .fetch_one(&self.pool)
+            .await
+            .is_ok()
+    }
 }
 
 const COLONNES: &str = "flux_type, flux_id, version, message_id, enveloppe, charge, hash_charge, \
@@ -164,25 +192,112 @@ impl LectureAudit for MagasinAuditPostgres {
         .fetch_all(&self.pool)
         .await
         .map_err(indisponible)?;
+        lignes.iter().map(|l| ligne(l)?.en_entree()).collect()
+    }
+}
+
+/// Une ligne lue de `audit_entrees` (colonnes [`COLONNES`]).
+fn ligne(l: &sqlx::postgres::PgRow) -> Result<LigneAudit, ErreurMagasin> {
+    Ok(LigneAudit {
+        flux_type: l.try_get("flux_type").map_err(indisponible)?,
+        flux_id: l.try_get("flux_id").map_err(indisponible)?,
+        version: l.try_get("version").map_err(indisponible)?,
+        message_id: l.try_get("message_id").map_err(indisponible)?,
+        enveloppe: l.try_get("enveloppe").map_err(indisponible)?,
+        charge: l.try_get("charge").map_err(indisponible)?,
+        hash_charge: l.try_get("hash_charge").map_err(indisponible)?,
+        hash_precedent: l.try_get("hash_precedent").map_err(indisponible)?,
+        hash_entree: l.try_get("hash_entree").map_err(indisponible)?,
+        cle_id: l.try_get("cle_id").map_err(indisponible)?,
+        signature: l.try_get("signature").map_err(indisponible)?,
+    })
+}
+
+impl MagasinAuditPostgres {
+    /// Au plus `limite` entrées de séquence strictement supérieure à `apres`, dans l'ordre des
+    /// séquences (migration 0002) : la lecture de la vue.
+    ///
+    /// # Errors
+    /// [`ErreurMagasin::Indisponible`] ; [`ErreurMagasin::Illisible`] pour une ligne hors forme.
+    pub async fn lire_depuis(
+        &self,
+        apres: u64,
+        limite: usize,
+    ) -> Result<Vec<(u64, EntreeAudit)>, ErreurMagasin> {
+        let apres = i64::try_from(apres).map_err(|_| ErreurMagasin::Illisible)?;
+        let limite = i64::try_from(limite).map_err(|_| ErreurMagasin::Illisible)?;
+        let lignes = sqlx::query(&format!(
+            "SELECT sequence, {COLONNES} FROM audit_entrees \
+             WHERE sequence > $1 ORDER BY sequence LIMIT $2"
+        ))
+        .bind(apres)
+        .bind(limite)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(indisponible)?;
         lignes
-            .into_iter()
+            .iter()
             .map(|l| {
-                LigneAudit {
-                    flux_type: l.try_get("flux_type").map_err(indisponible)?,
-                    flux_id: l.try_get("flux_id").map_err(indisponible)?,
-                    version: l.try_get("version").map_err(indisponible)?,
-                    message_id: l.try_get("message_id").map_err(indisponible)?,
-                    enveloppe: l.try_get("enveloppe").map_err(indisponible)?,
-                    charge: l.try_get("charge").map_err(indisponible)?,
-                    hash_charge: l.try_get("hash_charge").map_err(indisponible)?,
-                    hash_precedent: l.try_get("hash_precedent").map_err(indisponible)?,
-                    hash_entree: l.try_get("hash_entree").map_err(indisponible)?,
-                    cle_id: l.try_get("cle_id").map_err(indisponible)?,
-                    signature: l.try_get("signature").map_err(indisponible)?,
-                }
-                .en_entree()
+                let sequence: i64 = l.try_get("sequence").map_err(indisponible)?;
+                let sequence = u64::try_from(sequence).map_err(|_| ErreurMagasin::Illisible)?;
+                Ok((sequence, ligne(l)?.en_entree()?))
             })
             .collect()
+    }
+
+    /// Ajoute `entree` et marque `traite` dans une transaction, comme [`MagasinAudit::ajouter`],
+    /// et rend la séquence globale de l'entrée (migration 0002).
+    ///
+    /// # Errors
+    /// Comme [`MagasinAudit::ajouter`].
+    pub async fn ajouter_rang(
+        &self,
+        entree: EntreeAudit,
+        traite: MessageTraite,
+    ) -> Result<u64, ErreurMagasin> {
+        let recue = entree.version();
+        let l = LigneAudit::depuis_entree(&entree)?;
+        let mut tx = self.pool.begin().await.map_err(indisponible)?;
+        let derniere: Option<i64> = sqlx::query_scalar(
+            "SELECT max(version) FROM audit_entrees WHERE flux_type = $1 AND flux_id = $2",
+        )
+        .bind(&l.flux_type)
+        .bind(l.flux_id)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(indisponible)?;
+        let attendue =
+            Version(u64::try_from(derniere.unwrap_or(0)).map_err(|_| ErreurMagasin::Illisible)?)
+                .next();
+        if recue != attendue {
+            return Err(ErreurMagasin::ConflitDeVersion { attendue, recue });
+        }
+        sqlx::query("INSERT INTO messages_traites (message_id, resultat) VALUES ($1, $2)")
+            .bind(traite.message_id.0)
+            .bind(&traite.resultat)
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| erreur(&e, recue))?;
+        let sequence: i64 = sqlx::query_scalar(&format!(
+            "INSERT INTO audit_entrees ({COLONNES}) \
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING sequence"
+        ))
+        .bind(&l.flux_type)
+        .bind(l.flux_id)
+        .bind(l.version)
+        .bind(l.message_id)
+        .bind(&l.enveloppe)
+        .bind(&l.charge)
+        .bind(&l.hash_charge)
+        .bind(&l.hash_precedent)
+        .bind(&l.hash_entree)
+        .bind(&l.cle_id)
+        .bind(&l.signature)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(|e| erreur(&e, recue))?;
+        tx.commit().await.map_err(|e| erreur(&e, recue))?;
+        u64::try_from(sequence).map_err(|_| ErreurMagasin::Illisible)
     }
 }
 
@@ -216,48 +331,7 @@ impl MagasinAudit for MagasinAuditPostgres {
         entree: EntreeAudit,
         traite: MessageTraite,
     ) -> Result<(), ErreurMagasin> {
-        let recue = entree.version();
-        let l = LigneAudit::depuis_entree(&entree)?;
-        let mut tx = self.pool.begin().await.map_err(indisponible)?;
-        let derniere: Option<i64> = sqlx::query_scalar(
-            "SELECT max(version) FROM audit_entrees WHERE flux_type = $1 AND flux_id = $2",
-        )
-        .bind(&l.flux_type)
-        .bind(l.flux_id)
-        .fetch_one(&mut *tx)
-        .await
-        .map_err(indisponible)?;
-        let attendue =
-            Version(u64::try_from(derniere.unwrap_or(0)).map_err(|_| ErreurMagasin::Illisible)?)
-                .next();
-        if recue != attendue {
-            return Err(ErreurMagasin::ConflitDeVersion { attendue, recue });
-        }
-        sqlx::query("INSERT INTO messages_traites (message_id, resultat) VALUES ($1, $2)")
-            .bind(traite.message_id.0)
-            .bind(&traite.resultat)
-            .execute(&mut *tx)
-            .await
-            .map_err(|e| erreur(&e, recue))?;
-        sqlx::query(&format!(
-            "INSERT INTO audit_entrees ({COLONNES}) \
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)"
-        ))
-        .bind(&l.flux_type)
-        .bind(l.flux_id)
-        .bind(l.version)
-        .bind(l.message_id)
-        .bind(&l.enveloppe)
-        .bind(&l.charge)
-        .bind(&l.hash_charge)
-        .bind(&l.hash_precedent)
-        .bind(&l.hash_entree)
-        .bind(&l.cle_id)
-        .bind(&l.signature)
-        .execute(&mut *tx)
-        .await
-        .map_err(|e| erreur(&e, recue))?;
-        tx.commit().await.map_err(|e| erreur(&e, recue))
+        self.ajouter_rang(entree, traite).await.map(|_| ())
     }
 }
 

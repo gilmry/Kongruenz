@@ -14,3 +14,16 @@ smoke_os() {
   [ "$c" = 401 ] || { echo "smoke: 🔴 commande sans jeton : HTTP $c, attendu 401"; return 1; }
   echo "smoke: 🟢 $b : /sante 200 ; commande sans jeton refusée (401)"
 }
+
+# pret_os <adresse de base> [délai en s, 180] : `/pret` à 200 dans le délai (story 4.5b : base,
+# OpenBao, Keycloak joignables depuis l'OS et vue reconstruite). 0 si oui.
+pret_os() {
+  local b="$1" delai="${2:-180}" debut c
+  debut=$(date +%s)
+  while :; do
+    c="$(curl -s -o /dev/null -w '%{http_code}' --max-time 8 "$b/pret" 2>/dev/null)"
+    [ "$c" = 200 ] && return 0
+    [ $(( $(date +%s) - debut )) -lt "$delai" ] || { echo "smoke: 🔴 $b/pret : HTTP $c après ${delai} s, attendu 200"; return 1; }
+    sleep 3
+  done
+}

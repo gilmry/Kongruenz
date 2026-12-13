@@ -55,9 +55,10 @@ attendre "postgres prêt ($pg)" 90 docker exec "$pg" pg_isready -h 127.0.0.1 -U 
 port="$(docker port "$pg" 5432/tcp | head -1 | sed 's/.*://')"
 docker exec -i "$pg" psql -q -U postgres -v ON_ERROR_STOP=1 \
   -c "CREATE ROLE kongruenz_app LOGIN PASSWORD '$app'" >/dev/null
-docker exec -i "$pg" psql -q -U postgres -v ON_ERROR_STOP=1 \
-  < crates/kongruenz-postgres/migrations/0001_audit.up.sql >/dev/null
-echo "  ✓ migration 0001 et rôle applicatif"
+for m in crates/kongruenz-postgres/migrations/*.up.sql; do
+  docker exec -i "$pg" psql -q -U postgres -v ON_ERROR_STOP=1 < "$m" >/dev/null
+done
+echo "  ✓ migrations 0001, 0002 et rôle applicatif"
 
 # --- OpenBao transit (story 1.9) --------------------------------------------------------------
 # Serveur de dev (en mémoire, descellé, jeton racine tiré ici). Le jeton applicatif n'a que la
@@ -125,7 +126,7 @@ export KZ_KC_MDP="$mdp_kc"
 export KZ_KC_HOTE_DECONNEXION="$hote_dec"
 export KZ_KC_PORT_DECONNEXION="$port_dec"
 
-lourd cargo test --quiet -p kongruenz-postgres -p kongruenz-openbao -p kongruenz-keycloak --test services \
+lourd cargo test --quiet -p kongruenz-postgres -p kongruenz-openbao -p kongruenz-keycloak -p associe-postgres -p kongruenz-monolith --test services \
   -- --ignored --test-threads=1 \
   2>&1 | tee "$journal" || { echo "services: 🔴 un test échoue (voir ci-dessus)."; exit 1; }
 

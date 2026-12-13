@@ -1,7 +1,7 @@
 //! Les cas d'usage du rôle d'associé : un traitement par commande (architecture § 2).
 //!
-//! Ordre : forme (type connu, vocabulaire, charge du type) ; habilitation relue par `jti` et
-//! revérifiée (ADR-012) ; idempotence par `message_id` (le même message rend le même accusé) ;
+//! Ordre : forme (type connu, vocabulaire, charge du type) ; habilitation relue par `jti`,
+//! revérifiée, puis confrontée aux révocations (ADR-012 amendé, story 1.10, A-14 option A) ; idempotence par `message_id` (le même message rend le même accusé) ;
 //! repli de l'agrégat, décision du domaine ; enveloppe du fait (`cause` = la commande) ; scellé
 //! (haché et signé, ADR-011) ; ajout au journal avec le marquage de la commande ; publication aux
 //! abonnés, seulement après l'ajout.
@@ -15,8 +15,10 @@ use kongruenz_kernel::audit::{EntreeAudit, ErreurAudit, Signataire, sceller};
 use kongruenz_kernel::enveloppe::{Enveloppe, MessageId};
 use kongruenz_kernel::event_store::{StreamId, Version};
 use kongruenz_kernel::habilitation::{
-    ErreurHabilitation, Exigence, Habilitations, Niveau, Plafonds, Portee, relire_et_verifier,
+    ErreurHabilitation, Exigence, Habilitations, Niveau, Plafonds, Portee,
+    relire_et_verifier_revocations,
 };
+use kongruenz_kernel::revocation::Revocations;
 use kongruenz_kernel::time::{Clock, OccurredAt};
 use kongruenz_kernel::vocabulaire::{ErreurVocabulaire, TableVocabulaires};
 use thiserror::Error;
@@ -184,6 +186,7 @@ pub fn flux(agregat: &str, id: Uuid) -> StreamId {
 pub struct ServiceAssocie {
     journal: Arc<dyn JournalAudit>,
     habilitations: Arc<dyn Habilitations>,
+    revocations: Arc<dyn Revocations>,
     signataire: Arc<dyn Signataire>,
     horloge: Arc<dyn Clock>,
     politique: Politique,
@@ -200,7 +203,9 @@ impl std::fmt::Debug for ServiceAssocie {
 }
 
 impl ServiceAssocie {
-    /// Assemble les cas d'usage sur leurs ports.
+    /// Assemble les cas d'usage sur leurs ports. `revocations` est le registre où l'adaptateur
+    /// de déconnexion inscrit les sessions fermées (`POST /v1/revocations`) : le même, pour
+    /// qu'une déconnexion reçue compte à la commande suivante (A-14, option A).
     ///
     /// # Errors
     /// Si la table des dix types ne se construit pas (impossible par construction ; testé au
@@ -208,6 +213,7 @@ impl ServiceAssocie {
     pub fn new(
         journal: Arc<dyn JournalAudit>,
         habilitations: Arc<dyn Habilitations>,
+        revocations: Arc<dyn Revocations>,
         signataire: Arc<dyn Signataire>,
         horloge: Arc<dyn Clock>,
         politique: Politique,
@@ -215,6 +221,7 @@ impl ServiceAssocie {
         Ok(Self {
             journal,
             habilitations,
+            revocations,
             signataire,
             horloge,
             politique,
@@ -246,15 +253,18 @@ impl ServiceAssocie {
         else {
             return Err(ErreurCommande::PasUneCommande);
         };
-        // Droits : relus par `jti` et revérifiés au traitement.
+        // Droits : relus par `jti`, revérifiés au traitement, puis confrontés aux révocations
+        // (une session fermée est refusée `jeton_revoque` ; un registre en panne n'est pas un
+        // accord).
         let maintenant = self.horloge.now();
         let exigence = Exigence {
             portee: Portee::try_from(portee).map_err(|_| ErreurCommande::SchemaInvalide)?,
             niveau_requis: self.politique.niveau_requis,
             personne_seulement: true,
         };
-        relire_et_verifier(
+        relire_et_verifier_revocations(
             self.habilitations.as_ref(),
+            self.revocations.as_ref(),
             env,
             &exigence,
             self.politique.plafonds,

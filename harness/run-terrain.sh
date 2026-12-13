@@ -39,6 +39,8 @@ source "$D/versions.env"
 # livraison locale, harness/livrer-local.sh). L'environnement ne les change pas ici.
 unset KZ_GRAPPE KZ_REGISTRE KZ_REGISTRE_PORT KZ_PORTS_HOTE
 source "$KZ_RACINE/harness/terrain-lever.sh"
+source "$KZ_RACINE/harness/smoke-os.sh"
+source "$KZ_RACINE/harness/flux-os.sh"
 GRAPPE="$KZ_GRAPPE"; REGISTRE="$KZ_REGISTRE"
 L="$KZ_RACINE/deploiement/poste-k3d/local"
 R="$KZ_RACINE/harness/rapports/terrain"; mkdir -p "$R"
@@ -165,6 +167,7 @@ pousser_artefact "$T/secrets"
 
 etape "amorce Flux : une Kustomization par zone, secrets déchiffrés par Flux"
 amorcer_flux
+dns_poste
 attendre_ks 600s plomberie-zone-1 plomberie-zone-2 techniques secrets-zone-1 secrets-zone-2
 # Flux a déchiffré : la valeur du secret dans la grappe a l'empreinte de la valeur tirée.
 while read -r ns nom cle emp; do
@@ -216,7 +219,7 @@ echo "  signature d'avant le redémarrage : toujours vérifiée (stockage persis
 etape "Keycloak : opérateur, base propre, royaume de test"
 attendre_keycloak
 jeton() {  # <client> <données…> : imprime exp − iat du jeton d'accès, ou ECHEC
-  curl -s --max-time 20 "http://127.0.0.1:30080/realms/kongruenz-essai/protocol/openid-connect/token" -d "client_id=$1" "${@:2}" \
+  curl -s --max-time 20 "http://127.0.0.1:30080/realms/kongruenz-tranche/protocol/openid-connect/token" -d "client_id=$1" "${@:2}" \
     | python3 -c 'import json,sys,base64
 d=json.load(sys.stdin); t=d.get("access_token")
 if not t: print("ECHEC"); sys.exit()
@@ -238,6 +241,9 @@ attendre_ks 1200s secrets-zone-1 briques-zone-1
 kubectl -n donnees rollout status statefulset/garage --timeout=300s >/dev/null || echec "Garage non prêt"
 kubectl -n donnees wait cluster/os-pg --for=condition=Ready --timeout=900s >/dev/null || echec "os-pg non prête"
 echo "  Garage prêt ; os-pg prête"
+# Story 4.5b : rôle applicatif, migrations, jeton OpenBao de l'OS (avant que l'OS ne démarre prêt).
+os_base_migrer
+openbao_jeton_os
 # Accès depuis le poste par port-forward (harness/terrain-lever.sh : garage_ouvrir, admin, s3).
 garage_ouvrir
 trap 'garage_fermer; menage' EXIT
@@ -335,17 +341,15 @@ garage_fermer
 
 # ------------------------------------------------------------------------------------------------
 # Story 4.5 : l'OS d'associé, image construite depuis les fichiers suivis, déployée par Flux, rejoué
-# par son port déclaré au poste. Le binaire de `main` branche des ports absents (attente-4.5, E-1) :
-# tout jeton est refusé et `/pret` répond 503. Le gate le dit tel quel et ne compte comme prouvé que
-# ce qui l'est (flux 4 en partie) ; les flux 1, 2, 3 et 5 attendent les adaptateurs du noyau.
+# par son port déclaré au poste. Story 4.5b : branché sur os-pg (rôle applicatif), OpenBao transit
+# et Keycloak ; `/pret` à 200, puis les flux critiques par HTTP (harness/flux-os.sh).
 # ------------------------------------------------------------------------------------------------
 os_attendre
 
-etape "OS : santé par son port déclaré, disponibilité dite telle quelle"
+etape "OS : santé et disponibilité par son port déclaré"
 c="$(code_os GET /sante)"; [ "$c" = 200 ] || echec "/sante de l'OS : HTTP $c"
-c="$(code_os GET /pret)"
-[ "$c" = 503 ] || echec "/pret de l'OS : HTTP $c ; attendu 503 tant que les ports sont absents (attente-4.5, E-1) : si les adaptateurs sont branchés, rejouer les flux 1, 2, 3 et 5 ici"
-echo "  /sante 200 ; /pret 503 : ports absents (signataire, jetons, habilitations), le pod n'est jamais prêt (E-1)"
+pret_os "http://127.0.0.1:$(port_hote 30081)" 300 || echec "/pret de l'OS jamais 200 : base, OpenBao ou Keycloak injoignable depuis l'OS (attente-4.5, E-1)"
+echo "  /sante 200 ; /pret 200 : base, OpenBao, Keycloak joignables, vue reconstruite"
 
 etape "@negative (flux 4) : jetons refusés, sans écho de la charge"
 graine="graine-4-5-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
@@ -359,14 +363,11 @@ c="$(commande "")"; pas_d_echo "sans jeton"; [ "$c" = 401 ] || echec "commande s
 c2="$(commande "eyJhbGciOiJub25lIn0.eyJzdWIiOiJmYXV4In0.")"; pas_d_echo "jeton forgé"; [ "$c2" = 401 ] || echec "jeton forgé (alg none) : HTTP $c2, attendu 401"  # gitleaks:allow (jeton forgé exprès, alg none, sujet « faux » : doit être refusé)
 j_agent="$(jeton_brut os-agent -d grant_type=client_credentials --data-urlencode "client_secret@"<(lire_royaume secret-agent))"
 [ "$j_agent" != ECHEC ] || echec "jeton d'agent non obtenu de Keycloak"
-c3="$(commande "$j_agent")"; pas_d_echo "jeton d'agent"
-case "$c3" in 401|403) ;; *) echec "jeton d'agent valide : HTTP $c3, attendu un refus (401 ou 403)" ;; esac
-j_pers="$(jeton_brut os-personne -d grant_type=password -d username=personne-fictive-1 --data-urlencode "password@"<(lire_royaume mot-de-passe-personne-1))"  # gitleaks:allow (compte fictif du royaume de test)
-[ "$j_pers" != ECHEC ] || echec "jeton de personne non obtenu de Keycloak"
-c4="$(commande "$j_pers")"; pas_d_echo "jeton de personne"
-echo "  sans jeton $c ; jeton forgé $c2 ; jeton d'agent de Keycloak $c3 ; aucune réponse ne reprend la charge semée" | tee "$R/flux-4.txt"
-echo "  jeton de personne VALIDE de Keycloak : HTTP $c4 — refusé lui aussi : le vérificateur est absent (E-1),"
-echo "  donc le refus du flux 4 n'est pas encore celui d'un jeton jugé ; flux 1, 2, 3, 5 : non prouvés ici" | tee -a "$R/flux-4.txt"
+echo "  sans jeton $c ; jeton forgé $c2 ; aucune réponse ne reprend la charge semée" | tee "$R/flux-4.txt"
+
+etape "flux critiques contre l'OS déployé (story 4.5b)"
+flux_os "http://127.0.0.1:$(port_hote 30081)" "http://127.0.0.1:$(port_hote 30080)" | tee "$R/flux-os.txt"
+[ "${PIPESTATUS[0]}" = 0 ] || echec "flux critiques de l'OS déployé"
 
 etape "OS : latence (95ᵉ centile) et mémoire — mesure, pas gate (story 4.5, v0.2 I-5)"
 mesurer() {  # <libellé> <n> <commande curl…> : 95ᵉ centile et médiane en ms
@@ -405,7 +406,7 @@ echo "$exposes" | sed 's/^/  /'
 [ "$exposes" = "confiance/keycloak-poste associe-vers-keycloak
 os/os-poste associe-vers-os" ] || echec "un Service exposé au poste n'est pas déclaré, ou un déclaré manque"
 code_poste() { curl -s -o /dev/null -w '%{http_code}' --max-time 8 "http://127.0.0.1:$1${2:-/}" 2>/dev/null; }
-[ "$(code_poste 30080 /realms/kongruenz-essai)" = 200 ] || echec "Keycloak injoignable depuis le poste par son Service déclaré"
+[ "$(code_poste 30080 /realms/kongruenz-tranche)" = 200 ] || echec "Keycloak injoignable depuis le poste par son Service déclaré"
 [ "$(code_poste 30081 /sante)" = 200 ] || echec "OS injoignable depuis le poste par son Service déclaré"
 [ "$(code_poste 30082)" = 000 ] || echec "le port 30082 du poste répond sans Service déclaré"
 echo "  30080 → Keycloak (déclaré, HTTP 200) ; 30081 → OS (déclaré, /sante 200) ; 30082 : aucune réponse"
@@ -414,10 +415,10 @@ echo "  30080 → Keycloak (déclaré, HTTP 200) ; 30081 → OS (déclaré, /san
 flux suspend kustomization plomberie-zone-2 >/dev/null 2>&1 || echec "suspension de plomberie-zone-2"
 kubectl -n confiance get netpol associe-vers-keycloak-entree -o yaml >"$T/np-poste.yaml"
 kubectl -n confiance delete netpol associe-vers-keycloak-entree >/dev/null
-sleep 8; sans="$(code_poste 30080 /realms/kongruenz-essai)"
+sleep 8; sans="$(code_poste 30080 /realms/kongruenz-tranche)"
 flux resume kustomization plomberie-zone-2 >/dev/null 2>&1 || echec "reprise de plomberie-zone-2"
 attendre_ks 300s plomberie-zone-2
-timeout 60 bash -c 'until [ "$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 http://127.0.0.1:30080/realms/kongruenz-essai)" = 200 ]; do sleep 3; done' \
+timeout 60 bash -c 'until [ "$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 http://127.0.0.1:30080/realms/kongruenz-tranche)" = 200 ]; do sleep 3; done' \
   || echec "ouverture rétablie par Flux, Keycloak toujours injoignable"
 [ "$sans" = 000 ] || echec "sans son ouverture déclarée, Keycloak répond encore au poste (HTTP $sans)"
 echo "  contre-épreuve : ouverture retirée → aucune réponse ; rétablie par Flux → 200"

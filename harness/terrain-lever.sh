@@ -272,6 +272,8 @@ pousser_artefact() {
   tar -C "$D" --exclude=./poste-k3d/local --exclude='*.tgz' --exclude=Chart.lock -cf - . | tar -C "$ART" -xf -
   cp -r "$1"/zone-* "$ART/secrets/dev/"
   cp "$T/image-os.yaml" "$ART/applicatif/os/poste-k3d-dev/image.yaml"
+  # L'émetteur attendu des jetons suit le port de l'hôte où le poste appelle Keycloak (story 4.5b).
+  sed -i "s|http://127.0.0.1:30080/|http://127.0.0.1:$(port_hote 30080)/|" "$ART/applicatif/os/poste-k3d-dev/instance.yaml"
   grep -rl 'PRIVATE KEY\|AGE-SECRET-KEY' "$ART" | grep -q . && echec "une clé privée dans l'artefact"
   rev="$(git -C "$KZ_RACINE" branch --show-current 2>/dev/null || echo local)@sha1:$(git -C "$KZ_RACINE" rev-parse HEAD 2>/dev/null || echo 0000000000000000000000000000000000000000)"
   timeout 120 flux push artifact "oci://127.0.0.1:$KZ_REGISTRE_PORT/kongruenz/deploiement:dev" --path="$ART" \
@@ -284,6 +286,27 @@ pousser_artefact() {
 amorcer_flux() {
   kustomize build "$D/poste-k3d/flux-dev" | sed "s|k3d-kongruenz-registre:5000|k3d-$KZ_REGISTRE:5000|g" \
     | kubectl apply -f - >/dev/null || echec "amorce Flux"
+}
+
+# dns_poste : chaque domaine de recherche hérité du poste (resolv.conf du nœud k3d, ex. le domaine
+# de Tailscale) reçoit de CoreDNS une réponse « nom inconnu » immédiate. Sans elle, une question pour
+# ce domaine reste sans réponse ; le résolveur musl des images statiques s'arrête alors au lieu de
+# passer au nom absolu, et l'OS ne joint plus ni OpenBao, ni sa base, ni Keycloak (attente-4.5 E-14).
+# Rejouable ; aucun domaine du poste n'a à être joint depuis la grappe (Internet refusé).
+dns_poste() {
+  local domaines d conf=""
+  domaines="$(docker exec "k3d-$KZ_GRAPPE-server-0" sh -c 'sed -n "s/^search //p" /etc/resolv.conf' 2>/dev/null)"
+  for d in $domaines; do
+    case "$d" in *cluster.local) continue ;; esac
+    [[ "$d" =~ ^[A-Za-z0-9.-]+$ ]] || echec "domaine de recherche du poste hors forme"
+    conf+="$d:53 {"$'\n'"    errors"$'\n'"    template ANY ANY {"$'\n'"        rcode NXDOMAIN"$'\n'"    }"$'\n'"}"$'\n'
+  done
+  [ -n "$conf" ] || { echo "  DNS : aucun domaine de recherche hérité du poste"; return 0; }
+  kubectl -n kube-system create configmap coredns-custom --from-literal=poste.server="$conf" --dry-run=client -o yaml \
+    | kubectl apply -f - >/dev/null || echec "domaines du poste dans CoreDNS"
+  kubectl -n kube-system rollout restart deployment/coredns >/dev/null \
+    && kubectl -n kube-system rollout status deployment/coredns --timeout=180s >/dev/null || echec "CoreDNS redémarré"
+  echo "  DNS : domaines du poste refusés tout de suite ($(echo $domaines | tr -s ' ' ','))"
 }
 
 attendre_ks() {  # <délai> <kustomization…>
@@ -326,16 +349,65 @@ openbao_pret() {
     || bao_racine "bao write -f transit/keys/signature-audit type=ed25519 exportable=false" >/dev/null || echec "clé de transit"
 }
 
+# bao_racine_avec <commande bao…> : comme bao_racine ; la suite de l'entrée standard (après le
+# jeton racine) va à la commande. Une valeur secrète passe ainsi par l'entrée, jamais en argument.
+bao_racine_avec() {
+  { age -d -i "$L/cle-age-test-zone-2.txt" "$L/parts-openbao.age" | python3 -c 'import json,sys; print(json.load(sys.stdin)["root_token"])'; cat; } \
+    | kubectl -n confiance exec -i openbao-0 -- sh -c "read -r BAO_TOKEN; export BAO_TOKEN; $*"
+}
+
+# openbao_jeton_os : politique `os-signature` (signer avec `signature-audit`, lire sa description) et
+# jeton de l'OS sous l'identifiant tiré dans le secret `os-associe-openbao` (story 4.5b, attente-4.5
+# E-10). Rejouable : un jeton vivant n'est pas recréé ; un jeton échu (768 h) l'est.
+openbao_jeton_os() {
+  printf '%s\n' 'path "transit/sign/signature-audit" { capabilities = ["update"] }' \
+    'path "transit/keys/signature-audit" { capabilities = ["read"] }' \
+    | bao_racine_avec "bao policy write os-signature - >/dev/null" || echec "politique os-signature"
+  timeout 300 bash -c 'until kubectl -n os get secret os-associe-openbao >/dev/null 2>&1; do sleep 5; done' \
+    || echec "secret os-associe-openbao absent (Flux, secrets-zone-1)"
+  sec os os-associe-openbao jeton | bao_racine_avec \
+    'read -r ID; printf "%s" "$ID" | bao write auth/token/lookup token=- >/dev/null 2>&1 || printf "%s" "$ID" | bao write auth/token/create-orphan id=- policies=os-signature ttl=768h no_default_policy=true >/dev/null' \
+    || echec "jeton OpenBao de l'OS"
+  echo "  politique os-signature et jeton de l'OS présents (valeur jamais affichée)"
+}
+
+# os_base_migrer : rôle applicatif `kongruenz_app` (géré par CNPG) présent, puis migrations du
+# schéma PROPOSÉ (A-9) jouées par le propriétaire `kongruenz`, chacune une fois (attente-4.5 E-7).
+os_base_migrer() {
+  local primaire m
+  primaire="$(kubectl -n donnees get pod -l cnpg.io/cluster=os-pg,cnpg.io/instanceRole=primary -o jsonpath='{.items[0].metadata.name}')"
+  [ -n "$primaire" ] || echec "primaire de os-pg introuvable"
+  psql_os() { kubectl -n donnees exec -i "$primaire" -c postgres -- psql -U postgres -d kongruenz -v ON_ERROR_STOP=1 -qtA "$@"; }
+  timeout 300 bash -c 'until kubectl -n donnees exec "$1" -c postgres -- psql -U postgres -d kongruenz -tAc "SELECT 1 FROM pg_roles WHERE rolname = '"'"'kongruenz_app'"'"'" 2>/dev/null | grep -q 1; do sleep 5; done' _ "$primaire" \
+    || echec "rôle kongruenz_app absent de os-pg (rôle géré par CNPG)"
+  if [ "$(psql_os -c "SELECT to_regclass('public.audit_entrees') IS NULL")" = t ]; then
+    m="$KZ_RACINE/crates/kongruenz-postgres/migrations/0001_audit.up.sql"
+    { echo "SET ROLE kongruenz;"; cat "$m"; } | psql_os >/dev/null || echec "migration 0001"
+    echo "  migration 0001 appliquée"
+  fi
+  if [ "$(psql_os -c "SELECT count(*) FROM information_schema.columns WHERE table_name = 'audit_entrees' AND column_name = 'sequence'")" = 0 ]; then
+    m="$KZ_RACINE/crates/kongruenz-postgres/migrations/0002_sequence.up.sql"
+    { echo "SET ROLE kongruenz;"; cat "$m"; } | psql_os >/dev/null || echec "migration 0002"
+    echo "  migration 0002 appliquée"
+  fi
+  # CNPG ne laisse pas PUBLIC se connecter (ACL de la base : `=T/kongruenz`), à la différence du
+  # PostgreSQL éphémère du gate `services` : le rôle applicatif reçoit CONNECT, du propriétaire,
+  # à chaque passage (idempotent ; attente-4.5 E-13).
+  echo "SET ROLE kongruenz; GRANT CONNECT ON DATABASE kongruenz TO kongruenz_app;" | psql_os >/dev/null \
+    || echec "droit de connexion du rôle applicatif"
+  echo "  base de l'OS : rôle applicatif présent et autorisé à se connecter, migrations 0001 et 0002 en place"
+}
+
 attendre_keycloak() {
   attendre_ks 1500s briques-zone-2
   kubectl -n confiance wait keycloak/keycloak --for=condition=Ready --timeout=900s >/dev/null || echec "Keycloak non prêt"
-  kubectl -n confiance wait keycloakrealmimport/royaume-essai --for=condition=Done --timeout=1200s >/dev/null || echec "royaume non importé"
-  echo "  Keycloak prêt, royaume kongruenz-essai importé"
+  kubectl -n confiance wait keycloakrealmimport/royaume-tranche --for=condition=Done --timeout=1200s >/dev/null || echec "royaume non importé"
+  echo "  Keycloak prêt, royaume kongruenz-tranche importé"
 }
 
 # jeton <client> <données…> : jeton d'accès du royaume de test (par le port de l'hôte de Keycloak).
 jeton_brut() {
-  curl -s --max-time 20 "http://127.0.0.1:$(port_hote 30080)/realms/kongruenz-essai/protocol/openid-connect/token" -d "client_id=$1" "${@:2}" \
+  curl -s --max-time 20 "http://127.0.0.1:$(port_hote 30080)/realms/kongruenz-tranche/protocol/openid-connect/token" -d "client_id=$1" "${@:2}" \
     | python3 -c 'import json,sys; print(json.load(sys.stdin).get("access_token") or "ECHEC")' 2>/dev/null || echo ECHEC
 }
 lire_royaume() { kubectl -n confiance get secret royaume-essai -o jsonpath="{.data.$1}" | base64 -d; }

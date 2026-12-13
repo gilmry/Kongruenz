@@ -30,7 +30,8 @@ use kongruenz_kernel::time::OccurredAt;
 use kongruenz_kernel::vocabulaire::Charge;
 use kongruenz_memoire::SignataireLocal;
 use kongruenz_postgres::{
-    MIGRATION_0001_DESCENDANTE, MIGRATION_0001_MONTANTE, MagasinAuditPostgres,
+    MIGRATION_0001_DESCENDANTE, MIGRATION_0001_MONTANTE, MIGRATION_0002_DESCENDANTE,
+    MIGRATION_0002_MONTANTE, MagasinAuditPostgres,
 };
 use serde::{Deserialize, Serialize};
 use sqlx::postgres::PgPoolOptions;
@@ -393,6 +394,10 @@ async fn migration_descendante_puis_montante() {
             .any(|l| l.starts_with("kongruenz_app:") && l.ends_with(":UPDATE"))
     );
     admin
+        .execute(MIGRATION_0002_DESCENDANTE)
+        .await
+        .expect("descente 0002");
+    admin
         .execute(MIGRATION_0001_DESCENDANTE)
         .await
         .expect("descente");
@@ -405,5 +410,58 @@ async fn migration_descendante_puis_montante() {
         .execute(MIGRATION_0001_MONTANTE)
         .await
         .expect("montée");
+    admin
+        .execute(MIGRATION_0002_MONTANTE)
+        .await
+        .expect("montée 0002");
     assert_eq!(instantane(&admin).await, avant);
+}
+
+// @happy @edge — story 4.5b : chaque ajout rend sa séquence globale, croissante ; la lecture
+// ordonnée rend les entrées après une séquence, bornée, dans l'ordre ; la séquence ne s'écrit
+// pas (colonne d'identité) et le rôle applicatif n'a besoin d'aucun droit sur elle.
+#[tokio::test]
+#[ignore = "service : KZ_SERVICES (harness/run-services.sh)"]
+async fn sequence_globale_et_lecture_ordonnee() {
+    let m = magasin().await;
+    let s = SignataireLocal::new("local-essai").expect("signataire");
+    let (a, b) = (Uuid::now_v7(), Uuid::now_v7());
+    let mut rangs = Vec::new();
+    let mut precedentes: [Option<kongruenz_kernel::audit::EntreeAudit>; 2] = [None, None];
+    for (i, agregat) in [a, b, a].into_iter().enumerate() {
+        let k = usize::from(agregat == b);
+        let v = precedentes[k].as_ref().map_or(1, |e| e.version().0 + 1);
+        let e = sceller(
+            precedentes[k].as_ref(),
+            enveloppe(agregat, v),
+            &Proposee {
+                zeta: u32::try_from(i).unwrap(),
+                alpha: "fictif".to_owned(),
+            },
+            &s,
+        )
+        .await
+        .expect("scellé");
+        let traite = MessageTraite {
+            message_id: e.enveloppe.message_id(),
+            resultat: b"{}".to_vec(),
+        };
+        rangs.push(m.ajouter_rang(e.clone(), traite).await.expect("ajout"));
+        precedentes[k] = Some(e);
+    }
+    assert!(rangs.windows(2).all(|w| w[0] < w[1]), "{rangs:?}");
+    let lus = m.lire_depuis(rangs[0], 2).await.expect("lecture");
+    assert_eq!(
+        lus.iter().map(|(r, _)| *r).collect::<Vec<_>>(),
+        rangs[1..].to_vec()
+    );
+    assert_eq!(lus[0].1.flux().aggregate_id, b);
+    assert_eq!(lus[1].1.flux().aggregate_id, a);
+    assert!(m.lire_depuis(rangs[2], 10).await.expect("fin").is_empty());
+    // La séquence ne s'écrit pas, même par le rôle applicatif.
+    let app = pool("KZ_PG_APP").await;
+    let refus = sqlx::query("UPDATE audit_entrees SET sequence = 1 WHERE false")
+        .execute(&app)
+        .await;
+    assert!(refus.is_err());
 }

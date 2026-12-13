@@ -541,8 +541,8 @@ tests = ["associe-application::flux_3_retouche_en_base_rompt_la_chaine"]
 id = "M-SEC-001-1"
 protege = "SEC-001"
 fichier = "modules/associe/associe-http/src/lib.rs"
-avant = "    a.jetons.verifier(jeton).await.map_err(|r| refus(r.code()))\n"
-apres = "    a.jetons.verifier(jeton).await.map_err(|_| refus(CodeRefus::JetonInvalide))\n"
+avant = "        .map_err(|r| r.code().map_or_else(panne, refus))\n"
+apres = "        .map_err(|_| refus(CodeRefus::JetonInvalide))\n"
 tests = ["associe-http::chaque_code_de_refus_atteint_sans_echo"]
 
 [[mutant]]
@@ -552,6 +552,16 @@ fichier = "modules/associe/associe-http/src/lib.rs"
 avant = "    if let Err(r) = authentifier(&a, &req).await {\n        return r;\n    }\n    let Ok(p) = web::Query"
 apres = "    let Ok(p) = web::Query"
 tests = ["associe-http::lecture_servie_selon_le_contrat"]
+
+# A-14, option A (décision du PO du 2026-12-12) : l'associé revérifie chaque commande avec les
+# révocations ; une session fermée est refusée `jeton_revoque` (PRD FR-006 v0.2, SEC-001).
+[[mutant]]
+id = "M-SEC-001-3"
+protege = "SEC-001"
+fichier = "modules/associe/associe-application/src/service.rs"
+avant = "            maintenant,\n        )\n        .await?;\n        // Idempotence"
+apres = "            maintenant,\n        )\n        .await\n        .or_else(|e| if e == ErreurHabilitation::Revoquee { Ok(()) } else { Err(e) })?;\n        // Idempotence"
+tests = ["associe-application::session_fermee_commande_refusee_jeton_revoque"]
 
 [[mutant]]
 id = "M-SEC-003-1"
@@ -582,9 +592,19 @@ tests = ["associe-http::chaque_code_de_refus_atteint_sans_echo"]
 id = "M-SEC-013-1"
 protege = "SEC-013"
 fichier = "modules/associe/associe-http/src/lib.rs"
-avant = "        Err(r) => refus_revocation(r.code()),\n"
+avant = "        Err(r) => r.code().map_or_else(panne, refus_revocation),\n"
 apres = "        Err(_) => HttpResponse::Ok().finish(),\n"
 tests = ["associe-http::revocation_inscrite_puis_jeton_refuse"]
+
+# Story 4.5b — pont vers le port de révocation du noyau : un `logout_token` non vérifié ne révoque
+# rien (SEC-013 : fausse déconnexion).
+[[mutant]]
+id = "M-SEC-013-2"
+protege = "SEC-013"
+fichier = "modules/associe/associe-http/src/ponts.rs"
+avant = "        recevoir_deconnexion(\n            self.verificateur.as_ref(),\n            self.registre.as_ref(),\n            logout_token,\n        )\n        .await\n        .map_err(RefusJeton::from)\n"
+apres = "        let _ = logout_token;\n        Ok(())\n"
+tests = ["associe-http::fausse_deconnexion_ne_revoque_rien"]
 
 # Story L.1 — types et contrat du déploiement consenti (ADR-019). Chaque mutant affaiblit le schéma
 # ou le type Rust sur un seul point ; un contre-exemple de docs/contrat/exemples/Commande le tue.

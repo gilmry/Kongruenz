@@ -243,6 +243,7 @@ async fn chaque_code_de_refus_atteint_sans_echo() {
         ServiceAssocie::new(
             b.journal.clone(),
             b.habilitations.clone(),
+            b.revocations.clone(),
             Arc::new(SignataireAbsent::new(
                 CleId::try_from("absente".to_owned()).unwrap(),
             )),

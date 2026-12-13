@@ -101,6 +101,134 @@ Le gate `plancher` (Gitleaks sur l'arbre de travail) a relevé la clé age de TE
 - **Option 2.** L'état local quitte l'arbre du dépôt (par exemple `~/.local/state/kongruenz/`) ;
   Gitleaks reste entier, au prix d'un chemin hors dépôt dans le harnais.
 
+## Story 4.5b — l'OS branché sur ses adaptateurs réels (2026-12-12)
+
+E-1 est traité par la branche `story/4.5b-flux-grappe` : le binaire lit sa configuration dans
+l'environnement (`apps/kongruenz-monolith/src/config.rs`) et se branche sur os-pg, OpenBao transit et
+Keycloak (`branchement.rs`) ; sans configuration, il garde les ports absents ; une configuration
+partielle l'arrête en ne citant que des noms. Les points ci-dessous sont nés de ce branchement.
+
+## E-7 — Le schéma proposé (A-9) appliqué à la base de l'OS de dev
+
+Le schéma d'audit (`crates/kongruenz-postgres/migrations/`, 0001 et la nouvelle 0002 : séquence
+globale pour relire la vue dans l'ordre) est **proposé** (attente-noyau A-9) ; jusqu'ici il n'était
+joué que sur des bases éphémères (gate `services`). L'OS en a besoin pour écrire.
+
+- **Option 1 (appliquée).** Le harnais (`os_base_migrer`, `harness/terrain-lever.sh`) joue chaque
+  migration une fois sur os-pg, en propriétaire (`kongruenz`), après que CNPG a créé le rôle géré
+  `kongruenz_app` (SELECT et INSERT seulement), dont seule l'adresse est livrée à l'OS. Grappe de
+  dev, données fictives : réversible (migrations descendantes, ou `--detruire`). Le secret
+  `os-associe-base` (adresse du propriétaire) n'est plus tiré.
+- **Option 2.** Attendre l'acceptation de A-9 par le PO et garder l'OS sans base. Rien des flux 1, 2,
+  3, 5 ne se prouve dans la grappe.
+- Limite `[à confirmer : lecture de la vue sous écritures concurrentes]` portée par 0002 : une
+  séquence d'identité tirée à l'insertion peut devenir visible hors d'ordre ; la vue d'un seul pod
+  ne le voit pas, une relecture concurrente le pourrait.
+
+## E-8 — Gate `verify`, règle V5 élargie
+
+V5 bornait le binaire au noyau, aux bus, au contrat et aux trois crates de l'associé. Le branchement
+lie aussi `associe-postgres` (nouveau : le journal d'audit de l'associé sur PostgreSQL),
+`kongruenz-postgres`, `kongruenz-openbao`, `kongruenz-keycloak` et `kongruenz-memoire`
+(habilitations et révocations en mémoire, ADR-012).
+
+- **Option 1 (appliquée).** Liste blanche élargie à ces cinq crates ; tout autre module reste refusé
+  (le cas rouge de l'autotest, un module intrus, est gardé). Gate assoupli : à relire par le PO.
+- **Option 2.** Un crate d'assemblage unique (`kongruenz-adaptateurs`) que seul le binaire lie, V5
+  ne l'admettant que lui. Plus étroit, au prix d'un crate de plus.
+
+## E-9 — Royaume de la tranche : `kongruenz-tranche` remplace `kongruenz-essai`
+
+L'OS exige d'un jeton l'audience `kongruenz`, `kz_nature`, `kz_role`, `acr` et les cinq portées du
+rôle d'associé. Le royaume `kongruenz-essai` n'avait ni ces portées ni ces claims ; l'opérateur
+Keycloak l'a importé une fois (`--override=false`) : changer sa ressource ne change rien dans une
+grappe déjà livrée.
+
+- **Option 1 (appliquée).** Même fichier, ressource renommée `royaume-tranche`, royaume
+  `kongruenz-tranche` : il s'importe partout par le chemin normal (Flux). L'ancien royaume reste
+  dans la base de Keycloak de la grappe livrée, inutilisé.
+- **Option 2.** Converger le royaume par l'API d'administration de Keycloak (harnais) : un seul
+  nom, mais une configuration hors de Git.
+
+## E-10 — Jeton d'OpenBao de l'OS : 768 heures, renouvelé par la livraison
+
+L'OS signe par transit avec un jeton de politique `os-signature` (signer avec `signature-audit`,
+lire sa description), créé par le harnais sous un identifiant tiré dans le secret SOPS
+`os-associe-openbao` (la valeur passe par l'entrée standard, jamais en argument ni à l'écran).
+
+- **Option 1 (appliquée).** Jeton orphelin de 768 h, recréé par la livraison suivante quand il est
+  échu ; entre-temps l'OS signe. Échu sans relivraison : `/pret` 503, toute commande refusée 503
+  (A-9), rien d'écrit.
+- **Option 2.** Authentification Kubernetes d'OpenBao (jeton de compte de service projeté) : pas de
+  jeton à longue durée, au prix de lever `automountServiceAccountToken: false` pour l'OS (règle du
+  socle) ou d'un volume projeté dédié.
+
+## E-11 — Révocations en mémoire du pod : perdues à son redémarrage
+
+Le registre des révocations (A-14, option A) vit dans le processus. Un redémarrage du pod (E-5 :
+chaque relivraison) le vide : un jeton révoqué avant le redémarrage est de nouveau accepté jusqu'à
+son `exp` (au plus 300 s ; rétention `[à confirmer : durée de vie des jetons du royaume]`).
+
+- **Option 1 (appliquée).** Gardé tel quel pour la tranche (un pod, jetons de 5 minutes) ; la preuve
+  de révocation ne fait jamais rouler le pod entre la déconnexion et la commande refusée.
+- **Option 2.** Révocations persistées (table dans os-pg, lue au démarrage) : un schéma de plus, à
+  proposer au noyau comme A-9.
+
+## E-12 — Pile repoussée sous la même version : Flux garde l'ancienne
+
+Constat du 2026-12-13, relivraison de 4.5b dans `kongruenz-livre` : le pod de l'OS refusait de
+démarrer (variables d'OpenBao et de Keycloak absentes) ; il tournait la pile de 4.5. La pile de la
+tranche est toujours empaquetée en 0.1.0 ; source-controller (`HelmChart` `os-os`, dépôt OCI) compare
+la version distante à la sienne (« artifact up-to-date with remote revision: '0.1.0' ») et ne retire
+jamais un contenu nouveau sous une version connue. Le gate `terrain` ne le voit pas : il part d'une
+grappe neuve.
+
+- **Option 1 (appliquée).** La livraison retire le `HelmChart` `os-os` après la poussée et réconcilie
+  la HelmRelease, qui le recrée et tire la pile ; puis elle force une fois la mise à jour
+  (`flux reconcile helmrelease --force`) : helm-controller ne compare que la version de la pile et
+  les valeurs, et ne relancerait pas une release de même version. Grappe de dev, réversible. Taginy et Carnet
+  (`livrer-applications.sh`, D.1) repoussent aussi leur pile sous une version fixe : même défaut
+  probable, non observé `[à confirmer : relivraison de Taginy ou de Carnet sur une grappe déjà
+  livrée]`, non corrigé ici.
+- **Option 2.** Une version de pile par commit (`0.1.0-<commit>`) et une HelmRelease en plage de
+  versions : plus juste, mais touche le rendu et ses gardes-fous.
+- Non couvert par un mutant : prouvé seulement par le passage vert de la relivraison.
+
+## E-13 — CNPG retire à PUBLIC le droit de se connecter
+
+Constat du 2026-12-13 : `/pret` restait 503 ; le rôle `kongruenz_app` était refusé par os-pg
+(« User does not have CONNECT privilege »). L'ACL de la base créée par CNPG ne donne à PUBLIC que
+le droit temporaire (`=T/kongruenz`), alors que le PostgreSQL éphémère du gate `services` garde le
+droit de connexion par défaut : le gate ne pouvait pas le voir.
+
+- **Option 1 (appliquée).** `os_base_migrer` accorde `CONNECT` sur la base au seul rôle applicatif,
+  sous le propriétaire, à chaque passage (idempotent). Le droit reste hors des migrations : le nom
+  de la base dépend de l'instance.
+- **Option 2.** Le poser dans `postInitApplicationSQL` du Cluster CNPG : ne joue qu'à la création,
+  donc pas sur une grappe déjà livrée.
+- Écart de banc à corriger : le gate `services` devrait retirer `CONNECT` à PUBLIC comme CNPG, pour
+  que ce défaut y soit rouge. Non fait ici.
+
+## E-14 — Domaine de recherche du poste sans réponse : l'OS ne résout plus aucun nom
+
+Constat du 2026-12-13 : `/pret` restait 503, « OpenBao indisponible » toutes les 10 s (5 s d'attente,
+5 s de délai de résolution). Le nœud k3d hérite des domaines de recherche du poste
+(`resolv.conf` : le domaine de Tailscale et `home`) ; avec `ndots:5`, chaque nom de service
+(`openbao.confiance.svc.cluster.local`, 4 points) passe d'abord par ces suffixes. Celui de Tailscale
+reste sans réponse depuis la grappe. Le résolveur musl de l'image statique de l'OS s'arrête sur
+cette absence de réponse au lieu de passer au nom absolu ; busybox (glibc) continue, d'où des sondes
+vertes. Contre-épreuve : l'image de l'OS avec OpenBao donné par son adresse IP passe OpenBao et
+bloque à la base, résolue par le même chemin.
+
+- **Option 1 (appliquée).** Substrat poste-k3d : `dns_poste` (`harness/terrain-lever.sh`, appelé
+  par le gate `terrain` et la livraison) fait répondre à CoreDNS « nom inconnu » tout de suite pour
+  chaque domaine de recherche du nœud (`coredns-custom`, rejouable). Couvre les trois noms et le
+  secret de base déjà tiré ; aucun changement du socle. Limite : l'OS reste fragile face à un
+  domaine de recherche muet sur un autre substrat (VPS, M.2) ; à vérifier là-bas.
+- **Option 2.** Côté produit : noms absolus (point final) dans les adresses, ou `dnsConfig` du
+  socle (`ndots` abaissé). Plus robuste partout, mais touche le socle et sa version (gate `rendu`),
+  et l'adresse de base est dans un secret déjà tiré que la livraison ne réécrit pas.
+
 ## Non prouvé, dit tel quel
 
 - Flux 1, 2, 3, 5 dans la grappe ; A-9 ; écriture du dernier hachage d'audit dans `preuves` (le noyau
