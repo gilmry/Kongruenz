@@ -193,7 +193,8 @@ docs = [d for d in yaml.safe_load_all(open(sys.argv[1])) if d]
 cm = {d["metadata"]["name"]: yaml.safe_load(d["data"]["values.yaml"]) for d in docs if d["kind"] == "ConfigMap"}
 hr = [d for d in docs if d["kind"] == "HelmRelease"]
 assert len(hr) == 1 and [v["name"] for v in hr[0]["spec"]["valuesFrom"]] == \
-    ["os-associe-valeurs-substrat", "os-associe-valeurs-environnement", "os-associe-valeurs-image"], "ordre des valeurs"
+    ["os-associe-valeurs-substrat", "os-associe-valeurs-environnement", "os-associe-valeurs-instance",
+     "os-associe-valeurs-image"], "ordre des valeurs"
 assert cm["os-associe-valeurs-substrat"] == yaml.safe_load(open(sys.argv[2] + "/substrats/poste-k3d.yaml")), "substrat"
 assert cm["os-associe-valeurs-environnement"] == yaml.safe_load(open(sys.argv[2] + "/environnements/dev.yaml")), "environnement"
 assert str(cm["os-associe-valeurs-image"]["os-associe"]["image"]["empreinte"]).startswith("sha256:"), "image sans empreinte"

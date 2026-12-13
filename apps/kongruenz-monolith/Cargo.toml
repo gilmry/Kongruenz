@@ -16,6 +16,22 @@ kongruenz-kernel = { workspace = true }
 kongruenz-event-bus-inmemory = { workspace = true }
 associe-application = { workspace = true }
 associe-http = { workspace = true }
+# Story 4.5b : les adaptateurs réels (base, OpenBao, Keycloak) et les registres en mémoire de la
+# tranche (habilitations, révocations), lus de l'environnement.
+associe-postgres = { workspace = true }
+kongruenz-postgres = { workspace = true }
+kongruenz-openbao = { workspace = true }
+kongruenz-keycloak = { workspace = true }
+kongruenz-memoire = { workspace = true }
+actix-web = { workspace = true }
+async-trait = { workspace = true }
+chrono = { workspace = true }
+tokio = { workspace = true }
+
+[dev-dependencies]
+reqwest = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
 
 [lints]
 workspace = true

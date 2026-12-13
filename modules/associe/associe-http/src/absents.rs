@@ -14,6 +14,7 @@ use kongruenz_kernel::audit::{CleId, ErreurSignataire, Signataire, SignatureEntr
 use kongruenz_kernel::enveloppe::JetonId;
 use kongruenz_kernel::event_store::Hash32;
 use kongruenz_kernel::habilitation::{ErreurHabilitation, Habilitation, Habilitations};
+use kongruenz_kernel::revocation::{self, Deconnexion, ErreurRevocation};
 
 use crate::{RefusJeton, Revocations, Sonde, VerificateurJeton};
 
@@ -80,6 +81,9 @@ impl Sonde for NonPret {
 }
 
 /// Aucun port de révocation : tout `logout_token` est `jeton_invalide`, rien n'est inscrit.
+///
+/// Côté noyau, le registre est indisponible, donc aucune commande n'est acceptée (A-14 : une
+/// panne des révocations n'est jamais un accord).
 #[derive(Debug, Default, Clone, Copy)]
 pub struct RevocationsAbsentes;
 
@@ -87,5 +91,16 @@ pub struct RevocationsAbsentes;
 impl Revocations for RevocationsAbsentes {
     async fn inscrire(&self, _logout_token: &str) -> Result<(), RefusJeton> {
         Err(RefusJeton::Invalide)
+    }
+}
+
+#[async_trait]
+impl revocation::Revocations for RevocationsAbsentes {
+    async fn revoquer(&self, _deconnexion: Deconnexion) -> Result<(), ErreurRevocation> {
+        Err(ErreurRevocation::Indisponible)
+    }
+
+    async fn est_revoque(&self, _h: &Habilitation) -> Result<bool, ErreurRevocation> {
+        Err(ErreurRevocation::Indisponible)
     }
 }

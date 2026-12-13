@@ -24,10 +24,20 @@ spec:
     initdb:
       database: kongruenz
       owner: kongruenz
-      # Mot de passe du propriétaire tiré à la levée et chiffré par SOPS (story 4.5) : l'OS reçoit
-      # la même adresse dans son espace (secret `os-associe-base`, deploiement/poste-k3d/secrets-dev.py).
+      # Mot de passe du propriétaire tiré à la levée et chiffré par SOPS (story 4.5). Le propriétaire
+      # joue les migrations (harnais) ; l'OS ne le reçoit pas.
       secret:
         name: os-pg-proprietaire
+  # Rôle applicatif de l'OS (story 4.5b, attente-4.5 E-7) : connexion, aucun droit propre ; les
+  # migrations lui donnent SELECT et INSERT seulement. L'OS reçoit son adresse dans son espace
+  # (secret `os-associe-applicatif`, deploiement/poste-k3d/secrets-dev.py).
+  managed:
+    roles:
+    - name: kongruenz_app
+      ensure: present
+      login: true
+      passwordSecret:
+        name: os-pg-applicatif
   backup:
     retentionPolicy: "7d"
     barmanObjectStore:

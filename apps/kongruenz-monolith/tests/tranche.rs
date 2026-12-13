@@ -112,3 +112,51 @@ fn demarre_annonce_les_modules_et_sert_ferme() {
         "le binaire doit servir jusqu'à son arrêt"
     );
 }
+
+/// Story 4.5b, @security : une configuration partielle des adaptateurs réels n'est jamais
+/// complétée par des ports absents ni par des valeurs de démonstration. Le binaire refuse de
+/// démarrer, nomme la variable qui manque et ne répète aucune valeur reçue (ni l'adresse de
+/// la base, ni le jeton d'OpenBao).
+#[test]
+fn configuration_partielle_refusee_sans_echo() {
+    let debut = Instant::now();
+    let semee = "valeur-semee-fictive-7f3a";
+    let mut enfant = Command::new(env!("CARGO_BIN_EXE_kongruenz-monolith"))
+        .env("KZ_ECOUTE", "127.0.0.1:0")
+        .env(
+            "KZ_BASE_URL",
+            format!("postgresql://fictif:{semee}@hote.invalid/base"),
+        )
+        .env("KZ_BAO_JETON", semee)
+        .env_remove("KZ_BAO_ADRESSE")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let statut = loop {
+        if let Some(s) = enfant.try_wait().unwrap() {
+            break s;
+        }
+        reste(debut);
+        std::thread::sleep(Duration::from_millis(50));
+    };
+    let mut sortie = String::new();
+    enfant
+        .stdout
+        .take()
+        .unwrap()
+        .read_to_string(&mut sortie)
+        .unwrap();
+    enfant
+        .stderr
+        .take()
+        .unwrap()
+        .read_to_string(&mut sortie)
+        .unwrap();
+    assert!(!statut.success(), "{sortie}");
+    assert!(sortie.contains("KZ_BAO_ADRESSE"), "{sortie}");
+    assert!(
+        !sortie.contains(semee),
+        "une valeur reçue est répétée : {sortie}"
+    );
+}

@@ -20,7 +20,7 @@ def cle_garage():
 
 
 # Type de Secret quand il n'est pas `Opaque` (CNPG exige `basic-auth` pour l'amorce du propriétaire).
-TYPES = {"os-pg-proprietaire": "kubernetes.io/basic-auth"}
+TYPES = {"os-pg-proprietaire": "kubernetes.io/basic-auth", "os-pg-applicatif": "kubernetes.io/basic-auth"}
 
 
 def tirer():
@@ -28,6 +28,9 @@ def tirer():
     # Propriétaire de la base de l'OS (story 4.5) : CNPG crée le rôle avec ce mot de passe, l'OS
     # reçoit l'adresse de la base dans son propre espace (`os`), jamais le secret de `donnees`.
     mdp_os = secrets.token_hex(24)
+    # Rôle applicatif de la base (story 4.5b) : CNPG le crée (rôle géré) avec ce mot de passe ; l'OS
+    # ne reçoit que lui (SELECT et INSERT), jamais l'adresse du propriétaire.
+    mdp_app = secrets.token_hex(24)
     return {
         (2, "confiance", "keycloak-admin-amorce"): {"username": "admin-amorce", "password": secrets.token_urlsafe(24)},
         (2, "confiance", "royaume-essai"): {"mot-de-passe-personne-1": secrets.token_urlsafe(24),
@@ -45,8 +48,13 @@ def tirer():
         (1, "donnees", "garage-fichiers"): {"ACCESS_KEY_ID": fichiers[0], "ACCESS_SECRET_KEY": fichiers[1]},
         (1, "donnees", "garage-preuves"): {"ACCESS_KEY_ID": preuves[0], "ACCESS_SECRET_KEY": preuves[1]},
         (1, "donnees", "os-pg-proprietaire"): {"username": "kongruenz", "password": mdp_os},
-        (1, "os", "os-associe-base"): {
-            "uri": f"postgresql://kongruenz:{mdp_os}@os-pg-rw.donnees.svc.cluster.local:5432/kongruenz"},
+        (1, "donnees", "os-pg-applicatif"): {"username": "kongruenz_app", "password": mdp_app},
+        (1, "os", "os-associe-applicatif"): {
+            "uri": f"postgresql://kongruenz_app:{mdp_app}@os-pg-rw.donnees.svc.cluster.local:5432/kongruenz"},
+        # Jeton d'OpenBao de l'OS (story 4.5b) : identifiant tiré ici, le harnais crée le jeton sous cet
+        # identifiant avec la seule politique `os-signature` (OpenBao refuse un « . » dans un
+        # identifiant choisi).
+        (1, "os", "os-associe-openbao"): {"jeton": secrets.token_hex(24)},
     }
 
 

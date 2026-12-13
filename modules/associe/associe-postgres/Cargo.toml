@@ -1,0 +1,31 @@
+[package]
+publish = false
+name = "associe-postgres"
+description = "Journal d'audit du rôle d'associé sur le magasin PostgreSQL du noyau (story 4.5b)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+
+[dependencies]
+associe-application = { workspace = true }
+kongruenz-kernel = { workspace = true }
+kongruenz-postgres = { workspace = true }
+async-trait = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+
+[dev-dependencies]
+chrono = { workspace = true }
+kongruenz-contrat = { workspace = true }
+kongruenz-memoire = { workspace = true }
+sqlx = { workspace = true }
+tokio = { workspace = true }
+
+[lints]
+workspace = true

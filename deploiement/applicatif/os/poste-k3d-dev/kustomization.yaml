@@ -3,7 +3,8 @@
 # briques de la zone 1. La pile Helm `pile-tranche` est empaquetée et poussée au registre local par
 # le gate `terrain` et par harness/livrer-local.sh ; ses valeurs sont celles que le gate `rendu`
 # juge : substrat puis environnement (mêmes fichiers, même ordre que `helm template -f … -f …`),
-# puis l'image, que seule la construction connaît (empreinte, voir image.yaml).
+# puis les valeurs de l'instance (instance.yaml : l'émetteur des jetons, story 4.5b), puis l'image,
+# que seule la construction connaît (empreinte, voir image.yaml).
 # Flux construit avec `--load-restrictor LoadRestrictionsNone` : les fichiers de valeurs sont lus
 # là où le rendu les juge, sans copie.
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -23,6 +24,9 @@ configMapGenerator:
 - name: os-associe-valeurs-environnement
   files:
   - values.yaml=../../environnements/dev.yaml
+- name: os-associe-valeurs-instance
+  files:
+  - values.yaml=instance.yaml
 - name: os-associe-valeurs-image
   files:
   - values.yaml=image.yaml

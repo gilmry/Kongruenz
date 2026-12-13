@@ -12,14 +12,16 @@ use associe_application::memoire::JournalAuditMemoire;
 use associe_application::{
     Accuse, CommandeRecue, Emetteur, ErreurCommande, Lecture, Politique, Projection, ServiceAssocie,
 };
+use async_trait::async_trait;
 use chrono::{TimeZone, Utc};
 use kongruenz_contrat as contrat;
 use kongruenz_kernel::audit::{Verdict, verifier_chaine};
-use kongruenz_kernel::enveloppe::{ActeurId, JetonId, NatureActeur, Role, TraceId};
+use kongruenz_kernel::enveloppe::{ActeurId, JetonId, NatureActeur, Role, SessionId, TraceId};
 use kongruenz_kernel::event_store::StreamId;
 use kongruenz_kernel::habilitation::{Habilitation, Habilitations, Niveau, Portee};
+use kongruenz_kernel::revocation::{Deconnexion, ErreurRevocation, Revocations};
 use kongruenz_kernel::time::{FixedClock, OccurredAt};
-use kongruenz_memoire::{HabilitationsMemoire, SignataireLocal};
+use kongruenz_memoire::{HabilitationsMemoire, RevocationsMemoire, SignataireLocal};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -35,6 +37,8 @@ pub const PORTEES: [&str; 5] = [
 pub struct Banc {
     pub journal: Arc<JournalAuditMemoire>,
     pub habilitations: Arc<HabilitationsMemoire>,
+    /// Déconnexions reçues (story 1.10, A-14) : relues à chaque commande.
+    pub revocations: Arc<RevocationsMemoire>,
     pub signataire: Arc<SignataireLocal>,
     pub service: Arc<ServiceAssocie>,
     pub maintenant: OccurredAt,
@@ -48,14 +52,43 @@ pub fn maintenant() -> OccurredAt {
     OccurredAt(Utc.with_ymd_and_hms(2026, 12, 12, 10, 0, 0).unwrap())
 }
 
+/// Rétention des déconnexions du banc : un jeton de 300 s et 30 s de tolérance.
+pub const fn retention() -> chrono::Duration {
+    chrono::Duration::seconds(330)
+}
+
+/// Un registre des révocations qui ne répond pas.
+pub struct RevocationsEnPanne;
+
+#[async_trait]
+impl Revocations for RevocationsEnPanne {
+    async fn revoquer(&self, _: Deconnexion) -> Result<(), ErreurRevocation> {
+        Err(ErreurRevocation::Indisponible)
+    }
+    async fn est_revoque(&self, _: &Habilitation) -> Result<bool, ErreurRevocation> {
+        Err(ErreurRevocation::Indisponible)
+    }
+}
+
 impl Banc {
     pub fn new() -> Self {
+        Self::avec_port_revocations(None)
+    }
+
+    /// Un banc dont le registre des révocations est en panne.
+    pub fn avec_revocations_en_panne() -> Self {
+        Self::avec_port_revocations(Some(Arc::new(RevocationsEnPanne)))
+    }
+
+    fn avec_port_revocations(port: Option<Arc<dyn Revocations>>) -> Self {
         let journal = Arc::new(JournalAuditMemoire::new());
         let habilitations = Arc::new(HabilitationsMemoire::new());
+        let revocations = Arc::new(RevocationsMemoire::new(retention()));
         let signataire = Arc::new(SignataireLocal::new("local-essai").unwrap());
         let service = ServiceAssocie::new(
             journal.clone(),
             habilitations.clone(),
+            port.unwrap_or_else(|| revocations.clone()),
             signataire.clone(),
             Arc::new(FixedClock::new(maintenant())),
             Politique::default(),
@@ -73,6 +106,7 @@ impl Banc {
         Self {
             journal,
             habilitations,
+            revocations,
             signataire,
             service: Arc::new(service),
             maintenant: maintenant(),
@@ -93,6 +127,38 @@ impl Banc {
     /// sous son `jti`, comme le fait l'adaptateur d'entrée après vérification du jeton.
     pub async fn emetteur(&self, n: u8, nature: NatureActeur) -> Emetteur {
         self.emetteur_avec(n, nature, &PORTEES).await
+    }
+
+    /// Un associé fictif n° `n` (personne, toutes portées) dont le jeton porte la session
+    /// `sid-fictif-<sid>` et fut émis `decalage` secondes après l'instant du banc.
+    pub async fn emetteur_de_session(&self, n: u8, sid: u8, decalage: i64) -> Emetteur {
+        let e = Emetteur {
+            acteur: ActeurId::try_from(format!("sujet-fictif-{n}")).unwrap(),
+            nature: NatureActeur::Personne,
+            role: Role::try_from("associe").unwrap(),
+            jeton_id: JetonId::try_from(format!("jti-fictif-{n}-session-{sid}")).unwrap(),
+        };
+        let emis = OccurredAt(self.maintenant.0 + chrono::Duration::seconds(decalage));
+        self.habilitations
+            .deposer(
+                e.jeton_id.clone(),
+                Habilitation {
+                    sujet: e.acteur.clone(),
+                    nature_acteur: NatureActeur::Personne,
+                    role: e.role.clone(),
+                    portees: PORTEES
+                        .iter()
+                        .map(|p| Portee::try_from(*p).unwrap())
+                        .collect(),
+                    niveau: Niveau(2),
+                    expire_le: OccurredAt(emis.0 + chrono::Duration::seconds(300)),
+                    emis_le: emis,
+                    session: Some(SessionId::try_from(format!("sid-fictif-{sid}")).unwrap()),
+                },
+            )
+            .await
+            .unwrap();
+        e
     }
 
     pub async fn emetteur_avec(&self, n: u8, nature: NatureActeur, portees: &[&str]) -> Emetteur {

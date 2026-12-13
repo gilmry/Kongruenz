@@ -25,12 +25,27 @@ env:
   RUST_LOG: info
   # Le binaire écoute par défaut sur 127.0.0.1:8080 : dans le pod, toutes les interfaces.
   KZ_ECOUTE: "0.0.0.0:8080"
+  # Adaptateurs réels (story 4.5b, attente-4.5 E-1) : OpenBao transit (flux déclaré `os-vers-openbao`),
+  # Keycloak (`os-vers-keycloak`, JWKS par l'adresse interne). L'émetteur attendu des jetons dépend
+  # de l'instance (instance.yaml).
+  KZ_BAO_ADRESSE: "http://openbao.confiance.svc.cluster.local:8200"
+  KZ_BAO_CLE: signature-audit
+  KZ_KC_JWKS: "http://keycloak-service.confiance.svc.cluster.local:8080/realms/kongruenz-tranche/protocol/openid-connect/certs"
+  KZ_KC_AUDIENCE: kongruenz
+  KZ_KC_AUDIENCES_DECONNEXION: os-personne
 # Clés déclarées secrètes : toujours une référence à un Secret (rempli par SOPS puis OpenBao, story
 # 4.3), jamais une valeur. Le Secret lui-même n'est pas dans ce chart.
 secrets:
+  # Adresse de la base sous le rôle applicatif `kongruenz_app` (SELECT et INSERT seulement), jamais
+  # celle du propriétaire (story 4.5b, attente-4.5 E-7).
   KZ_BASE_URL:
-    secret: os-associe-base
+    secret: os-associe-applicatif
     cle: uri
+  # Jeton d'OpenBao borné à la politique `os-signature` (signer avec `signature-audit`, lire sa
+  # description), attente-4.5 E-10.
+  KZ_BAO_JETON:
+    secret: os-associe-openbao
+    cle: jeton
 sondes:
   sante: /sante
   pret: /pret

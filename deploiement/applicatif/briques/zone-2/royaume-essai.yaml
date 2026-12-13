@@ -2,16 +2,22 @@
 # « agent », jetons d'accès de 5 minutes [hypothèse à valider], déconnexion back-channel vers l'OS.
 # Aucun secret ici : mots de passe et secret du client agent sont des marqueurs remplis par
 # l'opérateur depuis le secret `royaume-essai` (chiffré par SOPS, généré par le gate `terrain`).
-# Le gate mesure la durée de vie d'un jeton (exp − iat = 300) pour les deux clients. L'URL de
-# déconnexion back-channel est seulement rendue : l'OS n'est déployé qu'à la story 4.5, et le nom de
-# son Service y est [à confirmer].
+# Le gate mesure la durée de vie d'un jeton (exp − iat = 300) pour les deux clients. La déconnexion
+# back-channel vise le Service `os-associe` de l'espace `os` (story 4.5, vu dans la grappe livrée le
+# 2026-12-12), flux déclaré `keycloak-vers-os`.
+# Story 4.5b (attente-4.5 E-9) : royaume `kongruenz-tranche`, importé par la ressource
+# `royaume-tranche`. L'opérateur importe un royaume une fois (`--override=false`) : ajouter les
+# portées et les claims au royaume `kongruenz-essai` déjà importé ne changerait rien dans une grappe
+# livrée ; un nom neuf converge partout par le chemin normal. Ce que l'OS exige d'un jeton (forme
+# prouvée par harness/keycloak/royaume.json.modele, gate `services`) : `aud` = `kongruenz`,
+# `kz_nature`, `kz_role`, `acr`, `sid`, et les cinq portées du rôle d'associé dans `scope`.
 # Le client « personne » accepte le mot de passe direct (directAccessGrants) pour que le gate obtienne
 # un jeton sans navigateur : commodité de test du royaume de dev [hypothèse à valider : à retirer
 # hors dev].
 apiVersion: k8s.keycloak.org/v2beta1
 kind: KeycloakRealmImport
 metadata:
-  name: royaume-essai
+  name: royaume-tranche
   namespace: confiance
 spec:
   keycloakCRName: keycloak
@@ -27,9 +33,42 @@ spec:
     SECRET_AGENT:
       secret: { name: royaume-essai, key: secret-agent }
   realm:
-    realm: kongruenz-essai
+    realm: kongruenz-tranche
     enabled: true
     accessTokenLifespan: 300
+    clientScopes:
+    - name: basic
+      protocol: openid-connect
+      attributes: { include.in.token.scope: "false", display.on.consent.screen: "false" }
+      protocolMappers:
+      - name: sub
+        protocol: openid-connect
+        protocolMapper: oidc-sub-mapper
+        config: { access.token.claim: "true", introspection.token.claim: "true" }
+    - name: acr
+      protocol: openid-connect
+      attributes: { include.in.token.scope: "false", display.on.consent.screen: "false" }
+      protocolMappers:
+      - name: acr loa level
+        protocol: openid-connect
+        protocolMapper: oidc-acr-mapper
+        config: { access.token.claim: "true", id.token.claim: "true", introspection.token.claim: "true" }
+    # Les cinq portées du rôle d'associé (associe-application, `portee_exigee`).
+    - name: associe.rfc.proposer
+      protocol: openid-connect
+      attributes: { include.in.token.scope: "true", display.on.consent.screen: "false" }
+    - name: associe.rfc.consentir
+      protocol: openid-connect
+      attributes: { include.in.token.scope: "true", display.on.consent.screen: "false" }
+    - name: associe.rfc.objecter
+      protocol: openid-connect
+      attributes: { include.in.token.scope: "true", display.on.consent.screen: "false" }
+    - name: associe.conflit.signaler
+      protocol: openid-connect
+      attributes: { include.in.token.scope: "true", display.on.consent.screen: "false" }
+    - name: associe.conflit.decider_escalade
+      protocol: openid-connect
+      attributes: { include.in.token.scope: "true", display.on.consent.screen: "false" }
     users:
     - username: personne-fictive-1
       enabled: true
@@ -55,9 +94,28 @@ spec:
       directAccessGrantsEnabled: true
       redirectUris: ["http://127.0.0.1:30081/*"]
       frontchannelLogout: false
+      fullScopeAllowed: false
+      defaultClientScopes: [basic, acr, associe.rfc.proposer, associe.rfc.consentir, associe.rfc.objecter, associe.conflit.signaler, associe.conflit.decider_escalade]
+      optionalClientScopes: []
       attributes:
         backchannel.logout.url: "http://os-associe.os.svc.cluster.local:8080/v1/revocations"
         backchannel.logout.session.required: "true"
+        backchannel.logout.revoke.offline.tokens: "false"
+      protocolMappers:
+      - name: audience
+        protocol: openid-connect
+        protocolMapper: oidc-audience-mapper
+        config: { included.custom.audience: kongruenz, access.token.claim: "true", id.token.claim: "false", introspection.token.claim: "true" }
+      - name: nature
+        protocol: openid-connect
+        protocolMapper: oidc-hardcoded-claim-mapper
+        config: { claim.name: kz_nature, claim.value: personne, jsonType.label: String, access.token.claim: "true", id.token.claim: "false", userinfo.token.claim: "false", introspection.token.claim: "true" }
+      - name: role
+        protocol: openid-connect
+        protocolMapper: oidc-hardcoded-claim-mapper
+        config: { claim.name: kz_role, claim.value: associe, jsonType.label: String, access.token.claim: "true", id.token.claim: "false", userinfo.token.claim: "false", introspection.token.claim: "true" }
+    # Le client « agent » porte les mêmes portées et le même rôle, nature `agent` : l'OS le refuse
+    # `acteur_non_humain` (flux 4, SEC-002), jamais faute de claim.
     - clientId: os-agent
       enabled: true
       publicClient: false
@@ -65,3 +123,19 @@ spec:
       standardFlowEnabled: false
       directAccessGrantsEnabled: false
       serviceAccountsEnabled: true
+      fullScopeAllowed: false
+      defaultClientScopes: [basic, acr, associe.rfc.proposer, associe.rfc.consentir, associe.rfc.objecter, associe.conflit.signaler, associe.conflit.decider_escalade]
+      optionalClientScopes: []
+      protocolMappers:
+      - name: audience
+        protocol: openid-connect
+        protocolMapper: oidc-audience-mapper
+        config: { included.custom.audience: kongruenz, access.token.claim: "true", id.token.claim: "false", introspection.token.claim: "true" }
+      - name: nature
+        protocol: openid-connect
+        protocolMapper: oidc-hardcoded-claim-mapper
+        config: { claim.name: kz_nature, claim.value: agent, jsonType.label: String, access.token.claim: "true", id.token.claim: "false", userinfo.token.claim: "false", introspection.token.claim: "true" }
+      - name: role
+        protocol: openid-connect
+        protocolMapper: oidc-hardcoded-claim-mapper
+        config: { claim.name: kz_role, claim.value: associe, jsonType.label: String, access.token.claim: "true", id.token.claim: "false", userinfo.token.claim: "false", introspection.token.claim: "true" }

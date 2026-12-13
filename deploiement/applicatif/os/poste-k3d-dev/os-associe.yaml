@@ -1,6 +1,6 @@
 # L'OS d'associé par Flux (story 4.5) : la pile de la tranche depuis le registre local de charts.
-# L'installation n'attend pas que le pod soit prêt : tant que le binaire branche des ports absents
-# (attente-4.5, E-1), `/pret` répond 503 et le pod ne l'est jamais ; le gate juge le pod lui-même.
+# L'installation n'attend pas que le pod soit prêt : `/pret` répond 503 tant qu'une dépendance (base,
+# OpenBao scellé, Keycloak) ne répond pas ; le gate juge le pod lui-même (attente-4.5, E-1, E-2).
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -26,5 +26,7 @@ spec:
     name: os-associe-valeurs-substrat
   - kind: ConfigMap
     name: os-associe-valeurs-environnement
+  - kind: ConfigMap
+    name: os-associe-valeurs-instance
   - kind: ConfigMap
     name: os-associe-valeurs-image

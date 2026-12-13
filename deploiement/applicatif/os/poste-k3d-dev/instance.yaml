@@ -1,0 +1,8 @@
+# Valeurs propres à l'instance poste-k3d × dev de l'OS (story 4.5b), comme celles des applications
+# d'essai. L'émetteur attendu des jetons est l'adresse du royaume telle que l'associé l'appelle
+# depuis son poste (port de l'hôte lié au NodePort 30080 de Keycloak) : Keycloak écrit `iss` d'après
+# l'adresse appelée (hostname non strict). Le gate `terrain` lève cette instance sur 30080 ; la
+# livraison locale réécrit le port dans l'ARTEFACT poussé (31080), jamais dans le dépôt.
+os-associe:
+  env:
+    KZ_KC_EMETTEUR: "http://127.0.0.1:30080/realms/kongruenz-tranche"
