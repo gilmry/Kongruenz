@@ -81,6 +81,7 @@ impl SignataireDiffere {
             JetonAcces::new(c.bao_jeton.clone()),
         )
         .await
+        .map_err(|e| println!("OpenBao : {e}"))
         .ok()?;
         let s = Arc::new(s);
         *courant = Some(s.clone());
@@ -94,8 +95,12 @@ impl SignataireDiffere {
         let Some(s) = self.obtenir().await else {
             return false;
         };
-        let Ok(t) = s.trousseau().await else {
-            return false;
+        let t = match s.trousseau().await {
+            Ok(t) => t,
+            Err(e) => {
+                println!("OpenBao : {e}");
+                return false;
+            }
         };
         *self
             .trousseau
@@ -243,10 +248,15 @@ fn lancer_taches(
 ) {
     actix_web::rt::spawn(async move {
         // Le trousseau d'abord : sans lui, la vue refuserait chaque fait relu.
-        while !(signataire.sonder().await
-            && projection.reconstruire(journal.as_ref()).await.is_ok())
-        {
-            println!("vue : base ou OpenBao injoignable, nouvel essai dans 5 s");
+        // Chaque échec dit son étape et son erreur (messages fixes, jamais une valeur).
+        loop {
+            if !signataire.sonder().await {
+                println!("vue : OpenBao refuse ou ne répond pas, nouvel essai dans 5 s");
+            } else if let Err(e) = projection.reconstruire(journal.as_ref()).await {
+                println!("vue : base, {e}, nouvel essai dans 5 s");
+            } else {
+                break;
+            }
             actix_web::rt::time::sleep(Duration::from_secs(5)).await;
         }
         vue_prete.store(true, std::sync::atomic::Ordering::Release);
