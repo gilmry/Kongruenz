@@ -80,16 +80,16 @@ kit-origine: —
 
 | Gate | Statut | Quand | Commande |
 |---|---|---|---|
-| plancher (secrets · deny · SBOM) | 🟢 | 2026-12-12 `956f056` | `bash harness/run-plancher.sh` |
-| verify structurel | 🟢 | 2026-12-12 `956f056` | `bash harness/verify.sh` |
-| lint (clippy -D warnings) | 🟢 | 2026-12-12 `956f056` | `bash harness/run-lint.sh` |
-| tests (unit) | 🟢 | 2026-12-12 `956f056` | `bash harness/run-tests.sh` |
-| mutants (2 déclarés, 2 tués) | 🟢 | 2026-12-12 `956f056` | `bash harness/run-mutants.sh` |
-| harnais (les gates savent rougir, 15 cas) | 🟢 | 2026-12-12 `956f056` | `bash harness/autotest.sh` |
+| plancher (secrets · deny · SBOM · images · migrations) | 🟢 | 2026-12-13 `cc6ad84` | `bash harness/run-plancher.sh` |
+| verify structurel | 🟢 | 2026-12-13 `cc6ad84` | `bash harness/verify.sh` |
+| lint (clippy -D warnings) | 🟢 | 2026-12-13 `cc6ad84` | `bash harness/run-lint.sh` |
+| tests (unit) | 🟢 | 2026-12-13 `cc6ad84` | `bash harness/run-tests.sh` |
+| mutants (86 déclarés, 86 tués) | 🟢 | 2026-12-13 (head de 4.5b) | `bash harness/run-mutants.sh` |
+| harnais (les gates savent rougir) | 🟢 | 2026-12-13 `cc6ad84` | `bash harness/autotest.sh` |
 | ci-complet (Foyer) | 🟢 | 2026-12-12 | `bash <foyer>/pilote/gates/ci-complet.sh .` |
 | rendu (terrain) | 🟢 | 2026-12-12 | 155 vérifications, sur `story/4-terrain` |
-| terrain (k3d levé) | 🟢 | 2026-12-12 (`story/4.5-os-grappe`) | briques 4.3 et 4.4 et OS d'associé (4.5) par Flux ; sous-réseau d'instance 172.27 (E-3) ; flux 1, 2, 3, 5 de l'OS non prouvés (E-1) |
-| doc-vivante | 🔴 attendu | 2026-12-12 | 5 scénarios sans test lié ; hors ci.sh jusqu'à la clôture de T.1 |
+| terrain (k3d levé) | 🟢 | 2026-12-13 (head de 4.5b) | briques 4.3 et 4.4, OS d'associé branché (4.5b) : `/pret` 200, flux 1 à 5, révocation et A-9 prouvés ; `KONGRUENZ_TERRAIN=1` |
+| doc-vivante | 🟢 | 2026-12-13 `cc6ad84` | cinq flux liés, dans `ci.sh` depuis le 2026-12-12 |
 | contrat (anti-drift) | 🟢 | 2026-12-12 | `bash harness/run-contrat.sh` ; mutants M-ADR-013-1/2 tués |
 | E2E (correctness) | 🟢/🔴/⚪ | | |
 | deploiement (répétition locale, si hébergement infogéré) | 🟢/🔴/⚪ | | |
@@ -114,7 +114,7 @@ kit-origine: —
 | T.1 Documentation vivante | gate posé, scénarios à lier (`@test:a-lier`) après les épopées 1 et 2 | — | — | `story/T1-doc-vivante` | 1 | — | — |
 | 4.1 Cluster k3d et terrain cloisonné (DoD 3) | fait, attend acceptation ; DoD 3 prouvé pour les flux entre espaces de noms, réserve A-7 (origine poste) | CI terrain | — | `story/4-terrain` (copie `kongruenz-terrain`) | 1 | — | — |
 | 4.2 Socle Helm, chart de l'OS, arborescence fractale (DoD 4) | fait, attend acceptation ; 36 instances rendues, socle à version précise | CI rendu | — | `story/4-terrain` | 2 | — | — |
-| 4.3, 4.4 Briques de confiance et de données | faites sur `story/4-terrain`, CI verte sur la branche ; fusion sur `main` retirée (images rouges au scan Trivy), correction en cours | CI terrain | — | `story/4-terrain` | 2 | — | — |
+| 4.3, 4.4 Briques de confiance et de données | faites, attendent acceptation ; sur `main` depuis le 2026-12-12 (images corrigées au scan Trivy, exceptions datées) | CI terrain | — | `story/4-terrain` | 2 | — | — |
 | 4.5 L'OS dans la grappe, de bout en bout | faite en partie, attend acceptation : image (Containerfile, distroless, non racine, sans shell) construite depuis les fichiers suivis, analysée par le plancher avec sa nomenclature, déployée par Flux à son empreinte ; santé et refus de jetons (flux 4, sans écho) prouvés dans la grappe ; **flux 1, 2, 3, 5 et A-9 non prouvés** : le binaire de `main` branche des ports absents (E-1) ; p95 1,4 à 1,8 ms, OS 1 Mio ; livraison locale `harness/livrer-local.sh` ; arrêts E-1 à E-6 (`docs/pilotage/attente-4.5.md`) | CI terrain | — | `story/4.5-os-grappe` | 1 | — | — |
 | 4.5b L'OS branché sur ses adaptateurs, flux rejoués dans la grappe | fait, attend acceptation : binaire branché sur os-pg (rôle applicatif), OpenBao transit et Keycloak ; `/pret` 200 ; flux 1 à 5, révocation (A-14) et A-9 prouvés par HTTP contre l'OS livré (`kongruenz-livre`) et dans le gate `terrain` ; arrêts E-7 à E-14 appliqués par défaut, à relire par le PO (`docs/pilotage/attente-4.5.md`) | CI complète (plancher, verify, lint, unit, contrat, services, rendu, doc-vivante, a-confirmer, mutants 86/86, harnais, terrain) | — | `story/4.5b-flux-grappe` | 1 | — | — |
 | D.1 Déploiements d'essai Taginy et Carnet | EN-COURS : livrées par Flux dans `kongruenz-livre` (4.5), données fictives, laissées levées. Taginy `0e856aec5fdb04d56ad9d07c19a2153c2d67ff8b` → http://127.0.0.1:31090 ; Carnet `3a043fb4654962262ab2ecf26b94bf3bd05c9cb2` → http://127.0.0.1:31091 (port-forward du poste). Smoke du 2026-12-12 vert : santé 200, accueil HTML, empreinte du pod = empreinte du plancher, Taginy sur son bucket Garage, cloisonnement vu depuis l'API de Taginy. Points D-1 à D-16 : `docs/pilotage/attente-d1.md` | CI rendu, plancher ; `applications` hors CI | — | `story/D1-taginy-carnet` | 1 | — | — |
@@ -151,8 +151,8 @@ le chemin du gate `terrain`), **laissée levée**. OS d'associé : `http://127.0
 `/pret`, `POST /v1/commandes`) ; Keycloak de test : `http://127.0.0.1:31080/realms/kongruenz-tranche`.
 Rejouer (idempotent) : `bash harness/livrer-local.sh` ; état : `--etat` ; arrêter en gardant les
 données : `bash harness/livrer-local.sh --arreter` ; détruire : `--detruire`. Clés age de test et
-parts d'OpenBao chiffrées dans `deploiement/poste-k3d/local/livre/` (ignoré par git). L'OS y refuse
-tout jeton et n'est jamais prêt (`docs/pilotage/attente-4.5.md`, E-1).
+parts d'OpenBao chiffrées dans `deploiement/poste-k3d/local/livre/` (ignoré par git). Depuis 4.5b
+(2026-12-13), l'OS y est prêt (`/pret` 200) et les flux critiques y sont rejoués par la livraison.
 
 ### Livraisons
 
@@ -160,6 +160,7 @@ tout jeton et n'est jamais prêt (`docs/pilotage/attente-4.5.md`, E-1).
 |---|---|---|---|---|---|
 | AAAA-MM-JJ | <version> · `<sha>` | non / oui (arbitrage ✅ ADR <n>) | 🟢/🔴 | en service / retour arrière vers <version> | |
 | 2026-12-12 | livraison **locale** (`kongruenz-livre`) · `story/4.5-os-grappe` | non | 🟢 smoke local : `/sante` 200, commande sans jeton 401 | levée sur le poste | |
+| 2026-12-13 | livraison **locale** (`kongruenz-livre`) · `story/4.5b-flux-grappe` `31fcca0` | oui, base de dev (0001, 0002, données fictives ; E-7) | 🟢 smoke local, `/pret` 200, flux 1 à 5, révocation, A-9 | levée sur le poste | |
 
 <!-- Jamais la sortie brute d'un script ou d'un smoke : elle peut porter un secret. L'étape en cause,
      le code de sortie et la ligne d'échec, relue et sans valeur de variable, suffisent ; le détail
