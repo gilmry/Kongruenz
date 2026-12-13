@@ -369,7 +369,12 @@ os_base_migrer() {
     { echo "SET ROLE kongruenz;"; cat "$m"; } | psql_os >/dev/null || echec "migration 0002"
     echo "  migration 0002 appliquée"
   fi
-  echo "  base de l'OS : rôle applicatif présent, migrations 0001 et 0002 en place"
+  # CNPG ne laisse pas PUBLIC se connecter (ACL de la base : `=T/kongruenz`), à la différence du
+  # PostgreSQL éphémère du gate `services` : le rôle applicatif reçoit CONNECT, du propriétaire,
+  # à chaque passage (idempotent ; attente-4.5 E-13).
+  echo "SET ROLE kongruenz; GRANT CONNECT ON DATABASE kongruenz TO kongruenz_app;" | psql_os >/dev/null \
+    || echec "droit de connexion du rôle applicatif"
+  echo "  base de l'OS : rôle applicatif présent et autorisé à se connecter, migrations 0001 et 0002 en place"
 }
 
 attendre_keycloak() {

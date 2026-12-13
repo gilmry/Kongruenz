@@ -192,6 +192,21 @@ grappe neuve.
   versions : plus juste, mais touche le rendu et ses gardes-fous.
 - Non couvert par un mutant : prouvé seulement par le passage vert de la relivraison.
 
+## E-13 — CNPG retire à PUBLIC le droit de se connecter
+
+Constat du 2026-12-13 : `/pret` restait 503 ; le rôle `kongruenz_app` était refusé par os-pg
+(« User does not have CONNECT privilege »). L'ACL de la base créée par CNPG ne donne à PUBLIC que
+le droit temporaire (`=T/kongruenz`), alors que le PostgreSQL éphémère du gate `services` garde le
+droit de connexion par défaut : le gate ne pouvait pas le voir.
+
+- **Option 1 (appliquée).** `os_base_migrer` accorde `CONNECT` sur la base au seul rôle applicatif,
+  sous le propriétaire, à chaque passage (idempotent). Le droit reste hors des migrations : le nom
+  de la base dépend de l'instance.
+- **Option 2.** Le poser dans `postInitApplicationSQL` du Cluster CNPG : ne joue qu'à la création,
+  donc pas sur une grappe déjà livrée.
+- Écart de banc à corriger : le gate `services` devrait retirer `CONNECT` à PUBLIC comme CNPG, pour
+  que ce défaut y soit rouge. Non fait ici.
+
 ## Non prouvé, dit tel quel
 
 - Flux 1, 2, 3, 5 dans la grappe ; A-9 ; écriture du dernier hachage d'audit dans `preuves` (le noyau
