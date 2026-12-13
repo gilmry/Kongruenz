@@ -284,6 +284,7 @@ tout jeton et n'est jamais prêt (`docs/pilotage/attente-4.5.md`, E-1).
 - 2026-12-13 — 4.5b (`story/4.5b-flux-grappe`, suite de 4.5 : 4.6 est la reconstruction) : A-14 option A appliquée ; binaire branché sur ses adaptateurs réels ; V5 élargie (E-8), royaume `kongruenz-tranche` (E-9), schéma proposé joué sur os-pg de dev (E-7), jeton OpenBao de 768 h (E-10), révocations perdues au redémarrage du pod (E-11).
 - 2026-12-13 — 4.5b close : relivraison dans `kongruenz-livre` verte de bout en bout (smoke, `/pret` 200, flux 1 à 5, révocation, A-9) après quatre défauts vus seulement en grappe déjà livrée : jeton OpenBao mal lu, pile repoussée sous la même version gardée par Flux (E-12), CNPG sans CONNECT pour PUBLIC (E-13), domaine de recherche Tailscale muet qui arrête le résolveur musl (E-14). CI complète verte sur le head, gate `terrain` compris.
 - 2026-12-13 — PO : k3s, « attendre la stable » ; prolongation des deux exceptions critiques jusqu'au 2026-12-26 si v1.37.4 n'est pas sortie le 2026-12-19.
+- 2026-12-13 — 4.5b et la décision k3s fusionnées sur `main` (A2) ; CI complète verte sur `main` à `207f2cb` (`KZ_SERVICES=1 bash harness/ci.sh`, 39 min) ; gate `terrain` vert sur le head de 4.5b ; rien de poussé.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
