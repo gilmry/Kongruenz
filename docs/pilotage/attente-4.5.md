@@ -174,6 +174,22 @@ son `exp` (au plus 300 s ; rétention `[à confirmer : durée de vie des jetons 
 - **Option 2.** Révocations persistées (table dans os-pg, lue au démarrage) : un schéma de plus, à
   proposer au noyau comme A-9.
 
+## E-12 — Pile repoussée sous la même version : Flux garde l'ancienne
+
+Constat du 2026-12-13, relivraison de 4.5b dans `kongruenz-livre` : le pod de l'OS refusait de
+démarrer (variables d'OpenBao et de Keycloak absentes) ; il tournait la pile de 4.5. La pile de la
+tranche est toujours empaquetée en 0.1.0 ; source-controller (`HelmChart` `os-os`, dépôt OCI) compare
+la version distante à la sienne (« artifact up-to-date with remote revision: '0.1.0' ») et ne retire
+jamais un contenu nouveau sous une version connue. Le gate `terrain` ne le voit pas : il part d'une
+grappe neuve.
+
+- **Option 1 (appliquée).** La livraison retire le `HelmChart` `os-os` après la poussée et réconcilie
+  la HelmRelease, qui le recrée et tire la pile. Grappe de dev, réversible. Taginy et Carnet
+  (`livrer-applications.sh`, D.1) ont le même défaut, non corrigé ici.
+- **Option 2.** Une version de pile par commit (`0.1.0-<commit>`) et une HelmRelease en plage de
+  versions : plus juste, mais touche le rendu et ses gardes-fous.
+- Non couvert par un mutant : prouvé seulement par le passage vert de la relivraison.
+
 ## Non prouvé, dit tel quel
 
 - Flux 1, 2, 3, 5 dans la grappe ; A-9 ; écriture du dernier hachage d'audit dans `preuves` (le noyau

@@ -135,6 +135,14 @@ garage_buckets
 garage_fermer
 os_base_migrer
 
+# La pile repoussée garde sa version (0.1.0) : source-controller compare la version, pas le contenu,
+# et garde la pile qu'il a déjà (attente-4.5 E-12). Une grappe déjà livrée tournerait donc l'ancienne
+# configuration ; on retire le HelmChart en cache pour que helm-controller le recrée et tire la pile.
+attendre_ks 900s os-zone-1
+kubectl -n flux-system delete helmcharts.source.toolkit.fluxcd.io os-os --ignore-not-found --wait=true >/dev/null \
+  || echec "retrait de la pile de l'OS en cache"
+timeout 300 flux reconcile helmrelease os -n os >/dev/null 2>&1 || echec "HelmRelease de l'OS après la pile repoussée"
+
 os_attendre
 
 etape "smoke"
