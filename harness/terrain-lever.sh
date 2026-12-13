@@ -345,7 +345,7 @@ openbao_jeton_os() {
   timeout 300 bash -c 'until kubectl -n os get secret os-associe-openbao >/dev/null 2>&1; do sleep 5; done' \
     || echec "secret os-associe-openbao absent (Flux, secrets-zone-1)"
   sec os os-associe-openbao jeton | bao_racine_avec \
-    'read -r ID; printf "%s" "$ID" | bao write auth/token/lookup token=- >/dev/null 2>&1 || printf "%s" "$ID" | bao write -field=accessor auth/token/create-orphan id=- policies=os-signature ttl=768h no_default_policy=true >/dev/null' \
+    'read -r ID; printf "%s" "$ID" | bao write auth/token/lookup token=- >/dev/null 2>&1 || printf "%s" "$ID" | bao write auth/token/create-orphan id=- policies=os-signature ttl=768h no_default_policy=true >/dev/null' \
     || echec "jeton OpenBao de l'OS"
   echo "  politique os-signature et jeton de l'OS présents (valeur jamais affichée)"
 }
