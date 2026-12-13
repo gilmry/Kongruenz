@@ -117,6 +117,7 @@ pousser_charts
 pousser_image_os
 pousser_artefact "$L/secrets-chiffres"
 amorcer_flux
+dns_poste
 timeout 120 flux reconcile source oci deploiement -n flux-system >/dev/null 2>&1 || true
 attendre_ks 600s plomberie-zone-1 plomberie-zone-2 techniques secrets-zone-1 secrets-zone-2
 

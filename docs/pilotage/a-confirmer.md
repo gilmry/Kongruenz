@@ -202,6 +202,7 @@ fédérations. Les points qui en dépendent restent marqués.
 | 153 | `crates/kongruenz-postgres/migrations/0002_sequence.up.sql` | `lecture de la vue` | une séquence d'identité tirée à l'insertion peut devenir visible hors d'ordre sous écritures concurrentes | toujours marqué | attente-4.5 E-7 | noyau, A-9 (PO) |
 | 154 | `docs/pilotage/attente-4.5.md` | `lecture de la vue sous écritures concurrentes` | même point que n° 153, dit dans E-7 | toujours marqué | attente-4.5 E-7 | noyau, A-9 (PO) |
 | 155 | `docs/pilotage/attente-4.5.md` | `durée de vie des jetons du royaume` | même point que n° 133 et 152, dit dans E-11 | toujours marqué | attente-4.5 E-11 | exploitation |
+| 156 | `docs/pilotage/attente-4.5.md` | `relivraison de Taginy ou de Carnet` | les piles de Taginy et de Carnet, repoussées sous la même version sur une grappe déjà livrée, gardent-elles l'ancienne (comme l'OS, E-12) ? | toujours marqué | attente-4.5 E-12 | D.1 |
 
 ## Décompte
 

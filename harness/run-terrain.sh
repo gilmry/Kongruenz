@@ -167,6 +167,7 @@ pousser_artefact "$T/secrets"
 
 etape "amorce Flux : une Kustomization par zone, secrets déchiffrés par Flux"
 amorcer_flux
+dns_poste
 attendre_ks 600s plomberie-zone-1 plomberie-zone-2 techniques secrets-zone-1 secrets-zone-2
 # Flux a déchiffré : la valeur du secret dans la grappe a l'empreinte de la valeur tirée.
 while read -r ns nom cle emp; do

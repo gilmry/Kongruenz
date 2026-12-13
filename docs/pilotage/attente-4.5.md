@@ -187,7 +187,9 @@ grappe neuve.
   la HelmRelease, qui le recrée et tire la pile ; puis elle force une fois la mise à jour
   (`flux reconcile helmrelease --force`) : helm-controller ne compare que la version de la pile et
   les valeurs, et ne relancerait pas une release de même version. Grappe de dev, réversible. Taginy et Carnet
-  (`livrer-applications.sh`, D.1) ont le même défaut, non corrigé ici.
+  (`livrer-applications.sh`, D.1) repoussent aussi leur pile sous une version fixe : même défaut
+  probable, non observé `[à confirmer : relivraison de Taginy ou de Carnet sur une grappe déjà
+  livrée]`, non corrigé ici.
 - **Option 2.** Une version de pile par commit (`0.1.0-<commit>`) et une HelmRelease en plage de
   versions : plus juste, mais touche le rendu et ses gardes-fous.
 - Non couvert par un mutant : prouvé seulement par le passage vert de la relivraison.
@@ -206,6 +208,26 @@ droit de connexion par défaut : le gate ne pouvait pas le voir.
   donc pas sur une grappe déjà livrée.
 - Écart de banc à corriger : le gate `services` devrait retirer `CONNECT` à PUBLIC comme CNPG, pour
   que ce défaut y soit rouge. Non fait ici.
+
+## E-14 — Domaine de recherche du poste sans réponse : l'OS ne résout plus aucun nom
+
+Constat du 2026-12-13 : `/pret` restait 503, « OpenBao indisponible » toutes les 10 s (5 s d'attente,
+5 s de délai de résolution). Le nœud k3d hérite des domaines de recherche du poste
+(`resolv.conf` : le domaine de Tailscale et `home`) ; avec `ndots:5`, chaque nom de service
+(`openbao.confiance.svc.cluster.local`, 4 points) passe d'abord par ces suffixes. Celui de Tailscale
+reste sans réponse depuis la grappe. Le résolveur musl de l'image statique de l'OS s'arrête sur
+cette absence de réponse au lieu de passer au nom absolu ; busybox (glibc) continue, d'où des sondes
+vertes. Contre-épreuve : l'image de l'OS avec OpenBao donné par son adresse IP passe OpenBao et
+bloque à la base, résolue par le même chemin.
+
+- **Option 1 (appliquée).** Substrat poste-k3d : `dns_poste` (`harness/terrain-lever.sh`, appelé
+  par le gate `terrain` et la livraison) fait répondre à CoreDNS « nom inconnu » tout de suite pour
+  chaque domaine de recherche du nœud (`coredns-custom`, rejouable). Couvre les trois noms et le
+  secret de base déjà tiré ; aucun changement du socle. Limite : l'OS reste fragile face à un
+  domaine de recherche muet sur un autre substrat (VPS, M.2) ; à vérifier là-bas.
+- **Option 2.** Côté produit : noms absolus (point final) dans les adresses, ou `dnsConfig` du
+  socle (`ndots` abaissé). Plus robuste partout, mais touche le socle et sa version (gate `rendu`),
+  et l'adresse de base est dans un secret déjà tiré que la livraison ne réécrit pas.
 
 ## Non prouvé, dit tel quel
 

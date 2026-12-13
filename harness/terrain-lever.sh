@@ -288,6 +288,27 @@ amorcer_flux() {
     | kubectl apply -f - >/dev/null || echec "amorce Flux"
 }
 
+# dns_poste : chaque domaine de recherche hérité du poste (resolv.conf du nœud k3d, ex. le domaine
+# de Tailscale) reçoit de CoreDNS une réponse « nom inconnu » immédiate. Sans elle, une question pour
+# ce domaine reste sans réponse ; le résolveur musl des images statiques s'arrête alors au lieu de
+# passer au nom absolu, et l'OS ne joint plus ni OpenBao, ni sa base, ni Keycloak (attente-4.5 E-14).
+# Rejouable ; aucun domaine du poste n'a à être joint depuis la grappe (Internet refusé).
+dns_poste() {
+  local domaines d conf=""
+  domaines="$(docker exec "k3d-$KZ_GRAPPE-server-0" sh -c 'sed -n "s/^search //p" /etc/resolv.conf' 2>/dev/null)"
+  for d in $domaines; do
+    case "$d" in *cluster.local) continue ;; esac
+    [[ "$d" =~ ^[A-Za-z0-9.-]+$ ]] || echec "domaine de recherche du poste hors forme"
+    conf+="$d:53 {"$'\n'"    errors"$'\n'"    template ANY ANY {"$'\n'"        rcode NXDOMAIN"$'\n'"    }"$'\n'"}"$'\n'
+  done
+  [ -n "$conf" ] || { echo "  DNS : aucun domaine de recherche hérité du poste"; return 0; }
+  kubectl -n kube-system create configmap coredns-custom --from-literal=poste.server="$conf" --dry-run=client -o yaml \
+    | kubectl apply -f - >/dev/null || echec "domaines du poste dans CoreDNS"
+  kubectl -n kube-system rollout restart deployment/coredns >/dev/null \
+    && kubectl -n kube-system rollout status deployment/coredns --timeout=180s >/dev/null || echec "CoreDNS redémarré"
+  echo "  DNS : domaines du poste refusés tout de suite ($(echo $domaines | tr -s ' ' ','))"
+}
+
 attendre_ks() {  # <délai> <kustomization…>
   local delai=$1; shift
   kubectl -n flux-system wait kustomization "$@" --for=condition=Ready --timeout="$delai" >/dev/null \
