@@ -142,6 +142,11 @@ attendre_ks 900s os-zone-1
 kubectl -n flux-system delete helmcharts.source.toolkit.fluxcd.io os-os --ignore-not-found --wait=true >/dev/null \
   || echec "retrait de la pile de l'OS en cache"
 timeout 300 flux reconcile helmrelease os -n os >/dev/null 2>&1 || echec "HelmRelease de l'OS après la pile repoussée"
+kubectl -n flux-system wait helmcharts.source.toolkit.fluxcd.io/os-os --for=condition=Ready --timeout=300s >/dev/null \
+  || echec "pile de l'OS non retirée du registre local"
+# helm-controller ne compare que la version de la pile et les valeurs : même version, mêmes valeurs,
+# il ne relance pas la mise à jour. Elle est forcée une fois, sur la pile qu'on vient de tirer.
+timeout 300 flux reconcile helmrelease os -n os --force >/dev/null 2>&1 || echec "mise à jour forcée de la HelmRelease de l'OS"
 
 os_attendre
 

@@ -184,7 +184,9 @@ jamais un contenu nouveau sous une version connue. Le gate `terrain` ne le voit 
 grappe neuve.
 
 - **Option 1 (appliquée).** La livraison retire le `HelmChart` `os-os` après la poussée et réconcilie
-  la HelmRelease, qui le recrée et tire la pile. Grappe de dev, réversible. Taginy et Carnet
+  la HelmRelease, qui le recrée et tire la pile ; puis elle force une fois la mise à jour
+  (`flux reconcile helmrelease --force`) : helm-controller ne compare que la version de la pile et
+  les valeurs, et ne relancerait pas une release de même version. Grappe de dev, réversible. Taginy et Carnet
   (`livrer-applications.sh`, D.1) ont le même défaut, non corrigé ici.
 - **Option 2.** Une version de pile par commit (`0.1.0-<commit>`) et une HelmRelease en plage de
   versions : plus juste, mais touche le rendu et ses gardes-fous.
