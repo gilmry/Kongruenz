@@ -13,7 +13,7 @@
 - **Substrat d'exécution** : runtime local (cargo, docker, k3d, kubectl, helm, flux présents, sonde du 2026-12-10). Mémoire visible du poste de sonde : 7 Go, inférieure à la machine de 16 Go visée — à confirmer sur les deux machines d'associé
 - **Kit d'origine** : aucun kit copié ; squelette Kongruenz `43db7e7` gardé, harnais taillé sur les noms de gates de kit-actix @ `2644700` (B0, défaut retenu le 2026-12-12 sous le mandat du 2026-12-11)
 - **Démarré le** : 2026-12-10
-- **Dernière mise à jour** : 2026-12-12 (par : pilote Foyer, agent)
+- **Dernière mise à jour** : 2026-12-13 (par : pilote Foyer, agent)
 
 ## En-tête machine
 
@@ -65,15 +65,15 @@ kit-origine: —
 
 - **Gantt** : docs/pilotage/plan.md (en attente de signature)
 - **Vague courante** : V0 Harnais (pas commencée) · **barrière** : 0.1 et 0.2
-- **Branches ouvertes** : aucune
+- **Branches ouvertes** : voir « Position courante »
 - **Barreau** : Scrum proposé (ADR-017, proposé)
 
 ## Position courante
 
-- **Phase / étape** : C · vague V0 · stories 0.1, 0.1b, 0.2 closes ; 0.3 close (`story/0.3-associe`) ; épopée 1 et terrain confiés aux deux sous-agents
-- **Mandat** : `/goal` du PO (2026-12-11) « terminer le projet, options par défaut les plus proches de la vision ». Plan et barreau Scrum **signés** par le PO le 2026-12-12 (A1) ; fusion sur `main` en bloc sur CI verte (A2).
-- **Branches** : une par story, empilées (0.1 → 0.1b → 0.2 → …), **rien sur `main`, rien de poussé** ; la fusion attend l'acceptation humaine (🔴 A2).
-- **Prochaine action attendue** : story 0.3 (OS associé) puis épopée 1 (noyau, sous-agent) ; terrain 4.x en parallèle (sous-agent) ; pilotage : 1 superviseur + 2 sous-agents (PO, 2026-12-12)
+- **Phase / étape** : C · stories 0.1 à 0.3, épopées 1 et 2 (en partie), 3.1, 3.2, T.1 à T.3, 4.1 à 4.5, 4.5b et D.1 sur `main` ; 4.5b close le 2026-12-13 (flux 1 à 5, révocation et A-9 prouvés dans la grappe livrée)
+- **Mandat** : `/goal` du PO (2026-12-11) « terminer le projet, options par défaut les plus proches de la vision » ; fusion sur `main` en bloc sur CI verte (A2), rien de poussé.
+- **Branches** : une par story ; restent hors de `main` : `story/4-terrain` (4.3, 4.4 en correction), `story/1-noyau`, `adr/019-sluis-lite`, `story/L1-deploiement`.
+- **Prochaine action attendue** : relecture par le PO des arrêts E-7 à E-14 (`docs/pilotage/attente-4.5.md`, appliqués par défaut ; E-8 assouplit le gate `verify`) ; story 4.6 (reconstruction depuis Git et restauration) ; le 2026-12-19, k3s : rejouer si v1.37.4 stable est sortie, sinon prolonger les deux exceptions critiques au 2026-12-26.
 - **Rôle à jouer** : `pilote/roles/extracteur-couche.md` (cycle-dev), gate-runner à chaque story
 
 ## Gates (dernier statut)
