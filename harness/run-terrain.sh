@@ -41,6 +41,7 @@ unset KZ_GRAPPE KZ_REGISTRE KZ_REGISTRE_PORT KZ_PORTS_HOTE
 source "$KZ_RACINE/harness/terrain-lever.sh"
 source "$KZ_RACINE/harness/smoke-os.sh"
 source "$KZ_RACINE/harness/flux-os.sh"
+source "$KZ_RACINE/harness/journaux-propres.sh"
 GRAPPE="$KZ_GRAPPE"; REGISTRE="$KZ_REGISTRE"
 L="$KZ_RACINE/deploiement/poste-k3d/local"
 R="$KZ_RACINE/harness/rapports/terrain"; mkdir -p "$R"
@@ -368,6 +369,10 @@ echo "  sans jeton $c ; jeton forgé $c2 ; aucune réponse ne reprend la charge 
 etape "flux critiques contre l'OS déployé (story 4.5b)"
 flux_os "http://127.0.0.1:$(port_hote 30081)" "http://127.0.0.1:$(port_hote 30080)" | tee "$R/flux-os.txt"
 [ "${PIPESTATUS[0]}" = 0 ] || echec "flux critiques de l'OS déployé"
+
+etape "ni secret ni donnée personnelle dans les journaux et les métriques (story 4.7, DoD 8)"
+journaux_propres | tee "$R/journaux-propres.txt"
+[ "${PIPESTATUS[0]}" = 0 ] || echec "secret ou donnée personnelle dans les journaux ou les métriques"
 
 etape "OS : latence (95ᵉ centile) et mémoire — mesure, pas gate (story 4.5, v0.2 I-5)"
 mesurer() {  # <libellé> <n> <commande curl…> : 95ᵉ centile et médiane en ms
