@@ -25,6 +25,7 @@ export KZ_GRAPPE=kongruenz-livre KZ_REGISTRE=kongruenz-registre-livre KZ_REGISTR
 source "$KZ_RACINE/harness/terrain-lever.sh"
 source "$KZ_RACINE/harness/smoke-os.sh"
 source "$KZ_RACINE/harness/flux-os.sh"
+source "$KZ_RACINE/harness/journaux-propres.sh"
 L="$KZ_RACINE/deploiement/poste-k3d/local/livre"; mkdir -p "$L"; chmod 700 "$L"
 export KUBECONFIG="$L/kubeconfig"
 ADRESSE="http://127.0.0.1:$(port_hote 30081)"
@@ -158,6 +159,9 @@ echo "  /pret : HTTP 200 (base, OpenBao, Keycloak, vue reconstruite)"
 
 etape "flux critiques contre l'OS livré (story 4.5b)"
 flux_os "$ADRESSE" "http://127.0.0.1:$(port_hote 30080)" || echec "flux critiques de l'OS livré"
+
+etape "ni secret ni donnée personnelle dans les journaux et les métriques (story 4.7, DoD 8)"
+journaux_propres || echec "secret ou donnée personnelle dans les journaux ou les métriques"
 
 echo ""
 echo "livraison: 🟢 poste-k3d × dev livré et LAISSÉ LEVÉ — grappe $KZ_GRAPPE"

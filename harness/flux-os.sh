@@ -9,9 +9,13 @@
 # persistance lue dans os-pg ; A-9 : OpenBao scellé → 503 signataire_indisponible et rien d'écrit,
 # puis descellé (toujours, même sur échec). 0 si tout tient.
 flux_os() {
-  local os="$1" kc="$2" py="$KZ_RACINE/harness/flux-os.py" p3 primaire orig n_avant n_apres r=0
+  local os="$1" kc="$2" py="$KZ_RACINE/harness/flux-os.py" p3 primaire orig n_avant n_apres r=0 canari
+  # Story 4.7 : un marqueur fictif tiré à chaque rejeu, envoyé dans une charge hors forme ; lui et les
+  # jetons émis sont cherchés ensuite dans les journaux (harness/journaux-propres.sh).
+  canari="kz-canari-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
+  ( umask 077; printf 'marqueur envoyé dans une charge\t%s\n' "$canari" >> "$T/canaris" )
   lancer_flux() {
-    KZ_OS="$os" KZ_KC="$kc" KZ_ROYAUME=kongruenz-tranche \
+    KZ_OS="$os" KZ_KC="$kc" KZ_ROYAUME=kongruenz-tranche KZ_JETONS="$T/jetons" KZ_CANARI="$canari" \
       KZ_MDP_1="$(lire_royaume mot-de-passe-personne-1)" KZ_MDP_2="$(lire_royaume mot-de-passe-personne-2)" \
       KZ_SECRET_AGENT="$(lire_royaume secret-agent)" timeout 180 python3 "$py" "$@"
   }

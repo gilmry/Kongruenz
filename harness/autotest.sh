@@ -15,6 +15,7 @@
 #   a-confirmer un marquage hors inventaire, un repère périmé, un état hors liste → rouge ;
 #   plancher images et migrations (lettre, point 5) : harness/autotest-plancher.sh ;
 #   livraison le smoke de l'OS livré (story 4.5) : harness/autotest-livraison.sh ;
+#   journaux  ni secret ni donnée personnelle (story 4.7) : harness/autotest-journaux.sh ;
 #   plancher les Containerfile non analysés → rouge : harness/autotest-containerfile.sh.
 set -uo pipefail
 H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -226,6 +227,9 @@ bash "$H/autotest-plancher.sh" || echec=1
 
 # --- livraison locale : le smoke de l'OS (story 4.5) ---
 bash "$H/autotest-livraison.sh" || echec=1
+
+# --- journaux et métriques sans secret ni donnée personnelle (story 4.7, DoD 8) ---
+bash "$H/autotest-journaux.sh" || echec=1
 bash "$H/autotest-containerfile.sh" || echec=1
 
 [ "$echec" -eq 0 ] && echo "harnais: 🟢 les gates savent rougir." || echo "harnais: 🔴 un gate passe au vert à tort."

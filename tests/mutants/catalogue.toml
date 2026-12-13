@@ -730,3 +730,29 @@ tests = ["script:harness/autotest-applications.sh"]
 # La règle « # plancher: » de run-plancher.sh n'a pas de mutant : son seul juge, harness/autotest.sh
 # (cas « Containerfile déclaré par une variable absente »), dépasse le délai de 900 s d'un mutant ;
 # il est joué à chaque CI par le gate autotest (attente-d1 D-12).
+
+# Story 4.7 (FR-034, DoD 8) : ni secret ni donnée personnelle dans les journaux et les métriques.
+# Règles de harness/journaux-propres.py, jugées par leur autotest (sélection `script:`).
+[[mutant]]
+id = "M-FR-034-1"
+protege = "FR-034"
+fichier = "harness/journaux-propres.py"
+avant = "        vus = sorted({e for e, v in aiguilles if v in texte} | {n for n, r in FORMES.items() if r.search(texte)})\n"
+apres = "        vus = sorted({n for n, r in FORMES.items() if r.search(texte)})\n"
+tests = ["script:harness/autotest-journaux.sh"]
+
+[[mutant]]
+id = "M-FR-034-2"
+protege = "FR-034"
+fichier = "harness/journaux-propres.py"
+avant = "        vus = sorted({e for e, v in aiguilles if v in texte} | {n for n, r in FORMES.items() if r.search(texte)})\n"
+apres = "        vus = sorted({e for e, v in aiguilles if v in texte})\n"
+tests = ["script:harness/autotest-journaux.sh"]
+
+[[mutant]]
+id = "M-FR-034-3"
+protege = "FR-034"
+fichier = "harness/journaux-propres.py"
+avant = "    if not fichiers or not aiguilles:\n"
+apres = "    if not fichiers:\n"
+tests = ["script:harness/autotest-journaux.sh"]

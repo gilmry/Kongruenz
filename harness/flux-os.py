@@ -7,6 +7,10 @@ Usage : flux-os.py <étape> ; environnement :
   KZ_ROYAUME   royaume (kongruenz-tranche)
   KZ_MDP_1, KZ_MDP_2, KZ_SECRET_AGENT : valeurs fictives tirées à la levée, lues dans la grappe par
                l'appelant ; jamais affichées, jamais écrites.
+  KZ_JETONS    (facultatif) fichier où chaque jeton émis par Keycloak est ajouté, pour que la story
+               4.7 (harness/journaux-propres.sh) le cherche dans les journaux ; effacé par elle.
+  KZ_CANARI    (facultatif) marqueur fictif envoyé dans une charge hors forme, qui doit être refusée
+               sans écho et n'apparaître dans aucun journal (DoD 8).
 Étapes :
   flux        flux 1 (proposer, consentir, chaîne intacte, fait « consentie »), flux 2 (signaler,
               pas d'escalade sans décision humaine, agent refusé, décision, « conflit_escalade »),
@@ -67,12 +71,23 @@ def http(methode, url, corps=None, jeton=None, forme="json"):
             return e.code, None
 
 
+def consigner(etiquette, jeton):
+    """Ajoute un jeton émis au fichier KZ_JETONS (mode 600), s'il est demandé."""
+    chemin = os.environ.get("KZ_JETONS")
+    if chemin and jeton:
+        fd = os.open(chemin, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        with os.fdopen(fd, "a", encoding="utf-8") as f:
+            f.write(f"{etiquette}\t{jeton}\n")
+
+
 def jeton_personne(n):
     s, v = http("POST", f"{KC}/realms/{ROYAUME}/protocol/openid-connect/token",
                 {"grant_type": "password", "client_id": "os-personne",
                  "username": f"personne-fictive-{n}", "password": os.environ[f"KZ_MDP_{n}"]}, forme="form")
     if s != 200:
         raise Decu(f"jeton de personne-fictive-{n} : HTTP {s}")
+    consigner(f"jeton d'accès de personne-fictive-{n}", v["access_token"])
+    consigner(f"jeton de rafraîchissement de personne-fictive-{n}", v.get("refresh_token"))
     return v["access_token"], v.get("refresh_token")
 
 
@@ -82,6 +97,7 @@ def jeton_agent():
                  "client_secret": os.environ["KZ_SECRET_AGENT"]}, forme="form")
     if s != 200:
         raise Decu(f"jeton du client agent : HTTP {s}")
+    consigner("jeton d'accès du client agent", v["access_token"])
     return v["access_token"]
 
 
@@ -182,6 +198,14 @@ def flux():
     attendre(etat_vu(c, j1, "conflit_escalade"), "la vue rend « conflit_escalade »")
 
     refus(j1)
+
+    canari = os.environ.get("KZ_CANARI")
+    if canari:
+        print("▶ charge hors forme portant un marqueur fictif : refusée sans écho (DoD 8)")
+        c = proposer(str(uuid.uuid4()))
+        c["charge"]["commentaire"] = canari
+        s, r = envoyer(j1, c)
+        attendre(400 <= s < 500 and canari not in json.dumps(r), f"refusée ({s} {code(r)}), réponse sans le marqueur")
 
     print("▶ flux 5 : doublon")
     q, m = str(uuid.uuid4()), uuid.uuid4()
