@@ -12,7 +12,7 @@
 
 use std::sync::Arc;
 
-use deploiement_domain::{Acte, Decision, Demande, ErreurDomaine};
+use deploiement_domain::{Decision, Demande, ErreurDomaine};
 use kongruenz_contrat as contrat;
 use kongruenz_contrat::vocabulaires::{
     ErreurTableTranche, VERSION_COURANTE, table_vocabulaires_deploiement,
@@ -284,12 +284,15 @@ impl ServiceDeploiement {
         &self,
         commande: MessageId,
     ) -> Result<Option<contrat::Accuse>, ErreurCommande> {
-        match self.magasin.deja_traite(commande).await? {
-            None => Ok(None),
-            Some(octets) => serde_json::from_slice::<contrat::Accuse>(&octets)
-                .map(|a| Some(contrat::Accuse { doublon: true, ..a }))
-                .map_err(|_| ErreurCommande::ChaineIllisible),
-        }
+        self.magasin
+            .deja_traite(commande)
+            .await?
+            .map(|octets| {
+                serde_json::from_slice::<contrat::Accuse>(&octets)
+                    .map(|a| contrat::Accuse { doublon: true, ..a })
+                    .map_err(|_| ErreurCommande::ChaineIllisible)
+            })
+            .transpose()
     }
 
     /// L'accusé d'une commande traitée par une écriture concurrente du même message.
@@ -414,6 +417,7 @@ pub fn enveloppe_du_fait(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use deploiement_domain::Acte;
 
     // @edge — chaque refus du domaine a un code du contrat ; seules les pannes n'en ont pas.
     #[test]

@@ -1,6 +1,7 @@
-//! La cible d'un déploiement : application, révision, environnement, substrat (ADR-019 § 1 et
-//! précision 2), et les motifs d'échec de l'exécutant. Toutes les valeurs sont fermées : aucun
-//! texte libre n'entre dans le domaine (règle de la lettre).
+//! La cible d'un déploiement et les motifs d'échec de l'exécutant.
+//!
+//! Cible : application, révision, environnement, substrat (ADR-019 § 1 et précision 2). Toutes
+//! les valeurs sont fermées : aucun texte libre n'entre dans le domaine (règle de la lettre).
 //!
 //! Le domaine ne dépend pas du contrat (gate `verify`, V2) : ces types en sont le reflet, convertis
 //! par le cas d'usage (`deploiement-application`, module `repli`).

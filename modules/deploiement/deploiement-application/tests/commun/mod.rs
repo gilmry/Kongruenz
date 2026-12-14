@@ -189,5 +189,7 @@ pub fn constater_echec(demande: Uuid, motif: &str) -> Value {
 }
 
 pub fn commande(type_: &str, charge: Value) -> Value {
-    json!({ "message_id": id().to_string(), "type": type_, "version": 1, "charge": charge })
+    let mut c = json!({ "message_id": id().to_string(), "type": type_, "version": 1 });
+    c["charge"] = charge;
+    c
 }

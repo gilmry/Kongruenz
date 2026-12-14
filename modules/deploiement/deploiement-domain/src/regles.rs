@@ -169,6 +169,16 @@ pub fn regle(acte: Acte) -> Option<&'static Regle> {
     TABLE_DES_ACTES.iter().find(|r| r.acte == acte)
 }
 
+/// L'effet d'un acte dans une situation, lu dans la table (le repli s'en sert aussi).
+#[must_use]
+pub fn effet(acte: Acte, situation: Situation) -> Option<Effet> {
+    regle(acte)?
+        .effets
+        .iter()
+        .find(|(s, _)| *s == situation)
+        .map(|(_, e)| *e)
+}
+
 /// Juge un acte par la table : nature, puis situation. Les gardes restent à juger par l'agrégat.
 ///
 /// # Errors
@@ -183,12 +193,7 @@ pub fn juger(
     if !r.natures.contains(&nature) {
         return Err(ErreurDomaine::NatureNonAdmise);
     }
-    match r
-        .effets
-        .iter()
-        .find(|(s, _)| *s == situation)
-        .map(|(_, e)| *e)
-    {
+    match effet(acte, situation) {
         Some(Refuser(e)) => Err(e),
         Some(effet) => Ok(Admis {
             effet,

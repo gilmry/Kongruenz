@@ -81,8 +81,120 @@ impl Demande {
     pub fn replier<'a>(
         faits: impl IntoIterator<Item = &'a FaitDemande>,
     ) -> Result<Option<Self>, ErreurRepli> {
-        let _ = faits.into_iter().count();
-        Ok(None)
+        let mut d: Option<Self> = None;
+        for f in faits {
+            d = Some(match d {
+                None => match f {
+                    FaitDemande::Demandee {
+                        demandeur,
+                        nature,
+                        cible,
+                    } => Self {
+                        version: Version::INITIAL.next(),
+                        etat: EtatDemande::Demandee,
+                        cible: cible.clone(),
+                        demandeur: demandeur.clone(),
+                        nature_demandeur: *nature,
+                        autorisee_en: None,
+                    },
+                    _ => return Err(ErreurRepli::PremierFaitAttendu),
+                },
+                Some(mut d) => {
+                    d.appliquer(f)?;
+                    d
+                }
+            });
+        }
+        Ok(d)
+    }
+
+    /// Applique le fait suivant, si la table des actes l'enregistre dans la situation courante.
+    ///
+    /// # Errors
+    /// [`ErreurRepli::SecondeOuverture`] pour un second `Demandee` ;
+    /// [`ErreurRepli::TransitionInvalide`] pour un fait que la table n'enregistre pas ici, ou une
+    /// autorisation d'une autre cible.
+    pub fn appliquer(&mut self, f: &FaitDemande) -> Result<(), ErreurRepli> {
+        if matches!(f, FaitDemande::Demandee { .. }) {
+            return Err(ErreurRepli::SecondeOuverture);
+        }
+        if regles::effet(f.acte(), self.situation()) != Some(Effet::Enregistrer) {
+            return Err(ErreurRepli::TransitionInvalide);
+        }
+        let version = self.version.next();
+        self.etat = match f {
+            FaitDemande::Autorisee { cible, .. } => {
+                if *cible != self.cible {
+                    return Err(ErreurRepli::TransitionInvalide);
+                }
+                self.autorisee_en = Some(version);
+                EtatDemande::Autorisee
+            }
+            FaitDemande::Appliquee { .. } => EtatDemande::Appliquee,
+            FaitDemande::Echouee { .. } => EtatDemande::Echouee,
+            FaitDemande::Demandee { .. } => return Err(ErreurRepli::SecondeOuverture),
+        };
+        self.version = version;
+        Ok(())
+    }
+
+    /// La situation de la demande pour la table des actes.
+    #[must_use]
+    pub const fn situation(&self) -> Situation {
+        match self.etat {
+            EtatDemande::Demandee => Situation::Demandee,
+            EtatDemande::Autorisee => Situation::Autorisee,
+            EtatDemande::Appliquee => Situation::Appliquee,
+            EtatDemande::Echouee => Situation::Echouee,
+        }
+    }
+
+    /// Juge un acte : la table (nature, puis situation), puis les gardes de sa ligne. Rend
+    /// l'effet admis : enregistrer, ou rester sans effet.
+    fn juger(
+        existante: Option<&Self>,
+        acte: Acte,
+        nature: NatureActeur,
+        garde: impl Fn(&Self, Garde) -> Result<(), ErreurDomaine>,
+    ) -> Result<Effet, ErreurDomaine> {
+        let situation = existante.map_or(Situation::Absente, Self::situation);
+        let admis = regles::juger(acte, nature, situation)?;
+        if let Some(d) = existante {
+            for g in admis.gardes {
+                garde(d, *g)?;
+            }
+        }
+        Ok(admis.effet)
+    }
+
+    /// Les gardes, telles que la table les nomme.
+    fn garder(
+        &self,
+        g: Garde,
+        acteur: Option<&ActeurId>,
+        cible: Option<&Cible>,
+        constat: Option<(&Revision, Substrat)>,
+    ) -> Result<(), ErreurDomaine> {
+        match g {
+            Garde::CibleIdentique => {
+                if cible != Some(&self.cible) {
+                    return Err(ErreurDomaine::CibleDifferente);
+                }
+            }
+            Garde::AutreQueLeDemandeur => {
+                if self.nature_demandeur == NatureActeur::Personne
+                    && acteur == Some(&self.demandeur)
+                {
+                    return Err(ErreurDomaine::MemeDemandeur);
+                }
+            }
+            Garde::RevisionEtSubstratAutorises => {
+                if constat != Some((&self.cible.revision, self.cible.substrat)) {
+                    return Err(ErreurDomaine::CibleDifferente);
+                }
+            }
+        }
+        Ok(())
     }
 
     /// Ouvrir une demande (ADR-019 § 1 et § 2) : d'un agent (une proposition) ou d'une personne ;
@@ -96,8 +208,14 @@ impl Demande {
         nature: NatureActeur,
         cible: Cible,
     ) -> Result<FaitDemande, ErreurDomaine> {
-        let _ = (existante, demandeur, nature, cible);
-        Err(ErreurDomaine::ObjetClos)
+        Self::juger(existante, Acte::Demander, nature, |d, g| {
+            d.garder(g, Some(demandeur), Some(&cible), None)
+        })?;
+        Ok(FaitDemande::Demandee {
+            demandeur: demandeur.clone(),
+            nature,
+            cible,
+        })
     }
 
     /// Autoriser (ADR-019 § 2) : une personne seulement, sur la cible exacte de la demande, autre
@@ -112,8 +230,16 @@ impl Demande {
         nature: NatureActeur,
         cible: Cible,
     ) -> Result<Decision<FaitDemande>, ErreurDomaine> {
-        let _ = (existante, autorisateur, nature, cible);
-        Err(ErreurDomaine::ObjetClos)
+        let effet = Self::juger(existante, Acte::Autoriser, nature, |d, g| {
+            d.garder(g, Some(autorisateur), Some(&cible), None)
+        })?;
+        match (effet, existante.and_then(|d| d.autorisee_en)) {
+            (Effet::SansEffet, Some(version)) => Ok(Decision::SansEffet { version }),
+            _ => Ok(Decision::Fait(FaitDemande::Autorisee {
+                autorisateur: autorisateur.clone(),
+                cible,
+            })),
+        }
     }
 
     /// Constater l'application (ADR-019 § 3) : l'exécutant seulement, une fois, après
@@ -127,8 +253,10 @@ impl Demande {
         revision: Revision,
         substrat: Substrat,
     ) -> Result<FaitDemande, ErreurDomaine> {
-        let _ = (existante, nature, revision, substrat);
-        Err(ErreurDomaine::ObjetClos)
+        Self::juger(existante, Acte::ConstaterApplication, nature, |d, g| {
+            d.garder(g, None, None, Some((&revision, substrat)))
+        })?;
+        Ok(FaitDemande::Appliquee { revision, substrat })
     }
 
     /// Constater l'échec (ADR-019 § 3) : l'exécutant seulement, une fois, après l'autorisation,
@@ -142,8 +270,10 @@ impl Demande {
         substrat: Substrat,
         motif: MotifEchec,
     ) -> Result<FaitDemande, ErreurDomaine> {
-        let _ = (existante, nature, substrat, motif);
-        Err(ErreurDomaine::ObjetClos)
+        Self::juger(existante, Acte::ConstaterEchec, nature, |d, g| {
+            d.garder(g, None, None, None)
+        })?;
+        Ok(FaitDemande::Echouee { substrat, motif })
     }
 
     /// État de la demande.
@@ -214,10 +344,10 @@ mod tests {
     }
 
     fn fait(d: Decision<FaitDemande>) -> FaitDemande {
-        match d {
-            Decision::Fait(f) => f,
-            Decision::SansEffet { .. } => panic!("acte sans effet"),
-        }
+        let Decision::Fait(f) = d else {
+            unreachable!("acte sans effet")
+        };
+        f
     }
 
     // @happy — demande d'agent, autorisation d'une personne, application constatée.
@@ -513,11 +643,5 @@ mod tests {
     fn chaque_fait_nomme_son_acte() {
         assert_eq!(demandee_par("1", Personne).acte(), Acte::Demander);
         assert_eq!(autorisee().acte(), Acte::Autoriser);
-        let _ = (
-            Effet::Enregistrer,
-            Garde::CibleIdentique,
-            Situation::Absente,
-            regles::regle(Acte::Demander),
-        );
     }
 }

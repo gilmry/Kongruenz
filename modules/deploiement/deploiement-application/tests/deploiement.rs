@@ -1,5 +1,10 @@
 //! Cas d'usage du déploiement consenti (ADR-019, story L.2), sur les adaptateurs en mémoire du
 //! noyau : chaque règle de la table des actes, ses refus, et le circuit complet.
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "cible de test : un échec est l'échec voulu"
+)]
 
 mod commun;
 
@@ -56,18 +61,13 @@ async fn demande_d_agent_autorisee_par_une_personne_puis_appliquee() {
         EtatDemande::Appliquee
     );
 
-    match b.verdict(&flux(d)).await {
-        Verdict::Intacte {
-            entrees,
-            dernier_hash,
-        } => {
-            assert_eq!(entrees, 3);
-            assert_eq!(
-                dernier_hash.map(|h| h.to_string()),
-                Some(a3.hash_entree.as_str().to_owned())
-            );
-        }
-        v @ Verdict::Rompue { .. } => panic!("chaîne rompue : {v:?}"),
+    let v = b.verdict(&flux(d)).await;
+    assert!(matches!(v, Verdict::Intacte { entrees: 3, .. }), "{v:?}");
+    if let Verdict::Intacte { dernier_hash, .. } = v {
+        assert_eq!(
+            dernier_hash.map(|h| h.to_string()),
+            Some(a3.hash_entree.as_str().to_owned())
+        );
     }
 }
 
