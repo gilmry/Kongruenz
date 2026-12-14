@@ -6,8 +6,9 @@
 //!
 //! L'état d'une demande est le repli de ses faits audités ([`repli`]) ; les décisions sont celles
 //! du domaine (`deploiement-domain`) ; les portées exigées sont dans [`portees`]. Aucun
-//! adaptateur ici : HTTP, PostgreSQL et le lien au binaire de la tranche viennent avec la story
-//! L.3 (règle V5 du gate `verify`, décision du PO).
+//! adaptateur ici : l'entrée par la route des commandes est `deploiement-http`, le magasin
+//! d'audit PostgreSQL est celui du noyau, branché par le binaire de la tranche (story L.3, règle
+//! V5 élargie par décision du PO du 2026-12-14).
 
 pub mod commande;
 pub mod portees;

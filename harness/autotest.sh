@@ -7,7 +7,8 @@
 #   lint     un avertissement clippy semé → rouge, nommé « lint » ;
 #   plancher une licence refusée → rouge « deny » ; un secret semé → rouge « secrets » ;
 #   verify   un domaine qui dépend d'un crate non permis → rouge « V2 » ; un binaire de tranche qui
-#            lie un autre module → rouge « V5 » ; un lien versionné hors du dépôt → rouge « V6 » ;
+#            lie un autre module, ou un crate associe-* ou deploiement-* non nommé → rouge « V5 »
+#            (harness/autotest-tranche.sh) ; un lien versionné hors du dépôt → rouge « V6 » ;
 #   doc-vivante un scénario non lié, un test renommé, un jeton dans un scénario → rouge ;
 #   rendu    l'OS associé en racine, un OS fautif corrigé, une ouverture élargie, le socle pris
 #            par une plage → rouge ;
@@ -122,30 +123,8 @@ sed -i 's/members = \["mini-domain"\]/members = ["mini-domain", "mini-adaptateur
 s="$(KZ_RACINE="$T/d" bash "$T/d/harness/verify.sh" 2>&1)"; c=$?
 if [ "$c" -ne 0 ] && grep -q "V2" <<<"$s"; then ok "verify : domaine impur → rouge « V2 »"; else ko "verify : domaine impur non vu (code $c) $s"; fi
 
-# --- verify : binaire de tranche qui lie un autre module ---
-mini
-for c in kongruenz-monolith intrus-domain; do
-  mkdir -p "$T/d/$c/src"; echo "//! Crate de l'autotest." > "$T/d/$c/src/lib.rs"
-  printf '[package]\nname = "%s"\nversion = "0.1.0"\nedition = "2024"\nlicense = "AGPL-3.0-or-later"\npublish = false\n' "$c" > "$T/d/$c/Cargo.toml"
-done
-printf '[dependencies]\nintrus-domain = { path = "../intrus-domain" }\n' >> "$T/d/kongruenz-monolith/Cargo.toml"
-sed -i 's/members = \["mini-domain"\]/members = ["mini-domain", "kongruenz-monolith", "intrus-domain"]/' "$T/d/Cargo.toml"
-s="$(KZ_RACINE="$T/d" bash "$T/d/harness/verify.sh" 2>&1)"; c=$?
-if [ "$c" -ne 0 ] && grep -q "V5" <<<"$s"; then ok "verify : tranche qui lie un autre module → rouge « V5 »"; else ko "verify : tranche non bornée (code $c) $s"; fi
-# Story 2.3 : V5 nomme ses crates ; l'adaptateur HTTP de l'associé passe, un autre crate
-# « associe-* » rougit (le préfixe ne suffit plus).
-mini
-for c in kongruenz-monolith associe-http associe-intrus; do
-  mkdir -p "$T/d/$c/src"; echo "//! Crate de l'autotest." > "$T/d/$c/src/lib.rs"
-  printf '[package]\nname = "%s"\nversion = "0.1.0"\nedition = "2024"\nlicense = "AGPL-3.0-or-later"\npublish = false\n' "$c" > "$T/d/$c/Cargo.toml"
-done
-printf '[dependencies]\nassocie-http = { path = "../associe-http" }\n' >> "$T/d/kongruenz-monolith/Cargo.toml"
-sed -i 's/members = \["mini-domain"\]/members = ["mini-domain", "kongruenz-monolith", "associe-http", "associe-intrus"]/' "$T/d/Cargo.toml"
-s="$(KZ_RACINE="$T/d" bash "$T/d/harness/verify.sh" 2>&1)"; c=$?
-if ! grep -q "V5" <<<"$s"; then ok "verify : tranche qui lie l'adaptateur HTTP de l'associé → pas de « V5 »"; else ko "verify : adaptateur HTTP refusé par V5 (code $c) $s"; fi
-printf 'associe-intrus = { path = "../associe-intrus" }\n' >> "$T/d/kongruenz-monolith/Cargo.toml"
-s="$(KZ_RACINE="$T/d" bash "$T/d/harness/verify.sh" 2>&1)"; c=$?
-if [ "$c" -ne 0 ] && grep -q "V5 le binaire de la tranche lie associe-intrus" <<<"$s"; then ok "verify : tranche qui lie un autre crate associe-* → rouge « V5 »"; else ko "verify : associe-intrus non vu (code $c) $s"; fi
+# --- verify : binaire de tranche borné à ses crates nommés (V5) : harness/autotest-tranche.sh ---
+bash "$H/autotest-tranche.sh" || echec=1
 
 # --- verify : lien versionné qui sort du dépôt ---
 mini

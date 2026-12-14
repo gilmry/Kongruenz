@@ -32,6 +32,12 @@ spec:
       secret: { name: royaume-essai, key: mot-de-passe-personne-2 }
     SECRET_AGENT:
       secret: { name: royaume-essai, key: secret-agent }
+    # Story L.3 : jetons machine du déploiement consenti (ADR-019), un Secret neuf pour qu'une
+    # grappe déjà livrée le reçoive (un secret ajouté est tiré, ceux qui existent ne changent pas).
+    SECRET_AGENT_DEPLOIEMENT:
+      secret: { name: royaume-deploiement, key: secret-agent-demandeur }
+    SECRET_EXECUTANT_DEPLOIEMENT:
+      secret: { name: royaume-deploiement, key: secret-executant }
   realm:
     realm: kongruenz-tranche
     enabled: true
@@ -69,6 +75,17 @@ spec:
     - name: associe.conflit.decider_escalade
       protocol: openid-connect
       attributes: { include.in.token.scope: "true", display.on.consent.screen: "false" }
+    # Story L.3 : les portées du déploiement consenti (deploiement-application, `portees` ;
+    # attente-l1 L1-5, option 1). Le royaume de dev ne porte que l'autorisation de `dev`.
+    - name: "deploiement:demander"
+      protocol: openid-connect
+      attributes: { include.in.token.scope: "true", display.on.consent.screen: "false" }
+    - name: "deploiement:autoriser:dev"
+      protocol: openid-connect
+      attributes: { include.in.token.scope: "true", display.on.consent.screen: "false" }
+    - name: "deploiement:rendre-compte"
+      protocol: openid-connect
+      attributes: { include.in.token.scope: "true", display.on.consent.screen: "false" }
     users:
     - username: personne-fictive-1
       enabled: true
@@ -96,7 +113,9 @@ spec:
       frontchannelLogout: false
       fullScopeAllowed: false
       defaultClientScopes: [basic, acr, associe.rfc.proposer, associe.rfc.consentir, associe.rfc.objecter, associe.conflit.signaler, associe.conflit.decider_escalade]
-      optionalClientScopes: []
+      # Story L.3 : la personne consent à un déploiement en demandant la portée de l'environnement
+      # (attente-l3, L3-5) ; ses jetons d'associé ne changent pas.
+      optionalClientScopes: ["deploiement:autoriser:dev"]
       attributes:
         backchannel.logout.url: "http://os-associe.os.svc.cluster.local:8080/v1/revocations"
         backchannel.logout.session.required: "true"
@@ -139,3 +158,53 @@ spec:
         protocol: openid-connect
         protocolMapper: oidc-hardcoded-claim-mapper
         config: { claim.name: kz_role, claim.value: associe, jsonType.label: String, access.token.claim: "true", id.token.claim: "false", userinfo.token.claim: "false", introspection.token.claim: "true" }
+    # Story L.3 (ADR-019, conséquences ; ADR-012 § 5) : les deux jetons machine du déploiement
+    # consenti. L'agent demandeur (Sluis Lite) ne porte que `deploiement:demander` : il propose, il
+    # n'autorise jamais ; l'exécutant ne porte que `deploiement:rendre-compte`. Rôles `agent` et
+    # `executant` (attente-l2, L2-6) ; le domaine ne lit que la nature d'acteur.
+    - clientId: deploiement-agent
+      enabled: true
+      publicClient: false
+      secret: "${SECRET_AGENT_DEPLOIEMENT}"
+      standardFlowEnabled: false
+      directAccessGrantsEnabled: false
+      serviceAccountsEnabled: true
+      fullScopeAllowed: false
+      defaultClientScopes: [basic, acr, "deploiement:demander"]
+      optionalClientScopes: []
+      protocolMappers:
+      - name: audience
+        protocol: openid-connect
+        protocolMapper: oidc-audience-mapper
+        config: { included.custom.audience: kongruenz, access.token.claim: "true", id.token.claim: "false", introspection.token.claim: "true" }
+      - name: nature
+        protocol: openid-connect
+        protocolMapper: oidc-hardcoded-claim-mapper
+        config: { claim.name: kz_nature, claim.value: agent, jsonType.label: String, access.token.claim: "true", id.token.claim: "false", userinfo.token.claim: "false", introspection.token.claim: "true" }
+      - name: role
+        protocol: openid-connect
+        protocolMapper: oidc-hardcoded-claim-mapper
+        config: { claim.name: kz_role, claim.value: agent, jsonType.label: String, access.token.claim: "true", id.token.claim: "false", userinfo.token.claim: "false", introspection.token.claim: "true" }
+    - clientId: deploiement-executant
+      enabled: true
+      publicClient: false
+      secret: "${SECRET_EXECUTANT_DEPLOIEMENT}"
+      standardFlowEnabled: false
+      directAccessGrantsEnabled: false
+      serviceAccountsEnabled: true
+      fullScopeAllowed: false
+      defaultClientScopes: [basic, acr, "deploiement:rendre-compte"]
+      optionalClientScopes: []
+      protocolMappers:
+      - name: audience
+        protocol: openid-connect
+        protocolMapper: oidc-audience-mapper
+        config: { included.custom.audience: kongruenz, access.token.claim: "true", id.token.claim: "false", introspection.token.claim: "true" }
+      - name: nature
+        protocol: openid-connect
+        protocolMapper: oidc-hardcoded-claim-mapper
+        config: { claim.name: kz_nature, claim.value: service, jsonType.label: String, access.token.claim: "true", id.token.claim: "false", userinfo.token.claim: "false", introspection.token.claim: "true" }
+      - name: role
+        protocol: openid-connect
+        protocolMapper: oidc-hardcoded-claim-mapper
+        config: { claim.name: kz_role, claim.value: executant, jsonType.label: String, access.token.claim: "true", id.token.claim: "false", userinfo.token.claim: "false", introspection.token.claim: "true" }

@@ -1,5 +1,5 @@
-# Sourcé par harness/autotest.sh et harness/autotest-containerfile.sh : (re)crée le mini-dépôt
-# jetable dans $T/d à partir des scripts de $H. Attend H et T.
+# Sourcé par harness/autotest.sh, harness/autotest-containerfile.sh et harness/autotest-tranche.sh :
+# (re)crée le mini-dépôt jetable dans $T/d à partir des scripts de $H. Attend H et T.
 mini() {  # (re)crée le mini-dépôt propre dans $T/d
   rm -rf "$T/d"; mkdir -p "$T/d/mini-domain/src" "$T/d/harness" "$T/d/tests/mutants"
   cp "$H"/commun.sh "$H"/verify.sh "$H"/run-lint.sh "$H"/run-plancher.sh "$H"/gitleaks.toml \

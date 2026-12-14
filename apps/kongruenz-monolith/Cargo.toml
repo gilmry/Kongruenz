@@ -1,7 +1,7 @@
 [package]
 publish = false
 name = "kongruenz-monolith"
-description = "Binaire de la tranche : le noyau, ses bus et l'OS d'associé dans un seul processus."
+description = "Binaire de la tranche : le noyau, ses bus, l'OS d'associé et le déploiement consenti dans un seul processus."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -16,6 +16,11 @@ kongruenz-kernel = { workspace = true }
 kongruenz-event-bus-inmemory = { workspace = true }
 associe-application = { workspace = true }
 associe-http = { workspace = true }
+# Story L.3 (décision du PO du 2026-12-14, règle V5 élargie) : le déploiement consenti (ADR-019),
+# aiguillé par la route des commandes.
+deploiement-application = { workspace = true }
+deploiement-http = { workspace = true }
+kongruenz-contrat = { workspace = true }
 # Story 4.5b : les adaptateurs réels (base, OpenBao, Keycloak) et les registres en mémoire de la
 # tranche (habilitations, révocations), lus de l'environnement.
 associe-postgres = { workspace = true }

@@ -91,6 +91,7 @@ fn assembler(b: &Banc) -> Assemblage {
         horloge: Arc::new(FixedClock::new(b.maintenant)),
         sonde: Arc::new(Pret(true)),
         revocations,
+        modules: Vec::new(),
     }
 }
 

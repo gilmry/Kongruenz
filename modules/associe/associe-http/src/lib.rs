@@ -6,7 +6,9 @@
 //! (`associe-application`). Chaque refus est un `Refus` du contrat, sans écho de la charge ni du
 //! jeton ; une panne technique répond 500 sans corps.
 //!
-//! Routes servies : toutes celles du contrat. `POST /v1/commandes`, `GET /v1/faits`,
+//! Routes servies : toutes celles du contrat. `POST /v1/commandes` (les commandes d'un autre
+//! module, le déploiement consenti, y sont aiguillées vers lui par le port [`ModuleCommandes`],
+//! story L.3), `GET /v1/faits`,
 //! `GET /v1/audit/{flux_type}/{flux_id}/verification`, `POST /v1/revocations` (par le port
 //! [`Revocations`]), `GET /v1/schemas/{type}/{version}` (schémas embarqués à la compilation),
 //! `GET /sante` et `GET /pret`. Toute autre méthode sur ces chemins est refusée (405), sans effet.
@@ -25,7 +27,7 @@ use async_trait::async_trait;
 use kongruenz_contrat as contrat;
 use kongruenz_contrat::CodeRefus;
 use kongruenz_kernel::enveloppe::TraceId;
-use kongruenz_kernel::time::Clock;
+use kongruenz_kernel::time::{Clock, OccurredAt};
 use serde::Deserialize;
 use thiserror::Error;
 use uuid::Uuid;
@@ -100,6 +102,30 @@ pub trait Revocations: Send + Sync {
     async fn inscrire(&self, logout_token: &str) -> Result<(), RefusJeton>;
 }
 
+/// Un autre module dont les commandes arrivent par la même route (`POST /v1/commandes`,
+/// ADR-013) : le déploiement consenti (ADR-019, story L.3). L'adaptateur l'aiguille sur le type
+/// fermé de la commande, après le jeton et la forme, avant tout cas d'usage de l'associé.
+///
+/// Une commande qu'un module prend ne passe jamais par l'associé ; une commande qu'aucun module
+/// ne prend va à l'associé, qui refuse ce qui n'est pas à lui (`type_inconnu`).
+#[async_trait]
+pub trait ModuleCommandes: Send + Sync {
+    /// Vrai si `t` est un type de ce module.
+    fn prend(&self, t: contrat::TypeMessage) -> bool;
+
+    /// Traite la commande d'un émetteur vérifié et rend son accusé.
+    ///
+    /// # Errors
+    /// Le code de refus du contrat, ou `None` pour une panne technique (500 sans corps).
+    async fn executer(
+        &self,
+        commande: contrat::Commande,
+        emetteur: Emetteur,
+        maintenant: OccurredAt,
+        trace: TraceId,
+    ) -> Result<contrat::Accuse, Option<CodeRefus>>;
+}
+
 /// Ce que l'adaptateur sert : les cas d'usage et ses ports d'entrée.
 #[derive(Clone)]
 pub struct Assemblage {
@@ -109,6 +135,8 @@ pub struct Assemblage {
     pub horloge: Arc<dyn Clock>,
     pub sonde: Arc<dyn Sonde>,
     pub revocations: Arc<dyn Revocations>,
+    /// Les autres modules servis par la route des commandes (story L.3) ; vide : l'associé seul.
+    pub modules: Vec<Arc<dyn ModuleCommandes>>,
 }
 
 impl std::fmt::Debug for Assemblage {
@@ -225,6 +253,14 @@ async fn soumettre(
     let Some(trace) = trace_neuve() else {
         return panne();
     };
+    // Aiguillage sur le type fermé (story L.3) : une commande qu'un autre module prend ne passe
+    // jamais par l'associé.
+    if let Some(m) = a.modules.iter().find(|m| m.prend(commande.type_message)) {
+        return match m.executer(commande, emetteur, a.horloge.now(), trace).await {
+            Ok(accuse) => HttpResponse::Accepted().json(accuse),
+            Err(code) => code.map_or_else(panne, refus),
+        };
+    }
     let recue = match CommandeRecue::depuis_contrat(commande, emetteur, a.horloge.now(), trace) {
         Ok(c) => c,
         Err(e) => return rendre_erreur(e),
