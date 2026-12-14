@@ -6,7 +6,9 @@
 //! (`associe-application`). Chaque refus est un `Refus` du contrat, sans écho de la charge ni du
 //! jeton ; une panne technique répond 500 sans corps.
 //!
-//! Routes servies : toutes celles du contrat. `POST /v1/commandes`, `GET /v1/faits`,
+//! Routes servies : toutes celles du contrat. `POST /v1/commandes` (les commandes d'un autre
+//! module, le déploiement consenti, y sont aiguillées vers lui par le port [`ModuleCommandes`],
+//! story L.3), `GET /v1/faits`,
 //! `GET /v1/audit/{flux_type}/{flux_id}/verification`, `POST /v1/revocations` (par le port
 //! [`Revocations`]), `GET /v1/schemas/{type}/{version}` (schémas embarqués à la compilation),
 //! `GET /sante` et `GET /pret`. Toute autre méthode sur ces chemins est refusée (405), sans effet.
@@ -251,6 +253,14 @@ async fn soumettre(
     let Some(trace) = trace_neuve() else {
         return panne();
     };
+    // Aiguillage sur le type fermé (story L.3) : une commande qu'un autre module prend ne passe
+    // jamais par l'associé.
+    if let Some(m) = a.modules.iter().find(|m| m.prend(commande.type_message)) {
+        return match m.executer(commande, emetteur, a.horloge.now(), trace).await {
+            Ok(accuse) => HttpResponse::Accepted().json(accuse),
+            Err(code) => code.map_or_else(panne, refus),
+        };
+    }
     let recue = match CommandeRecue::depuis_contrat(commande, emetteur, a.horloge.now(), trace) {
         Ok(c) => c,
         Err(e) => return rendre_erreur(e),

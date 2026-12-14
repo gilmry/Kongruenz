@@ -8,9 +8,11 @@
 #   V4 SECURITY.md, AGENTS.md et Cargo.lock sont versionnés ;
 #   V5 le binaire de la tranche (kongruenz-monolith) ne lie, parmi les crates du workspace, que le
 #      noyau, ses bus, le contrat, les crates nommés de l'associé (domaine, cas d'usage, adaptateur
-#      HTTP, journal PostgreSQL) et les adaptateurs du noyau (PostgreSQL, OpenBao, Keycloak,
-#      mémoire) (story 0.3 : aucun autre module monté ; story 2.3 : l'adaptateur HTTP ; story
-#      4.5b : les adaptateurs réels, attente-4.5 E-1 et E-8) ;
+#      HTTP, journal PostgreSQL), les crates nommés du déploiement consenti (domaine, cas d'usage,
+#      entrée par la route des commandes) et les adaptateurs du noyau (PostgreSQL, OpenBao,
+#      Keycloak, mémoire) (story 0.3 : aucun autre module monté ; story 2.3 : l'adaptateur HTTP ;
+#      story 4.5b : les adaptateurs réels, attente-4.5 E-1 et E-8 ; story L.3 : le déploiement,
+#      décision du PO du 2026-12-14, ADR-019) ;
 #   V6 périmètre : aucun lien versionné ne sort du dépôt (Foyer et Sluis se lisent, ils ne
 #      s'écrivent pas depuis ici ; story 3.2, I-6).
 set -euo pipefail
@@ -50,10 +52,13 @@ if "kongruenz-monolith" in locaux:
                # Story 4.5b (attente-4.5 E-1) : adaptateurs du noyau et journal de l associe ;
                # kongruenz-memoire pour les habilitations et révocations en mémoire (ADR-012).
                "associe-postgres", "kongruenz-postgres", "kongruenz-openbao",
-               "kongruenz-keycloak", "kongruenz-memoire"}
+               "kongruenz-keycloak", "kongruenz-memoire",
+               # Story L.3 (décision du PO du 2026-12-14, ADR-019) : le déploiement consenti, ses
+               # trois crates nommés et rien d autre.
+               "deploiement-domain", "deploiement-application", "deploiement-http"}
     for n in sorted(lies):
         if n not in tranche:
-            rouge.append(f"V5 le binaire de la tranche lie {n} (seuls noyau, bus, contrat, associe-domain, -application, -http, -postgres, adaptateurs du noyau)")
+            rouge.append(f"V5 le binaire de la tranche lie {n} (seuls noyau, bus, contrat, associe-domain, -application, -http, -postgres, deploiement-domain, -application, -http, adaptateurs du noyau)")
 for p in paquets:
     deps = {d["name"] for d in p["dependencies"] if d["kind"] is None}
     if p["name"].endswith("-domain"):

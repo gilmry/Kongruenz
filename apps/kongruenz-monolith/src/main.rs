@@ -1,9 +1,11 @@
 //! # kongruenz-monolith
 //!
-//! Binaire de la **première tranche** : le noyau, ses bus et l'OS d'associé tournent dans un
-//! seul processus et partagent un `InMemoryEventBus`. Il ne monte aucun autre module : le gate
-//! `verify` (règle V5) refuse qu'il lie un crate du workspace hors noyau, bus, contrat, crates de
-//! l'associé et adaptateurs du noyau (story 0.3, story 2.3, story 4.5b).
+//! Binaire de la **première tranche** : le noyau, ses bus, l'OS d'associé et le déploiement
+//! consenti (ADR-019, story L.3) tournent dans un seul processus et partagent un
+//! `InMemoryEventBus`. Il ne monte aucun autre module : le gate `verify` (règle V5) refuse qu'il
+//! lie un crate du workspace hors noyau, bus, contrat, crates nommés de l'associé et du
+//! déploiement, et adaptateurs du noyau (story 0.3, story 2.3, story 4.5b ; story L.3, décision du
+//! PO du 2026-12-14).
 //!
 //! Il sert le contrat HTTP (`associe-http`, `docs/contrat/openapi.yaml`) sur `KZ_ECOUTE`
 //! (défaut `127.0.0.1:8080` `[à confirmer]`). Ses adaptateurs se lisent de l'environnement
@@ -25,16 +27,27 @@ use associe_http::Assemblage;
 use associe_http::absents::{
     HabilitationsAbsentes, JetonsAbsents, NonPret, RevocationsAbsentes, SignataireAbsent,
 };
+use deploiement_application::ServiceDeploiement;
 use kongruenz_event_bus_inmemory::InMemoryEventBus;
 use kongruenz_kernel::audit::{CleId, Trousseau};
 use kongruenz_kernel::event_bus::EventBus;
 use kongruenz_kernel::time::{Clock, SystemClock};
+use kongruenz_memoire::MagasinAuditMemoire;
 
+use crate::aiguillage::PontDeploiement;
+
+mod aiguillage;
 mod branchement;
 mod config;
 
 /// Ce que le binaire monte, dans l'ordre où il le monte.
-const MODULES: [&str; 4] = ["noyau", "bus", associe_application::MODULE, "http"];
+const MODULES: [&str; 5] = [
+    "noyau",
+    "bus",
+    associe_application::MODULE,
+    deploiement_application::MODULE,
+    "http",
+];
 
 /// Adresse d'écoute par défaut.
 const ECOUTE: &str = "127.0.0.1:8080";
@@ -44,15 +57,26 @@ fn absents() -> Result<Assemblage, &'static str> {
     let cle = CleId::try_from("absente".to_owned()).map_err(|_| "nom de clé hors forme")?;
     let horloge: Arc<dyn Clock> = Arc::new(SystemClock);
     let journal = Arc::new(JournalAuditMemoire::new());
+    let signataire = Arc::new(SignataireAbsent::new(cle));
     let mut service = ServiceAssocie::new(
         journal.clone(),
         Arc::new(HabilitationsAbsentes),
         Arc::new(RevocationsAbsentes),
-        Arc::new(SignataireAbsent::new(cle)),
+        signataire.clone(),
         horloge.clone(),
         Politique::default(),
     )
     .map_err(|_| "table des vocabulaires invalide")?;
+    // Le déploiement sur les mêmes ports absents : il refuse tout, n'écrit rien.
+    let deploiement = ServiceDeploiement::new(
+        Arc::new(MagasinAuditMemoire::new()),
+        Arc::new(HabilitationsAbsentes),
+        Arc::new(RevocationsAbsentes),
+        signataire,
+        horloge.clone(),
+        deploiement_application::Politique::default(),
+    )
+    .map_err(|_| "table des vocabulaires du déploiement invalide")?;
     let trousseau: SourceTrousseau = Arc::new(Trousseau::new);
     let projection = Arc::new(Projection::new(trousseau.clone()));
     service.abonner(projection.clone());
@@ -64,7 +88,7 @@ fn absents() -> Result<Assemblage, &'static str> {
         horloge,
         sonde: Arc::new(NonPret),
         revocations: Arc::new(RevocationsAbsentes),
-        modules: Vec::new(),
+        modules: vec![Arc::new(PontDeploiement::new(Arc::new(deploiement)))],
     })
 }
 

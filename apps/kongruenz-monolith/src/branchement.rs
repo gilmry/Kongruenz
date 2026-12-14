@@ -1,5 +1,7 @@
 //! Branchement des adaptateurs réels (story 4.5b, attente-4.5 E-1) : base de l'OS (journal
-//! d'audit, rôle applicatif), OpenBao transit (signature), Keycloak (jetons et déconnexions).
+//! d'audit, rôle applicatif), OpenBao transit (signature), Keycloak (jetons et déconnexions). Le
+//! déploiement consenti (story L.3) écrit dans le même magasin d'audit, sous les mêmes jetons et
+//! la même signature que l'associé.
 //! Habilitations et révocations restent en mémoire du processus, comme le veut la tranche
 //! (ADR-012 : bornées par `exp`). Un redémarrage vide les habilitations (la commande suivante
 //! revérifie le jeton) mais aussi les révocations : un jeton révoqué avant le redémarrage est de
@@ -18,6 +20,7 @@ use associe_http::ponts::{JetonsNoyau, RevocationsNoyau};
 use associe_http::{Assemblage, Sonde};
 use associe_postgres::JournalPostgres;
 use async_trait::async_trait;
+use deploiement_application::ServiceDeploiement;
 use kongruenz_kernel::audit::{CleId, ErreurSignataire, Signataire, SignatureEntree, Trousseau};
 use kongruenz_kernel::event_store::Hash32;
 use kongruenz_kernel::time::{Clock, SystemClock};
@@ -26,6 +29,7 @@ use kongruenz_memoire::{HabilitationsMemoire, RevocationsMemoire};
 use kongruenz_openbao::{JetonAcces, SignataireOpenBao};
 use kongruenz_postgres::MagasinAuditPostgres;
 
+use crate::aiguillage::PontDeploiement;
 use crate::config::Configuration;
 
 /// Période des tâches de fond : purge des habilitations et révocations échues, relecture de la
@@ -201,6 +205,18 @@ pub fn assembler(config: &Configuration) -> Result<Assemblage, &'static str> {
         Politique::default(),
     )
     .map_err(|_| "table des vocabulaires")?;
+    // Le déploiement consenti (story L.3) : les **mêmes** habilitations (le `jti` déposé par la
+    // vérification du jeton), révocations, signataire et horloge que l'associé, et le même magasin
+    // d'audit (la vérification d'un flux relit ce qu'il écrit).
+    let deploiement = ServiceDeploiement::new(
+        Arc::new(magasin.clone()),
+        habilitations.clone(),
+        revocations.clone(),
+        signataire.clone(),
+        horloge.clone(),
+        deploiement_application::Politique::default(),
+    )
+    .map_err(|_| "table des vocabulaires du déploiement")?;
     let projection = Arc::new(Projection::new(trousseau.clone()));
     service.abonner(projection.clone());
     let lecture = Lecture::new(
@@ -232,7 +248,7 @@ pub fn assembler(config: &Configuration) -> Result<Assemblage, &'static str> {
             vue_prete,
         }),
         revocations: Arc::new(RevocationsNoyau::new(verificateur, revocations)),
-        modules: Vec::new(),
+        modules: vec![Arc::new(PontDeploiement::new(Arc::new(deploiement)))],
     })
 }
 
