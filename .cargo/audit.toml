@@ -1,0 +1,16 @@
+# Exceptions de cargo-audit (job `cargo-audit` de .github/workflows/ci.yml).
+# Décision du PO du 2026-12-14 : garder cargo-audit, ignorer ces avis en écrivant pourquoi.
+# cargo-audit lit tout Cargo.lock ; cargo-deny (gate `plancher`, deny.toml) juge le graphe
+# réellement construit. Chaque exception ci-dessous est à revoir à la prochaine montée de sqlx.
+[advisories]
+ignore = [
+    # libsqlite3-sys 0.30.1 (CVE-2026-119375 de SQLite) : pilote SQLite optionnel de sqlx, présent
+    # dans Cargo.lock mais jamais compilé (`cargo tree -i libsqlite3-sys -e normal,build,dev`
+    # n'imprime rien, 2026-12-14). Kongruenz n'utilise que PostgreSQL.
+    "RUSTSEC-2026-0459",
+    # rsa 0.9.10 (attaque Marvin, canal temporel) : dépendance du pilote MySQL optionnel de sqlx,
+    # présente dans Cargo.lock mais jamais compilée (même vérification). Aucun correctif en 0.9.
+    "RUSTSEC-2023-0071",
+    # chrono non maintenu : déjà gardé par décision du PO du 2026-12-12 (A4), comme dans deny.toml.
+    "RUSTSEC-2026-0543",
+]
