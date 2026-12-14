@@ -73,7 +73,7 @@ kit-origine: —
 - **Phase / étape** : C · stories 0.1 à 0.3, épopées 1 et 2 (en partie), 3.1, 3.2, T.1 à T.3, 4.1 à 4.5, 4.5b et D.1 sur `main` ; 4.5b close le 2026-12-13 (flux 1 à 5, révocation et A-9 prouvés dans la grappe livrée)
 - **Mandat** : `/goal` du PO (2026-12-11) « terminer le projet, options par défaut les plus proches de la vision » ; fusion sur `main` en bloc sur CI verte (A2), rien de poussé.
 - **Branches** : une par story ; au 2026-12-13, toutes fusionnées sur `main` (aucune branche hors de `main`).
-- **Prochaine action attendue** : relecture par le PO des arrêts E-7 à E-14 (`docs/pilotage/attente-4.5.md`, appliqués par défaut ; E-8 assouplit le gate `verify`) ; story 4.6 (reconstruction depuis Git et restauration ; arrêt prévu sur ses prérequis « à confirmer ») ; le 2026-12-19, k3s : rejouer si v1.37.4 stable est sortie, sinon prolonger les deux exceptions critiques au 2026-12-26.
+- **Prochaine action attendue** : relecture par le PO des arrêts E-7 à E-14 (`docs/pilotage/attente-4.5.md`, appliqués par défaut ; E-8 assouplit le gate `verify`) ; story 4.6 (reconstruction depuis Git et restauration ; arrêt prévu sur ses prérequis non confirmés) ; le 2026-12-19, k3s : rejouer si v1.37.4 stable est sortie, sinon prolonger les deux exceptions critiques au 2026-12-26.
 - **Rôle à jouer** : `pilote/roles/extracteur-couche.md` (cycle-dev), gate-runner à chaque story
 
 ## Gates (dernier statut)
