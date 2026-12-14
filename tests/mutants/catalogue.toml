@@ -782,3 +782,60 @@ fichier = "harness/sauvegardes.sh"
 avant = "    ext[\"serverName\"] = f\"os-pg-g{source}\"\n"
 apres = "    ext[\"serverName\"] = f\"os-pg-g{n}\"\n"
 tests = ["script:harness/autotest-sauvegardes.sh"]
+
+# Story L.2 — domaine et cas d'usage du déploiement consenti (ADR-019). ADR-019 a déjà ses cinq
+# mutants (L.1, contrat) : chaque mutant ci-dessous nomme l'exigence précise qu'il casse.
+# Nature d'acteur vérifiée au domaine : un agent n'autorise pas (SEC-002, ADR-019 § 2).
+[[mutant]]
+id = "M-SEC-002-2"
+protege = "SEC-002"
+fichier = "modules/deploiement/deploiement-domain/src/regles.rs"
+avant = "        natures: &[NatureActeur::Personne],\n"
+apres = "        natures: &[NatureActeur::Personne, NatureActeur::Agent],\n"
+tests = ["deploiement-domain"]
+
+# La règle « personne seulement » du noyau est tirée de la table des actes, pas codée en dur.
+[[mutant]]
+id = "M-SEC-002-3"
+protege = "SEC-002"
+fichier = "modules/deploiement/deploiement-application/src/service.rs"
+avant = "            personne_seulement: personne_seulement(acte),\n"
+apres = "            personne_seulement: false,\n"
+tests = ["deploiement-application::agent_qui_autorise_refuse_par_le_noyau"]
+
+# Maker-checker (ADR-010) : la personne qui demande n'autorise pas elle-même.
+[[mutant]]
+id = "M-ADR-010-1"
+protege = "ADR-010"
+fichier = "modules/deploiement/deploiement-domain/src/demande.rs"
+avant = "                    return Err(ErreurDomaine::MemeDemandeur);\n"
+apres = "\n"
+tests = ["deploiement-domain"]
+
+# La cible consentie est celle de la demande (règle d'attente-l1, L1-3).
+[[mutant]]
+id = "M-R-L1-3-1"
+protege = "R-L1-3"
+fichier = "modules/deploiement/deploiement-domain/src/demande.rs"
+avant = "                if cible != Some(&self.cible) {\n"
+apres = "                if false {\n"
+tests = ["deploiement-domain"]
+
+# Pas de constat sans autorisation : un déploiement sans décision nommée est un écart (SEC-010,
+# ADR-019 précision 3).
+[[mutant]]
+id = "M-SEC-010-2"
+protege = "SEC-010"
+fichier = "modules/deploiement/deploiement-domain/src/regles.rs"
+avant = "        // ADR-019 § 3 : le jeton machine de l'exécutant.\n        natures: &[NatureActeur::Service],\n        effets: [\n            (Absente, Refuser(ObjetInconnu)),\n            (Demandee, Refuser(NonAutorisee)),\n"
+apres = "        // ADR-019 § 3 : le jeton machine de l'exécutant.\n        natures: &[NatureActeur::Service],\n        effets: [\n            (Absente, Refuser(ObjetInconnu)),\n            (Demandee, Enregistrer),\n"
+tests = ["deploiement-domain"]
+
+# La portée d'Autoriser est celle de l'environnement visé (règle d'attente-l1, L1-5).
+[[mutant]]
+id = "M-R-L1-5-1"
+protege = "R-L1-5"
+fichier = "modules/deploiement/deploiement-application/src/portees.rs"
+avant = "        \"deploiement:autoriser:production\",\n"
+apres = "        \"deploiement:autoriser:dev\",\n"
+tests = ["deploiement-application::portee_d_un_autre_environnement_refusee"]
