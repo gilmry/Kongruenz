@@ -57,7 +57,7 @@ detruire_poste() {
 
 etape "1. livraison neuve (génération 1), puis preuve A"
 livrer livraison-g1 || echec "livraison neuve (journal : $R/livraison-g1.txt)"
-[ "$(cat "$K/generation")" = 1 ] || echec "génération ≠ 1 après la livraison neuve"
+[ "$(cat "$K/generation")" = 1 ] && [ "$(cat "$K/restaurable")" = 1 ] || echec "génération 1 non restaurable après la livraison neuve"
 livrer preuve-a --preuve || echec "preuve A"
 preuve; A="$P_ID"; N_A="$P_N"
 echo "  A = $A ; $N_A entrées"
@@ -70,7 +70,7 @@ livrer reconstruction-g2 --reconstruire || echec "reconstruction (journal : $R/r
 grep -q "entrées restaurées : $N_A (consignées : $N_A)" "$R/reconstruction-g2.txt" \
   || { grep 'entrées restaurées' "$R/reconstruction-g2.txt"; echec "la base restaurée n'a pas le nombre d'entrées consigné avant la destruction"; }
 grep -q "OpenBao restauré : descellé par les parts de l'instantané" "$R/reconstruction-g2.txt" || echec "OpenBao non restauré avant la base"
-[ "$(cat "$K/generation")" = 2 ] && [ "$(cut -f1 "$K/origine-g2")" = 1 ] || echec "génération 2 non restaurée depuis la 1"
+[ "$(cat "$K/restaurable")" = 2 ] && [ "$(cut -f1 "$K/origine-g2")" = 1 ] || echec "génération 2 non restaurée depuis la 1, ou non restaurable"
 echo "  A intacte, $N_A entrées, comme avant la destruction ; génération 2 restaurée depuis la 1"
 
 etape "4. preuve B, puis C écrite après l'instant de B"

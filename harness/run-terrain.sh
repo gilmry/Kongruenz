@@ -48,7 +48,7 @@ L="$KZ_RACINE/deploiement/poste-k3d/local"
 R="$KZ_RACINE/harness/rapports/terrain"; mkdir -p "$R"
 T="$(mktemp -d)"; export KUBECONFIG="$T/kubeconfig"
 # Garage de sauvegarde JETABLE du gate (story 4.6, ADR-020 § 9) : jamais celui de la livraison.
-export KZ_SAUVEGARDES_ETAT="$T/sauvegardes" KZ_SAUVEGARDES_NOM=kz-sauvegardes-terrain KZ_SAUVEGARDES_PORT=13933
+export KZ_SAUVEGARDES_ETAT="$T/sauvegardes" KZ_SAUVEGARDES_NOM=kz-sauvegardes-terrain KZ_SAUVEGARDES_PORT=13951
 for o in k3d kubectl kustomize docker python3 flux helm sops age age-keygen curl nc; do command -v "$o" >/dev/null || { echo "terrain: 🔴 $o absent"; exit 1; }; done
 
 menage() {

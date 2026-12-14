@@ -29,7 +29,7 @@
 # run-reconstruction.sh : grappe `kongruenz-reprise`, registre 127.0.0.1:5113, ports 32080-32082,
 # état local deploiement/poste-k3d/local/reprise/). Garage de sauvegarde : conteneur
 # `kz-sauvegardes-<instance>`, état ~/.local/state/kongruenz-sauvegardes/<instance>/ (ou
-# KZ_SAUVEGARDES_ETAT), S3 sur 127.0.0.1:13931 (livre) ou 13932 (reprise).
+# KZ_SAUVEGARDES_ETAT), S3 sur 127.0.0.1:13931 (livre) ou 13941 (reprise), administration sur le port suivant.
 #
 # Instance distincte de celle du gate : grappe `kongruenz-livre`, registre `kongruenz-registre-livre`
 # (127.0.0.1:5112), ports de l'hôte 31080 (Keycloak), 31081 (OS), 31082 ; état local dans
@@ -43,8 +43,8 @@ source "$D/versions.env"
 echec() { echo "livraison: 🔴 $*"; exit 1; }
 KZ_INSTANCE="${KZ_INSTANCE:-livre}"
 case "$KZ_INSTANCE" in
-  livre) export KZ_GRAPPE=kongruenz-livre KZ_REGISTRE=kongruenz-registre-livre KZ_REGISTRE_PORT=5112 KZ_PORTS_HOTE="31080 31081 31082" KZ_SAUVEGARDES_PORT=13931 ;;
-  reprise) export KZ_GRAPPE=kongruenz-reprise KZ_REGISTRE=kongruenz-registre-reprise KZ_REGISTRE_PORT=5113 KZ_PORTS_HOTE="32080 32081 32082" KZ_SAUVEGARDES_PORT=13932 ;;
+  livre) export KZ_GRAPPE=kongruenz-livre KZ_REGISTRE=kongruenz-registre-livre KZ_REGISTRE_PORT=5112 KZ_PORTS_HOTE="31080 31081 31082" KZ_SAUVEGARDES_PORT=13931 ;;  # administration : port suivant
+  reprise) export KZ_GRAPPE=kongruenz-reprise KZ_REGISTRE=kongruenz-registre-reprise KZ_REGISTRE_PORT=5113 KZ_PORTS_HOTE="32080 32081 32082" KZ_SAUVEGARDES_PORT=13941 ;;
   *) echec "instance inconnue : $KZ_INSTANCE (livre ou reprise)" ;;
 esac
 export KZ_INSTANCE KZ_SAUVEGARDES_NOM="kz-sauvegardes-$KZ_INSTANCE"
@@ -154,8 +154,10 @@ instance_deploiement
 if [ -n "$RECONSTRUIRE" ]; then
   etape "reconstruction (DoD 7, ADR-020) : grappe neuve depuis Git, sauvegardes du Garage hors de la grappe"
   grappe_existe "$KZ_GRAPPE" && echec "la grappe $KZ_GRAPPE existe : une reconstruction part d'un poste sans grappe (--detruire d'abord)"
-  source_gen="$(sv_generation)"
-  [ "$source_gen" -ge 1 ] || echec "kit sans génération de base : rien à restaurer"
+  # La source est la dernière génération RESTAURABLE (sauvegarde de base et OpenBao gardés au bout
+  # d'une livraison verte), pas la dernière allouée : une reconstruction ratée ne la déplace pas.
+  source_gen="$(sv_restaurable)"
+  [ "$source_gen" -ge 1 ] || echec "kit sans génération restaurable : rien à restaurer"
   sauvegardes_source_presente "$source_gen" || echec "archive os-pg-g$source_gen sans sauvegarde de base : reconstruction refusée (jamais de base vide)"
   [ -f "$(sv_kit)/parts-openbao-g$source_gen.age" ] || echec "kit sans parts d'OpenBao de la génération $source_gen : reconstruction refusée"
   echo "  source : os-pg-g$source_gen, sauvegarde de base présente ; instant : ${INSTANT:-le dernier segment archivé}"
@@ -212,7 +214,9 @@ dns_poste
 timeout 120 flux reconcile source oci deploiement -n flux-system >/dev/null 2>&1 || true
 attendre_ks 600s plomberie-zone-1 plomberie-zone-2 techniques secrets-zone-1 secrets-zone-2
 
-[ -n "$RECONSTRUIRE" ] && openbao_restaurer "$source_gen"
+# Base restaurée (reconstruction, ou son rejeu après un échec) : OpenBao ne s'initialise jamais à
+# neuf ; il est restauré depuis la génération source s'il est encore vide.
+[ -n "$(sv_origine)" ] && openbao_restaurer "$(sv_origine)"
 etape "OpenBao : initialisé une fois, déverrouillé à chaque levée"
 openbao_pret
 echo "  OpenBao descellé ; transit et clé signature-audit présents"
@@ -276,6 +280,7 @@ journaux_propres || echec "secret ou donnée personnelle dans les journaux ou le
 etape "sauvegardes au Garage hors de la grappe (ADR-020) : base, puis OpenBao et ses parts"
 sauvegarde_de_base
 openbao_sauvegarder
+sauvegardes_restaurable
 
 echo ""
 echo "livraison: 🟢 poste-k3d × dev ${RECONSTRUIRE:+reconstruit et }livré, LAISSÉ LEVÉ — grappe $KZ_GRAPPE (base de génération $(sv_generation))"

@@ -4,7 +4,8 @@
 #   - une archive sans sauvegarde de base (liste vide, ou HTTP ≠ 200) → refus : jamais de base vide ;
 #   - une base neuve garde `initdb` et prend sa génération ; une base restaurée prend `recovery`
 #     depuis l'archive de SA source, avec l'instant demandé, et archive dans sa propre génération ;
-#   - une génération neuve sans source ne garde pas l'origine d'une restauration passée.
+#   - une génération neuve sans source ne garde pas l'origine d'une restauration passée ;
+#   - la source d'une reconstruction est la dernière génération RESTAURABLE, pas la dernière allouée.
 # Appelé par harness/autotest.sh ; aussi la sélection `script:` des mutants M-FR-033-1 à 3.
 set -uo pipefail
 H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -53,6 +54,18 @@ else ko "base restaurée mal rendue"; fi
 ( sauvegardes_generation_neuve ) >/dev/null; cp "$base" "$T/g3.yaml"; ( sauvegardes_rendre_os_pg "$T/g3.yaml" ) >/dev/null
 [ "$(lire "$T/g3.yaml" 'list(c["spec"]["bootstrap"])')" = "['initdb']" ] && [ ! -e "$T/etat/kit/origine-g3" ] \
   && ok "génération neuve sans source : initdb, aucune origine" || ko "génération neuve sans source restaurée à tort"
+
+# Une génération allouée n'est pas restaurable tant que sa livraison n'a pas gardé ses sauvegardes :
+# une reconstruction ratée ne déplace pas la source.
+echo 1 >"$T/etat/kit/restaurable"
+[ "$(sv_restaurable)" = 1 ] && [ "$(sv_generation)" = 3 ] && ok "source des reconstructions : la dernière génération restaurable, pas la dernière allouée" \
+  || ko "source des reconstructions confondue avec la dernière génération allouée"
+( sauvegardes_restaurable ) >/dev/null 2>&1 && ko "génération sans parts d'OpenBao déclarée restaurable" || ok "génération sans parts d'OpenBao : non restaurable"
+# Base restaurée : son origine reste lisible au rejeu (OpenBao jamais réinitialisé à neuf).
+echo 2 >"$T/etat/kit/generation"
+[ "$(sv_origine)" = 1 ] && ok "rejeu d'une base restaurée : origine relue (OpenBao restauré, jamais initialisé)" || ko "origine d'une base restaurée perdue au rejeu"
+echo 3 >"$T/etat/kit/generation"
+[ -z "$(sv_origine)" ] && ok "base neuve : aucune origine" || ko "base neuve prise pour une base restaurée"
 
 [ "$echec" -eq 0 ] && echo "sauvegardes: 🟢 reconstruction : archive vide refusée, amorce et génération rendues" \
   || echo "sauvegardes: 🔴 une règle de la reconstruction ne tient pas"

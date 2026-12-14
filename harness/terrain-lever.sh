@@ -273,7 +273,8 @@ pousser_artefact() {
   cp -r "$1"/zone-* "$ART/secrets/dev/"
   cp "$T/image-os.yaml" "$ART/applicatif/os/poste-k3d-dev/image.yaml"
   # Génération de la base et, pour une base restaurée, son amorce (story 4.6, harness/sauvegardes.sh).
-  sauvegardes_rendre_os_pg "$ART/applicatif/briques/zone-1/os-pg.yaml"
+  declare -F sauvegardes_rendre_os_pg >/dev/null || echec "harness/sauvegardes.sh non chargé : génération de la base inconnue"
+  sauvegardes_rendre_os_pg "$ART/applicatif/briques/zone-1/os-pg.yaml" || echec "rendu de os-pg"
   # L'émetteur attendu des jetons suit le port de l'hôte où le poste appelle Keycloak (story 4.5b).
   sed -i "s|http://127.0.0.1:30080/|http://127.0.0.1:$(port_hote 30080)/|" "$ART/applicatif/os/poste-k3d-dev/instance.yaml"
   grep -rl 'PRIVATE KEY\|AGE-SECRET-KEY' "$ART" | grep -q . && echec "une clé privée dans l'artefact"

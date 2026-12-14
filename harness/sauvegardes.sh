@@ -14,14 +14,26 @@
 #             associés, hors du poste, ADR-020 point ouvert 2), cles-s3.age (identifiants des deux
 #             buckets, tirés une fois), parts-openbao-g<N>.age (parts et jeton racine de l'OpenBao
 #             qui a signé la base de génération N ; son instantané : openbao/g<N>.snap dans le bucket
-#             sauvegardes-confiance), generation (numéro de la base courante), origine-g<N> (pour une
-#             base restaurée : génération source et instant), preuve (dernière preuve consignée).
+#             sauvegardes-confiance), generation (numéro de la dernière base allouée), restaurable
+#             (dernière génération dont la sauvegarde de base ET l'OpenBao sont gardés : la source
+#             d'une reconstruction), origine-g<N> (pour une base restaurée : génération source et
+#             instant), preuve (dernière preuve consignée).
 # Le conteneur survit à la destruction de la grappe ; il ne se retire que par un geste explicite.
 SV_BUCKETS="archives-base sauvegardes-confiance"
 SV_HOTE=250  # adresse du Garage de sauvegarde dans le réseau Docker de l'instance : <préfixe>.0.250
 
 sv_kit() { echo "$KZ_SAUVEGARDES_ETAT/kit"; }
 sv_generation() { cat "$(sv_kit)/generation" 2>/dev/null || echo 0; }
+sv_restaurable() { cat "$(sv_kit)/restaurable" 2>/dev/null || echo 0; }
+# sv_origine : la génération source de la base courante si elle est restaurée, sinon rien.
+sv_origine() { local f; f="$(sv_kit)/origine-g$(sv_generation)"; [ -f "$f" ] && cut -f1 "$f"; return 0; }
+# sauvegardes_restaurable : la génération courante devient la source des reconstructions (appelé
+# après sauvegarde_de_base et openbao_sauvegarder, au bout d'une livraison verte).
+sauvegardes_restaurable() {
+  [ -f "$(sv_kit)/parts-openbao-g$(sv_generation).age" ] || echec "génération $(sv_generation) sans parts d'OpenBao : non restaurable"
+  sv_generation >"$(sv_kit)/restaurable"
+  echo "  génération $(sv_generation) restaurable (sauvegarde de base, instantané et parts d'OpenBao gardés)"
+}
 sv_pub() { age-keygen -y "$(sv_kit)/cle-reprise-test.txt"; }
 sv_hex() { od -An -N"$1" -tx1 /dev/urandom | tr -d ' \n'; }
 
@@ -232,10 +244,14 @@ openbao_restaurer() {
   etape "OpenBao restauré depuis le Garage de sauvegarde (génération $1), avant la base"
   local c J="$T/openbao-jetable" e P="$(sv_kit)/parts-openbao-g$1.age"
   [ -f "$P" ] || echec "kit sans parts d'OpenBao pour la génération $1 : rien à restaurer"
+  attendre_openbao_scelle
+  if { kubectl -n confiance exec openbao-0 -- bao status -format=json 2>/dev/null || true; } | grep -q '"initialized": true'; then
+    echo "  OpenBao déjà initialisé (rejeu d'une base restaurée) : rien n'est réinitialisé"
+    return 0
+  fi
   c="$(s3 sauvegardes-confiance GET "sauvegardes-confiance/openbao/g$1.snap")"
   [ "$c" = 200 ] && [ -s "$T/s3.out" ] || echec "instantané d'OpenBao absent du Garage de sauvegarde (HTTP $c)"
   mv "$T/s3.out" "$T/reprise.snap"
-  attendre_openbao_scelle
   mkdir -p "$J" && chmod 700 "$J" && cp "$L/cle-age-test-zone-2.txt" "$J/"
   KZ_LOCAL="$J" bash "$KZ_RACINE/harness/deverrouiller-openbao.sh" --initialiser >/dev/null || echec "initialisation jetable d'OpenBao"
   kubectl -n confiance exec -i openbao-0 -- sh -c 'cat >/tmp/reprise.snap' <"$T/reprise.snap" || echec "copie de l'instantané"
@@ -247,12 +263,18 @@ openbao_restaurer() {
   age -d -i "$(sv_kit)/cle-reprise-test.txt" "$P" | age -r "$(age-keygen -y "$L/cle-age-test-zone-2.txt")" -o "$L/parts-openbao.age" \
     || echec "parts du kit illisibles"
   chmod 600 "$L/parts-openbao.age"
-  # Après l'application, OpenBao porte la barrière de l'instantané : scellé ou non selon la version,
-  # il s'ouvre par les parts du kit.
-  timeout 120 bash -c 'until kubectl -n confiance exec openbao-0 -- bao status >/dev/null 2>&1; [ $? -ne 1 ]; do sleep 3; done' || echec "OpenBao muet après l'instantané"
-  e="$({ kubectl -n confiance exec openbao-0 -- bao status -format=json 2>/dev/null || true; } | python3 -c 'import json,sys; print(json.load(sys.stdin)["sealed"])')"
-  echo "  instantané appliqué ; OpenBao scellé : $e"
-  KZ_LOCAL="$L" bash "$KZ_RACINE/harness/deverrouiller-openbao.sh" >/dev/null || echec "descellement par les parts du kit"
-  bao_racine "bao read transit/keys/signature-audit" >/dev/null 2>&1 || echec "clé de transit absente de l'OpenBao restauré"
+  # Après l'application, OpenBao porte la barrière de l'instantané, éventuellement un peu plus tard
+  # (il peut se sceller de lui-même) : jusqu'à ce que la clé de transit se lise avec le jeton racine
+  # DU KIT, on descelle par les parts du kit s'il est scellé, et on réessaie (borné).
+  local debut=$(date +%s) scelle
+  until bao_racine "bao read transit/keys/signature-audit" >/dev/null 2>&1; do
+    [ $(( $(date +%s) - debut )) -lt 180 ] || echec "OpenBao restauré : clé de transit illisible avec le jeton du kit après 180 s"
+    scelle="$({ kubectl -n confiance exec openbao-0 -- bao status -format=json 2>/dev/null || true; } | python3 -c 'import json,sys; print(str(json.load(sys.stdin)["sealed"]).lower())' 2>/dev/null)"
+    if [ "$scelle" = true ]; then
+      echo "  instantané appliqué : OpenBao scellé, descellement par les parts du kit"
+      KZ_LOCAL="$L" bash "$KZ_RACINE/harness/deverrouiller-openbao.sh" >/dev/null || true
+    fi
+    sleep 3
+  done
   echo "  OpenBao restauré : descellé par les parts de l'instantané, clé signature-audit présente"
 }
