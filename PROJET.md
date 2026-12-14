@@ -73,7 +73,7 @@ kit-origine: —
 - **Phase / étape** : C · stories 0.1 à 0.3, épopées 1 et 2 (en partie), 3.1, 3.2, T.1 à T.3, 4.1 à 4.7, 4.5b et D.1 sur `main` ; 4.6 close le 2026-12-14 (reconstruction depuis un poste sans grappe prouvée, gate `reconstruction`)
 - **Mandat** : `/goal` du PO (2026-12-11) « terminer le projet, options par défaut les plus proches de la vision » ; fusion sur `main` en bloc sur CI verte (A2), rien de poussé.
 - **Branches** : une par story ; au 2026-12-14, toutes fusionnées sur `main` (aucune branche hors de `main`).
-- **Prochaine action attendue** : bascule de la grappe livrée `kongruenz-livre` vers son Garage de sauvegarde (ADR-020 § 10 : sans destruction, sauvegarde de base aussitôt) ; signature par le PO des amendements d'ADR-014 et d'ADR-018 § 0 ; relecture des arrêts E-7 à E-14 (`docs/pilotage/attente-4.5.md` ; E-8 assouplit le gate `verify`) ; puis Sluis Lite (L.1, feuille de route étape 2) ; le 2026-12-19, k3s : rejouer si v1.37.4 stable est sortie, sinon prolonger les deux exceptions critiques au 2026-12-26.
+- **Prochaine action attendue** : signature par le PO des amendements d'ADR-014 et d'ADR-018 § 0 ; relecture des arrêts E-7 à E-14 (`docs/pilotage/attente-4.5.md` ; E-8 assouplit le gate `verify`) ; puis Sluis Lite (L.1, feuille de route étape 2) ; le 2026-12-19, k3s : rejouer si v1.37.4 stable est sortie, sinon prolonger les deux exceptions critiques au 2026-12-26.
 - **Rôle à jouer** : `pilote/roles/extracteur-couche.md` (cycle-dev), gate-runner à chaque story
 
 ## Gates (dernier statut)
@@ -163,6 +163,7 @@ parts d'OpenBao chiffrées dans `deploiement/poste-k3d/local/livre/` (ignoré pa
 | AAAA-MM-JJ | <version> · `<sha>` | non / oui (arbitrage ✅ ADR <n>) | 🟢/🔴 | en service / retour arrière vers <version> | |
 | 2026-12-12 | livraison **locale** (`kongruenz-livre`) · `story/4.5-os-grappe` | non | 🟢 smoke local : `/sante` 200, commande sans jeton 401 | levée sur le poste | |
 | 2026-12-13 | livraison **locale** (`kongruenz-livre`) · `story/4.5b-flux-grappe` `31fcca0` | oui, base de dev (0001, 0002, données fictives ; E-7) | 🟢 smoke local, `/pret` 200, flux 1 à 5, révocation, A-9 | levée sur le poste | |
+| 2026-12-14 | livraison **locale** (`kongruenz-livre`) · `main` `ab2c76b` (story 4.6) | non | 🟢 smoke local, `/pret` 200, flux 1 à 5, révocation, A-9, journaux propres ; archive et sauvegardes au Garage de sauvegarde (génération 1) | levée sur le poste | |
 
 <!-- Jamais la sortie brute d'un script ou d'un smoke : elle peut porter un secret. L'étape en cause,
      le code de sortie et la ligne d'échec, relue et sans valeur de variable, suffisent ; le détail
@@ -291,6 +292,7 @@ parts d'OpenBao chiffrées dans `deploiement/poste-k3d/local/livre/` (ignoré pa
 - 2026-12-13 — 4.5b et la décision k3s fusionnées sur `main` (A2) ; CI complète verte sur `main` à `207f2cb` (`KZ_SERVICES=1 bash harness/ci.sh`, 39 min) ; gate `terrain` vert sur le head de 4.5b ; rien de poussé.
 - 2026-12-13 — Story 4.7 (DoD 8) close et fusionnée sur `main` : aucune valeur de Secret, aucun jeton émis, aucune donnée personnelle fictive ni marqueur de charge dans les journaux de tous les pods ni dans les métriques de os-pg, après le parcours complet ; gate `terrain` vert. Ordre du plan (V6) : 4.7 puis 4.6.
 - 2026-12-14 — Story 4.6 (DoD 7) : le PO retient un Garage de sauvegarde hors de la grappe et signe ADR-020 tel quel ; la story 4.4 est rouverte (archive et instantané d'OpenBao sortis de la grappe, ses cas rejoués contre le Garage de sauvegarde dans le gate `terrain`, vert) ; gate `reconstruction` vert au premier passage. Amendements d'ADR-014 et d'ADR-018 § 0 proposés, non signés. Feuille de route : axe sécurité S.1 à S.9 (demande du PO).
+- 2026-12-14 — Grappe livrée `kongruenz-livre` basculée sans destruction (ADR-020 § 10) : base archivant vers son Garage de sauvegarde `kz-sauvegardes-livre` (génération 1, os-pg redémarrée), sauvegarde de base et instantané d'OpenBao gardés, génération 1 restaurable ; smoke, flux 1 à 5, révocation, A-9 et journaux propres verts ; Taginy et Carnet verts. État local de la livraison désormais dans le dépôt principal (copie de celui de la worktree 4.5b).
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
