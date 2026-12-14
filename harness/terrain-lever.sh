@@ -49,7 +49,7 @@ instance_deploiement() {
   [ "$KZ_SOUS_RESEAU" = 172.28 ] && return 0
   rm -rf "$T/deploiement"; mkdir -p "$T/deploiement"
   tar -C "$D" --exclude=./poste-k3d/local -cf - . | tar -C "$T/deploiement" -xf -
-  grep -rlF '172.28.0.' "$T/deploiement/plomberie" "$T/deploiement/poste-k3d/k3d.yaml" \
+  grep -rlF '172.28.0.' "$T/deploiement/plomberie" "$T/deploiement/poste-k3d/k3d.yaml" "$T/deploiement/applicatif/briques/zone-1/os-pg.yaml" \
     | xargs -r sed -i "s/172\.28\.0\./$KZ_SOUS_RESEAU.0./g"
   D="$T/deploiement"; P="$D/plomberie"; FLUX="$P/flux.yaml"
 }
@@ -272,6 +272,9 @@ pousser_artefact() {
   tar -C "$D" --exclude=./poste-k3d/local --exclude='*.tgz' --exclude=Chart.lock -cf - . | tar -C "$ART" -xf -
   cp -r "$1"/zone-* "$ART/secrets/dev/"
   cp "$T/image-os.yaml" "$ART/applicatif/os/poste-k3d-dev/image.yaml"
+  # Génération de la base et, pour une base restaurée, son amorce (story 4.6, harness/sauvegardes.sh).
+  declare -F sauvegardes_rendre_os_pg >/dev/null || echec "harness/sauvegardes.sh non chargé : génération de la base inconnue"
+  sauvegardes_rendre_os_pg "$ART/applicatif/briques/zone-1/os-pg.yaml" || echec "rendu de os-pg"
   # L'émetteur attendu des jetons suit le port de l'hôte où le poste appelle Keycloak (story 4.5b).
   sed -i "s|http://127.0.0.1:30080/|http://127.0.0.1:$(port_hote 30080)/|" "$ART/applicatif/os/poste-k3d-dev/instance.yaml"
   grep -rl 'PRIVATE KEY\|AGE-SECRET-KEY' "$ART" | grep -q . && echec "une clé privée dans l'artefact"
@@ -428,12 +431,17 @@ admin() {  # <point d'API v2> [corps JSON sur l'entrée standard]
   curl -s -f --max-time 20 -K "$T/garage-admin.curl" -H 'Content-Type: application/json' "http://127.0.0.1:13903/v2/$1" "${@:2}"
 }
 s3() {  # <bucket dont on prend la clé> <méthode> <chemin> [options curl] → code HTTP
-  curl -s -o "$T/s3.out" -w '%{http_code}' --max-time 20 -K "$T/s3-$1.curl" --aws-sigv4 "aws:amz:garage:s3" -X "$2" "http://127.0.0.1:13900/$3" "${@:4}"
+  # Les buckets des sauvegardes vivent dans le Garage hors de la grappe (story 4.6, ADR-020).
+  local port=13900
+  case "$1" in archives-base | sauvegardes-confiance) port="$KZ_SAUVEGARDES_PORT" ;; esac
+  curl -s -o "$T/s3.out" -w '%{http_code}' --max-time 20 -K "$T/s3-$1.curl" --aws-sigv4 "aws:amz:garage:s3" -X "$2" "http://127.0.0.1:$port/$3" "${@:4}"
 }
 
-# garage_buckets : quatre buckets, une clé chacun, importée depuis les secrets SOPS (Garage ne crée
-# pas les identifiants : ils naissent chiffrés, hors de Garage). Rejouable : ce qui existe reste.
-BUCKETS="archives-base:donnees/os-pg-archive fichiers:donnees/garage-fichiers sauvegardes-confiance:confiance/garage-sauvegardes-confiance preuves:donnees/garage-preuves"
+# garage_buckets : les buckets de la grappe, une clé chacun, importée depuis les secrets SOPS (Garage
+# ne crée pas les identifiants : ils naissent chiffrés, hors de Garage). Rejouable : ce qui existe
+# reste. Les buckets des sauvegardes (archives-base, sauvegardes-confiance) vivent dans le Garage
+# hors de la grappe (story 4.6, ADR-020 ; harness/sauvegardes.sh).
+BUCKETS="fichiers:donnees/garage-fichiers preuves:donnees/garage-preuves"
 garage_buckets() {
   admin GetClusterStatus | python3 -c 'import json,sys; d=json.load(sys.stdin); n=d["nodes"]; assert len(n)==1 and n[0]["isUp"], d; print("  Garage : un nœud, en ligne, disposition", d["layoutVersion"])' \
     || echec "état de Garage"

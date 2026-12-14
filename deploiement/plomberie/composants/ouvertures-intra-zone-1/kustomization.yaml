@@ -4,8 +4,7 @@ kind: Component
 resources:
 - ../ouvertures/associe-vers-os/entree
 - ../ouvertures/cnpg-operateur-vers-os-pg/entree
-- ../ouvertures/cnpg-vers-garage/entree
-- ../ouvertures/cnpg-vers-garage/sortie
+- ../ouvertures/cnpg-vers-sauvegardes/sortie
 - ../ouvertures/cockpit-vers-os/entree
 - ../ouvertures/os-pg-vers-api/sortie
 - ../ouvertures/os-vers-postgresql/entree

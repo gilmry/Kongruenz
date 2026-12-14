@@ -79,8 +79,12 @@ origines:
 # registre y prend .2, l'outil de k3d .3, le serveur .4 (constaté stable sur trois levées) ; le
 # gate `terrain` vérifie que l'API annoncée (Endpoints `kubernetes`) est bien celle-ci.
 # Autres substrats : [à confirmer] à leur levée (adresse des serveurs, souvent plusieurs).
+# Garage de sauvegarde (story 4.6, ADR-020) : hors de la grappe, il rejoint le réseau Docker de
+# l'instance à l'adresse .250 (harness/sauvegardes.sh, qui vérifie qu'elle est celle déclarée ici).
+# Seule la base de l'OS y écrit (archive continue) ; sur un autre substrat, une autre machine.
 cibles:
   api: { cidr: "172.28.0.4/32" }
+  sauvegardes: { cidr: "172.28.0.250/32" }
 
 flux:
   - id: associe-vers-os
@@ -126,10 +130,10 @@ flux:
     de: keycloak
     vers: keycloak-pg
     ports: [{ protocole: TCP, port: 5432 }]
-  - id: cnpg-vers-garage
-    matrice: "CNPG → Garage, S3 3900, ADR-014"
+  - id: cnpg-vers-sauvegardes
+    matrice: "CNPG → Garage de sauvegarde hors de la grappe, S3 3900, ADR-014 et ADR-020"
     de: os-pg
-    vers: garage
+    vers: { cible: sauvegardes }
     ports: [{ protocole: TCP, port: 3900 }]
   # Flux techniques (A-2, option 1 : nommés dans la matrice § 8, constatés nécessaires en 4.3).
   - id: keycloak-operateur-vers-api

@@ -30,4 +30,8 @@ fi
 if [ "${KONGRUENZ_TERRAIN:-}" = 1 ]; then
   run terrain  bash "$ROOT/harness/run-terrain.sh"   # refus par défaut prouvé sur poste-k3d × dev
 fi
+# Reconstruction (story 4.6, ADR-020) : trois levées complètes, ~1 h ; seulement sur demande.
+if [ "${KONGRUENZ_RECONSTRUCTION:-}" = 1 ]; then
+  run reconstruction bash "$ROOT/harness/run-reconstruction.sh"   # poste sans grappe → base et OpenBao restaurés
+fi
 echo ""; echo "ci: 🟢 tous les gates bloquants sont verts."

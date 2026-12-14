@@ -40,3 +40,11 @@
 - Les stories 4.1 à 4.6 suivent cette arborescence ; l'architecture § 5 est amendée en ce sens.
 - `staging` et `production` existent dès maintenant comme valeurs, sans aucun secret ni domaine réel.
 - Réversible : déplacer des répertoires ne touche à aucune donnée.
+
+## Amendement proposé au § 0 (2026-12-14, story 4.6, ADR-020) — non signé
+
+**Proposé** par l'agent superviseur de la tranche, à signer par le PO. Le § 0 place `archives-base`
+et `sauvegardes-confiance` dans le Garage de la grappe (zone 1). Proposition : ces deux buckets vivent
+dans le **Garage de sauvegarde hors de la grappe** (ADR-020) ; la grappe n'y accède que par une
+ouverture déclarée, `os-pg` → cible `sauvegardes`, TCP 3900 (plomberie/flux.yaml). `fichiers` et
+`preuves` restent dans la grappe ; la sortie de `preuves` (zone 3) reste ouverte (ADR-020, point 1).

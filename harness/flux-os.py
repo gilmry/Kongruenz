@@ -19,6 +19,10 @@ Usage : flux-os.py <étape> ; environnement :
               d'une proposition fraîche de deux entrées, pour le flux 3.
   verifier <proposition> <attendu>   vérification du flux `associe.rfc` : « intacte » ou « rompue ».
   signataire-absent                  une commande doit être refusée 503 `signataire_indisponible`.
+  ecrire      story 4.6 : une proposition consentie (deux entrées), sa chaîne intacte ; imprime
+              « PROPOSITION <id> ».
+  relire <proposition>               story 4.6 : chaîne intacte, deux entrées (après restauration).
+  absente <proposition>              story 4.6 : aucune entrée (écrite après l'instant restauré).
   refus       flux 4 seul (autotest : harness/autotest-livraison.sh).
 Sortie 0 si tout tient ; sinon 1 et la première attente déçue (jamais un jeton ni une valeur).
 """
@@ -245,6 +249,25 @@ def verifier(p, attendu):
     attendre(v["resultat"] == attendu, f"vérification du flux retouché : « {v['resultat']} » (attendu « {attendu} »)")
 
 
+def ecrire():
+    j1, _ = jeton_personne(1)
+    j2, _ = jeton_personne(2)
+    p = str(uuid.uuid4())
+    s, _ = envoyer(j1, proposer(p))
+    s2, _ = envoyer(j2, consentir(p))
+    attendre(s == 202 and s2 == 202, "proposition et consentement acceptés (202)")
+    v = verification("associe.rfc", p, j1)
+    attendre(v["resultat"] == "intacte" and v["entrees"] == 2, "chaîne de la proposition : intacte, 2 entrées")
+    print(f"PROPOSITION {p}")
+
+
+def relire(p, entrees):
+    j, _ = jeton_personne(2)
+    v = verification("associe.rfc", p, j)
+    attendre(v["resultat"] == "intacte" and v["entrees"] == entrees,
+             f"proposition {p} : « {v['resultat']} », {v['entrees']} entrée(s) (attendu : intacte, {entrees})")
+
+
 def signataire_absent():
     j, _ = jeton_personne(2)
     s, r = envoyer(j, proposer(str(uuid.uuid4())))
@@ -259,6 +282,12 @@ def main(argv):
             refus(jeton_personne(1)[0])
         elif argv[:1] == ["verifier"] and len(argv) == 3:
             verifier(argv[1], argv[2])
+        elif argv[:1] == ["ecrire"]:
+            ecrire()
+        elif argv[:1] == ["relire"] and len(argv) == 2:
+            relire(argv[1], 2)
+        elif argv[:1] == ["absente"] and len(argv) == 2:
+            relire(argv[1], 0)
         elif argv[:1] == ["signataire-absent"]:
             signataire_absent()
         else:

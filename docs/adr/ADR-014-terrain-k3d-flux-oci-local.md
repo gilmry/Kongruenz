@@ -29,3 +29,11 @@ La lettre demande un cluster k3d, un terrain Kustomize cloisonné, les briques, 
 ## Conséquences
 
 Le cluster ne suit pas un dépôt distant de lui-même : c'est l'associé qui pousse l'artefact. Pour un environnement partagé, la source devra être reconsidérée (ADR-015). **Irréversible pour la tranche** : c'est la source de vérité du déploiement.
+
+## Amendement proposé (2026-12-14, story 4.6, ADR-020) — non signé
+
+**Proposé** par l'agent superviseur de la tranche, à signer par le PO. Le point 4 dit : « La
+reconstruction part donc toujours d'un commit. » Proposition : « La reconstruction part d'un commit
+**et du kit de reprise** (identifiants du Garage de sauvegarde, parts d'OpenBao, clé age tenue par les
+associés), avec le Garage de sauvegarde hors de la grappe (ADR-020). Le commit seul relève une grappe
+vide ; il ne restaure rien. »
