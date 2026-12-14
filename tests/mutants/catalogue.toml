@@ -869,3 +869,51 @@ fichier = "harness/verify.sh"
 avant = "        if n not in tranche:\n"
 apres = "        if n not in tranche and not n.startswith(\"deploiement-\"):\n"
 tests = ["script:harness/autotest-tranche.sh"]
+
+# Story L.3b — la vue des demandes et les codes du contrat 0.4.0 (décision du PO du 2026-12-14 ;
+# attente-l3b, L3b-5 : ADR-019 a atteint le plafond de cinq). Règle R-L3b-1 : la cible autorisée
+# servie à l'exécutant est celle de la charge du fait `Autorisee` signé, jamais celle de la
+# demande (ADR-019 § 3). Tué par une autorisation signée d'une autre cible, relue au démarrage.
+[[mutant]]
+id = "M-R-L3b-1-1"
+protege = "R-L3b-1"
+fichier = "modules/deploiement/deploiement-application/src/vue.rs"
+avant = "                    cible: cible_autorisee(c),\n"
+apres = "                    cible: l.cible.clone(),\n"
+tests = ["deploiement-http::la_vue_sert_la_cible_signee_de_l_autorisation"]
+
+# Règle R-L3b-2 : chaque refus propre au déploiement rend son code (attente-l2 L2-5, option 2) ;
+# rabattu sur l'ancien code, la route le dit.
+[[mutant]]
+id = "M-R-L3b-2-1"
+protege = "R-L3b-2"
+fichier = "modules/deploiement/deploiement-application/src/service.rs"
+avant = "            Self::Domaine(ErreurDomaine::MemeDemandeur) => Some(C::MemeDemandeur),\n"
+apres = "            Self::Domaine(ErreurDomaine::MemeDemandeur) => Some(C::ActeurNonHumain),\n"
+tests = ["deploiement-http::meme_demandeur_refuse_par_la_route_avec_son_code"]
+
+[[mutant]]
+id = "M-R-L3b-2-2"
+protege = "R-L3b-2"
+fichier = "modules/deploiement/deploiement-application/src/service.rs"
+avant = "            Self::Domaine(ErreurDomaine::CibleDifferente) => Some(C::CibleDifferente),\n"
+apres = "            Self::Domaine(ErreurDomaine::CibleDifferente) => Some(C::SchemaInvalide),\n"
+tests = ["deploiement-http::cible_differente_refusee_par_la_route_avec_son_code"]
+
+# Règle R-L3b-3 (attente-l3 L3-8 ; attente-l3b L3b-2) : la vue de l'associé ignore les faits du
+# déploiement sans les compter, et l'état de ses chaînes ne rejoue que ses flux.
+[[mutant]]
+id = "M-R-L3b-3-1"
+protege = "R-L3b-3"
+fichier = "modules/associe/associe-application/src/lecture.rs"
+avant = "        if !de_l_associe(e) {\n"
+apres = "        if false {\n"
+tests = ["deploiement-http::vue_de_l_associe_non_affectee_par_le_deploiement"]
+
+[[mutant]]
+id = "M-R-L3b-3-2"
+protege = "R-L3b-3"
+fichier = "modules/associe/associe-application/src/lecture.rs"
+avant = "            for (_, e) in lot.into_iter().filter(|(_, e)| de_l_associe(e)) {\n"
+apres = "            for (_, e) in lot {\n"
+tests = ["deploiement-http::vue_de_l_associe_non_affectee_par_le_deploiement"]
