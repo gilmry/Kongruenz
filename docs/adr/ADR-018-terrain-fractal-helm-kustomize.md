@@ -48,3 +48,9 @@ et `sauvegardes-confiance` dans le Garage de la grappe (zone 1). Proposition : c
 dans le **Garage de sauvegarde hors de la grappe** (ADR-020) ; la grappe n'y accède que par une
 ouverture déclarée, `os-pg` → cible `sauvegardes`, TCP 3900 (plomberie/flux.yaml). `fichiers` et
 `preuves` restent dans la grappe ; la sortie de `preuves` (zone 3) reste ouverte (ADR-020, point 1).
+
+## Précision au § 3 (2026-12-14, ADR-021) — acceptée par le PO le 2026-12-14
+
+Un substrat de plus, **`k8s-manage`** (Kubernetes managé, zones regroupées), placé entre `vps-k3s`
+et `zones-eclatees`. `vps-k3s` et `grappe-k3s` restent rendus, levés seulement à la demande d'un
+client. Ordre et déclencheurs : ADR-021.
