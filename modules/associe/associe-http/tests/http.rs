@@ -33,12 +33,18 @@ const fn statut_attendu(code: CodeRefus) -> u16 {
     match code {
         C::SchemaInvalide | C::TypeInconnu | C::VocabulaireIncompatible => 400,
         C::JetonAbsent | C::JetonInvalide | C::JetonExpire | C::JetonRevoque => 401,
-        C::HorsPortee | C::NiveauInsuffisant | C::ActeurNonHumain => 403,
-        C::NatureNonAdmise | C::MemeDemandeur => 403,
+        C::HorsPortee
+        | C::NiveauInsuffisant
+        | C::ActeurNonHumain
+        | C::NatureNonAdmise
+        | C::MemeDemandeur => 403,
         C::FluxInconnu => 404,
         C::ConflitDeVersion => 409,
-        C::ObjetInconnu | C::ObjetClos | C::ConflitNonEscalade => 422,
-        C::NonAutorisee | C::CibleDifferente => 422,
+        C::ObjetInconnu
+        | C::ObjetClos
+        | C::ConflitNonEscalade
+        | C::NonAutorisee
+        | C::CibleDifferente => 422,
         C::SignataireIndisponible => 503,
     }
 }

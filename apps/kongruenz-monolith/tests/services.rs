@@ -4,8 +4,10 @@
 //!
 //! Ce qui est prouvé ici : `/pret` passe à 200 quand les trois répondent ; un vrai jeton du
 //! royaume est accepté (habilitation relue, portée jugée) ; un jeton forgé est refusé. Story L.3 :
-//! le déploiement consenti par la même route, sous de vrais jetons machine, et sa chaîne vérifiée. Les cinq
-//! flux de bout en bout sont rejoués dans la grappe (`harness/flux-os.py`).
+//! le déploiement consenti par la même route, sous de vrais jetons machine, et sa chaîne vérifiée.
+//! Story L.3b : la vue des demandes lue par l'exécutant contre PostgreSQL, et reconstruite à
+//! l'identique au redémarrage du binaire sur la même base. Les cinq flux de bout en bout sont
+//! rejoués dans la grappe (`harness/flux-os.py`).
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -176,6 +178,28 @@ async fn binaire_branche_sur_les_services() {
     );
 }
 
+/// `GET /v1/deploiements/<demande>` portant `jeton` : statut et corps.
+async fn lire_deploiement(os: &str, jeton: &str, demande: &str) -> (u16, Value) {
+    let r = reqwest::Client::new()
+        .get(format!("{os}/v1/deploiements/{demande}"))
+        .bearer_auth(jeton)
+        .send()
+        .await
+        .unwrap();
+    let s = r.status().as_u16();
+    let b = r.bytes().await.unwrap();
+    (s, serde_json::from_slice(&b).unwrap_or(Value::Null))
+}
+
+/// La vue d'une demande, sans l'instant de sa dernière vérification (qui change à chaque lecture).
+fn sans_instant(mut v: Value) -> Value {
+    v["chaine"]
+        .as_object_mut()
+        .unwrap()
+        .remove("derniere_verification");
+    v
+}
+
 fn cible(demande: &str) -> Value {
     json!({ "demande_id": demande, "application": "taginy",
         "revision": "3f2a9c1e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39", "environnement": "dev",
@@ -198,7 +222,7 @@ fn deploiement(type_: &str, charge: &Value) -> Value {
 #[ignore = "service : KZ_SERVICES (harness/run-services.sh)"]
 async fn deploiement_branche_sur_les_services() {
     let kc = var("KZ_KC_ADRESSE");
-    let (_garde, os) = lancer(&kc).await;
+    let (garde, os) = lancer(&kc).await;
     let agent = jeton_machine(&kc, "kz-agent-deploiement", &var("KZ_KC_SECRET_AGENT"), "").await;
     let agent_abusif = jeton_machine(
         &kc,
@@ -241,6 +265,8 @@ async fn deploiement_branche_sur_les_services() {
     assert_eq!(s, 202, "{a2}");
     assert_eq!(a2["version"], json!(2));
 
+    autorisation_lue_par_l_executant(&os, &executant, &demande, &a2).await;
+
     let constater = deploiement(
         "deploiement.demande.ConstaterApplication",
         &json!({ "demande_id": demande, "revision": "3f2a9c1e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39",
@@ -276,4 +302,54 @@ async fn deploiement_branche_sur_les_services() {
     assert_eq!(accuse["doublon"], json!(true));
     assert_eq!(accuse["fait_id"], a1["fait_id"]);
     assert_eq!(accuse["flux_type"], json!("deploiement.demande"));
+
+    vue_reconstruite_au_redemarrage(&kc, garde, &os, &executant, &demande).await;
+}
+
+/// Story L.3b : l'exécutant lit la demande autorisée, avec la cible du fait `Autorisee` et son
+/// hachage d'entrée, celui de l'accusé `a2` de l'autorisation.
+async fn autorisation_lue_par_l_executant(os: &str, executant: &str, demande: &str, a2: &Value) {
+    let (s, vue) = lire_deploiement(os, executant, demande).await;
+    assert_eq!(s, 200, "{vue}");
+    assert_eq!(vue["etat"], json!("autorisee"), "{vue}");
+    let mut attendue = cible(demande);
+    attendue.as_object_mut().unwrap().remove("demande_id");
+    assert_eq!(vue["autorisation"]["cible"], attendue, "{vue}");
+    assert_eq!(vue["autorisation"]["version"], json!(2), "{vue}");
+    assert_eq!(
+        vue["autorisation"]["hash_entree"], a2["hash_entree"],
+        "{vue}"
+    );
+    assert_eq!(vue["chaine"]["resultat"], json!("intacte"), "{vue}");
+}
+
+/// Story L.3b : après le constat, la vue dit `appliquee` ; le binaire arrêté puis relancé sur la
+/// même base reconstruit la vue à l'identique (au seul instant de vérification près).
+async fn vue_reconstruite_au_redemarrage(
+    kc: &str,
+    garde: Garde,
+    os: &str,
+    executant: &str,
+    demande: &str,
+) {
+    let (s, avant) = lire_deploiement(os, executant, demande).await;
+    assert_eq!(s, 200, "{avant}");
+    assert_eq!(avant["etat"], json!("appliquee"), "{avant}");
+    assert_eq!(avant["version"], json!(3), "{avant}");
+    drop(garde);
+    let (_garde, os) = lancer(kc).await;
+    let executant = jeton_machine(
+        kc,
+        "kz-executant-deploiement",
+        &var("KZ_KC_SECRET_EXECUTANT"),
+        "",
+    )
+    .await;
+    let (s, apres) = lire_deploiement(&os, &executant, demande).await;
+    assert_eq!(s, 200, "{apres}");
+    assert_eq!(sans_instant(apres), sans_instant(avant));
+    assert_eq!(
+        lire_deploiement(&os, &executant, &Uuid::now_v7().to_string()).await,
+        (404, json!({ "code": "objet_inconnu" }))
+    );
 }

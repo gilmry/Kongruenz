@@ -142,9 +142,8 @@ impl VueDeploiements {
     }
 
     fn verifier_et_appliquer(&self, e: &EntreeAudit) -> Result<bool, RefusVue> {
-        if e.version().0 > 0 {
-            return Ok(false); // rouge : rien n'est encore appliqué
-        }
+        use contrat::EtatDeploiement as Et;
+        use contrat::TypeMessage as T;
         if e.flux().aggregate_type != FLUX {
             return Ok(false);
         }
@@ -171,8 +170,6 @@ impl VueDeploiements {
         if e.version() != derniere.next() || e.hash_precedent != precedent {
             return Err(RefusVue::HorsOrdre);
         }
-        use contrat::EtatDeploiement as Et;
-        use contrat::TypeMessage as T;
         match (t, &charge, lignes.get_mut(&id)) {
             (T::DeploiementDemandee, contrat::Charge::Demander(c), None) => {
                 lignes.insert(
@@ -233,13 +230,17 @@ impl VueDeploiements {
     /// Ce que la vue sait de la demande `id`, ou `None`.
     #[must_use]
     pub fn demande(&self, id: Uuid) -> Option<VueDemande> {
-        let lignes = self.lignes.lock().unwrap_or_else(PoisonError::into_inner);
-        let l = lignes.get(&id)?;
+        let l = self
+            .lignes
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&id)
+            .cloned()?;
         Some(VueDemande {
             etat: l.etat,
             version: NonZeroU64::new(l.version.0)?,
-            cible: l.cible.clone(),
-            autorisation: l.autorisation.clone(),
+            cible: l.cible,
+            autorisation: l.autorisation,
         })
     }
 }

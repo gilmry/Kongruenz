@@ -179,13 +179,19 @@ pub const fn statut(code: CodeRefus) -> StatusCode {
         C::JetonAbsent | C::JetonInvalide | C::JetonExpire | C::JetonRevoque => {
             StatusCode::UNAUTHORIZED
         }
-        C::HorsPortee | C::NiveauInsuffisant | C::ActeurNonHumain => StatusCode::FORBIDDEN,
         // Contrat v0.4.0 (story L.3b) : un acte du déploiement refusé à cet acteur, 403 ; un état
         // ou une cible qui ne le permettent pas, 422 (attente-l3b, L3b-3).
-        C::NatureNonAdmise | C::MemeDemandeur => StatusCode::FORBIDDEN,
+        C::HorsPortee
+        | C::NiveauInsuffisant
+        | C::ActeurNonHumain
+        | C::NatureNonAdmise
+        | C::MemeDemandeur => StatusCode::FORBIDDEN,
         C::ConflitDeVersion => StatusCode::CONFLICT,
-        C::ObjetInconnu | C::ObjetClos | C::ConflitNonEscalade => StatusCode::UNPROCESSABLE_ENTITY,
-        C::NonAutorisee | C::CibleDifferente => StatusCode::UNPROCESSABLE_ENTITY,
+        C::ObjetInconnu
+        | C::ObjetClos
+        | C::ConflitNonEscalade
+        | C::NonAutorisee
+        | C::CibleDifferente => StatusCode::UNPROCESSABLE_ENTITY,
         C::SignataireIndisponible => StatusCode::SERVICE_UNAVAILABLE,
         C::FluxInconnu => StatusCode::NOT_FOUND,
     }

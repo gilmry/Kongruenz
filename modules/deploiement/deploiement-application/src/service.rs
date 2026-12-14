@@ -77,16 +77,13 @@ impl ErreurCommande {
             | Self::PasUneCommande => Some(C::VocabulaireIncompatible),
             Self::Vocabulaire(ErreurVocabulaire::ChargeIncompatible)
             | Self::SchemaInvalide
-            | Self::Domaine(ErreurDomaine::RevisionHorsForme | ErreurDomaine::CibleDifferente) => {
-                Some(C::SchemaInvalide)
-            }
-            Self::Domaine(ErreurDomaine::NatureNonAdmise | ErreurDomaine::MemeDemandeur) => {
-                Some(C::ActeurNonHumain)
-            }
+            | Self::Domaine(ErreurDomaine::RevisionHorsForme) => Some(C::SchemaInvalide),
+            Self::Domaine(ErreurDomaine::NatureNonAdmise) => Some(C::NatureNonAdmise),
+            Self::Domaine(ErreurDomaine::MemeDemandeur) => Some(C::MemeDemandeur),
+            Self::Domaine(ErreurDomaine::CibleDifferente) => Some(C::CibleDifferente),
+            Self::Domaine(ErreurDomaine::NonAutorisee) => Some(C::NonAutorisee),
             Self::Domaine(ErreurDomaine::ObjetInconnu) => Some(C::ObjetInconnu),
-            Self::Domaine(ErreurDomaine::ObjetClos | ErreurDomaine::NonAutorisee) => {
-                Some(C::ObjetClos)
-            }
+            Self::Domaine(ErreurDomaine::ObjetClos) => Some(C::ObjetClos),
             Self::Domaine(ErreurDomaine::ObjetExistant) | Self::ConflitDeVersion => {
                 Some(C::ConflitDeVersion)
             }

@@ -171,7 +171,8 @@ async fn demande_inconnue_et_lecture_sans_jeton_refusees() {
 async fn rejeu_du_demarrage_reconstruit_la_vue() {
     let mut b = Banc::new();
     let (agent, personne, executant) = acteurs(&b).await;
-    let (d1, d2, d3) = (Uuid::now_v7(), Uuid::now_v7(), Uuid::now_v7());
+    let demandes = [Uuid::now_v7(), Uuid::now_v7(), Uuid::now_v7()];
+    let [d1, d2, d3] = demandes;
     demande_autorisee(&b, d1, &agent, &personne).await;
     assert_eq!(
         b.commande(&executant, &constater_application(d1)).await.0,
@@ -183,11 +184,11 @@ async fn rejeu_du_demarrage_reconstruit_la_vue() {
         StatusCode::ACCEPTED
     );
     let mut avant = Vec::new();
-    for d in [d1, d2, d3] {
+    for d in demandes {
         avant.push(b.lire(&executant, &d.to_string()).await);
     }
     assert_eq!(b.redemarrer(), 0, "aucun fait refusé au rejeu");
-    for (d, attendu) in [d1, d2, d3].into_iter().zip(avant) {
+    for (d, attendu) in demandes.into_iter().zip(avant) {
         assert_eq!(b.lire(&executant, &d.to_string()).await, attendu, "{d}");
     }
     assert_eq!(b.vue.refus(), 0);

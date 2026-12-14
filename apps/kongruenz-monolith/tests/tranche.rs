@@ -110,6 +110,14 @@ fn demarre_annonce_les_modules_et_sert_ferme() {
     let (statut, corps) = get(&adresse, "/v1/faits", debut);
     assert!(statut.contains(" 401 "), "{statut}");
     assert_eq!(corps, r#"{"code":"jeton_absent"}"#);
+    // Story L.3b : la vue des demandes est servie, sous le même refus sans jeton.
+    let (statut, corps) = get(
+        &adresse,
+        "/v1/deploiements/0193b8a0-0000-7000-8000-000000000003",
+        debut,
+    );
+    assert!(statut.contains(" 401 "), "{statut}");
+    assert_eq!(corps, r#"{"code":"jeton_absent"}"#);
     assert!(
         garde.0.try_wait().unwrap().is_none(),
         "le binaire doit servir jusqu'à son arrêt"

@@ -177,7 +177,7 @@ impl Projection {
     /// # Errors
     /// [`RefusProjection`] : le fait n'est pas appliqué et le refus est compté.
     pub fn appliquer(&self, sequence: u64, e: &EntreeAudit) -> Result<(), RefusProjection> {
-        if false && !de_l_associe(e) {
+        if !de_l_associe(e) {
             // Un fait d'un autre module (le déploiement) : ni appliqué, ni compté (L3b-2).
             return Ok(());
         }
@@ -446,7 +446,7 @@ impl Lecture {
                 break;
             };
             apres = *derniere;
-            for (_, e) in lot {
+            for (_, e) in lot.into_iter().filter(|(_, e)| de_l_associe(e)) {
                 par_flux.entry(e.flux()).or_default().push(e);
             }
         }
