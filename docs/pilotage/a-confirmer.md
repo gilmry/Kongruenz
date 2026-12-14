@@ -210,13 +210,14 @@ fédérations. Les points qui en dépendent restent marqués.
 | 161 | `docs/pilotage/attente-l2.md` | `## L2-5 — Noms des refus du domaine et codes du contrat` | noms des refus du domaine et leur code du contrat 0.3.0 | toujours marqué | attente-l2 L2-5 | PO, story L.3 |
 | 162 | `docs/pilotage/attente-l2.md` | `## L2-6 — Rôles et niveau des jetons machine` | jetons machine au niveau 1 de l'associé ; rôles `agent` et `executant` dans les tests | toujours marqué | attente-l2 L2-6 ; ADR-012 § 5 | PO, story L.3 |
 | 163 | `docs/pilotage/attente-l2.md` | `## L2-7 — Construction de la commande recopiée de l'associé` | construction de la commande recopiée de l'associé plutôt que partagée | toujours marqué | attente-l2 L2-7 | PO, story L.3 |
+| 164 | `docs/pilotage/attente-l2.md` | `## L2-9 — Exigences nommées par les mutants de L.2` | les mutants de L.2 nomment SEC-002, ADR-010, SEC-010, R-L1-3 et R-L1-5, ADR-019 ayant atteint le plafond de cinq | toujours marqué | attente-l2 L2-9 | PO, gardien des mutants |
 
 ## Décompte
 
-177 marquages, 158 lignes (une ligne peut couvrir plusieurs marquages voisins) :
+178 marquages, 159 lignes (une ligne peut couvrir plusieurs marquages voisins) :
 
 - **confirmé** : 13 lignes (n° 5, 19, 33, 40, 44, 50, 51, 58, 134, 137, 140, 143, 144), sur trois sources (S1, S2, S5) ;
-- **toujours marqué** : 119 lignes, dont 13 « en partie » (n° 30, 43, 46, 47, 48, 57, 59, 63, 65, 73, 94, 97, 141) ; S3 et S4
+- **toujours marqué** : 120 lignes, dont 13 « en partie » (n° 30, 43, 46, 47, 48, 57, 59, 63, 65, 73, 94, 97, 141) ; S3 et S4
   ne lèvent les restaurations qu'en partie, partout où elles sont citées ;
 - **tranché par le PO** : 9 lignes (n° 2, 3, 31, 32, 38, 72, 92, 98, 145 : A6, A9, R1, ADR-018,
   décision du 2026-12-12 sur les applications déployables) ;

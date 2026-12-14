@@ -76,7 +76,8 @@ déploiement. Changer le contrat est une version nouvelle (ADR-013 § 5), hors d
   repris de l'associé. Codes du contrat par `ErreurCommande::code` : `NatureNonAdmise` et
   `MemeDemandeur` → `acteur_non_humain` ; `CibleDifferente` et `RevisionHorsForme` →
   `schema_invalide` ; `NonAutorisee` → `objet_clos`. Le code de `MemeDemandeur` est trompeur (c'est
-  une personne) : il faudra un code propre.
+  une personne), comme celui de `NatureNonAdmise` rendu à une personne qui constate : il faudra des
+  codes propres.
 - **Option 2** : une version mineure du contrat (0.4.0) à la story L.3, avec des codes propres
   (`nature_non_admise`, `non_autorisee`, `cible_differente`, `meme_demandeur`) et leurs exemples.
 
@@ -111,7 +112,18 @@ déploiement à celui de l'associé.
 - Aucun abonné ne reçoit les faits : l'exécutant abonné, qui vérifie la chaîne de `Autorisee` avant
   d'agir, est la story L.4 ; la publication arrivera avec l'adaptateur (L.3).
 - La projection de l'associé ne lit toujours pas les faits de déploiement (attente-l1, L1-6).
-- ADR-019 a déjà ses cinq mutants (L.1, plafond du gate `mutants`). Les mutants de L.2 nomment
-  l'exigence précise qu'ils cassent : `SEC-002` (nature d'acteur au domaine et au noyau), `ADR-010`
-  (maker-checker), `SEC-010` (pas de constat sans décision nommée), `R-L1-3` (cible identique) et
-  `R-L1-5` (portée par environnement).
+
+## L2-9 — Exigences nommées par les mutants de L.2 · [à confirmer] par le PO
+
+**Contexte.** La mission donne `ADR-019` en exemple de `protege`, et ADR-019 (conséquences)
+annonce des mutants sur le refus du jeton d'agent et sur la vérification avant application. Mais
+ADR-019 a déjà ses cinq mutants (L.1, contrat) et le gate `mutants` en admet cinq par exigence
+(`MAX_PAR_EXIGENCE`).
+
+- **Option 1 (appliquée)** : chaque mutant de L.2 nomme une autre exigence qu'il casse : `SEC-002`
+  (nature d'acteur au domaine, `M-SEC-002-2`, et au noyau, `M-SEC-002-3`), `ADR-010`
+  (maker-checker, `M-ADR-010-1`), `SEC-010` (pas de constat sans décision nommée, `M-SEC-010-2`),
+  `R-L1-3` (cible identique, `M-R-L1-3-1`) et `R-L1-5` (portée par environnement, `M-R-L1-5-1`).
+  `SEC-010` est l'étiquette la plus étirée : l'architecture la pose sur l'escalade d'un conflit.
+- **Option 2** : décision du gardien ou du PO de relever le plafond pour ADR-019, ou de réétiqueter
+  les cinq mutants de L.1 (contrat, plutôt `ADR-013`), pour ranger ceux de L.2 sous `ADR-019`.

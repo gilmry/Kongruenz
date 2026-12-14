@@ -27,7 +27,7 @@ Fonctionnalité: Un agent propose un déploiement, un humain nommé consent, l'e
   Scénario: Le consentement porte sur la cible exacte de la demande
     Étant donné une demande pour l'environnement de production
     Quand une personne autorise une autre application, révision, environnement ou substrat
-    Ou qu'elle n'a que la portée d'un autre environnement
+    Et qu'une autre n'a que la portée d'un autre environnement
     Alors l'autorisation est refusée et rien n'est écrit
 
   @test:modules/deploiement/deploiement-application/tests/deploiement.rs::meme_personne_qui_demande_et_autorise_refusee
