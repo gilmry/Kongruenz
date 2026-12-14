@@ -72,7 +72,7 @@ kit-origine: —
 
 - **Phase / étape** : C · stories 0.1 à 0.3, épopées 1 et 2 (en partie), 3.1, 3.2, T.1 à T.3, 4.1 à 4.7, 4.5b et D.1 sur `main` ; 4.6 close le 2026-12-14 (reconstruction depuis un poste sans grappe prouvée, gate `reconstruction`)
 - **Mandat** : `/goal` du PO (2026-12-11) « terminer le projet, options par défaut les plus proches de la vision » ; fusion sur `main` en bloc sur CI verte (A2) ; `main` poussé le 2026-12-14 à la demande du PO.
-- **Branches** : une par story ; au 2026-12-14, toutes fusionnées sur `main` (aucune branche hors de `main`).
+- **Branches** : au 2026-12-14, toutes les branches de Kongruenz fusionnées sur `main` et poussées ; côté Sluis, L.4 et L.4b sur leurs branches poussées, non fusionnées.
 - **Prochaine action attendue** : décisions du PO pour ouvrir L.5 : signer ADR-048 de Sluis ; écart à ADR-047 § 4 (étiquette par commit poussée par le harnais de Kongruenz, ou lecture du manifeste dans le registre) ; relecture des arrêts L2 à L4b et E-7 à E-14, et des amendements d'ADR-014 et d'ADR-018 § 0 ; le 2026-12-19, k3s : rejouer si v1.37.4 stable est sortie, sinon prolonger les deux exceptions critiques au 2026-12-26.
 - **Rôle à jouer** : `pilote/roles/extracteur-couche.md` (cycle-dev), gate-runner à chaque story
 
@@ -309,6 +309,7 @@ parts d'OpenBao chiffrées dans `deploiement/poste-k3d/local/livre/` (ignoré pa
 - 2026-12-14 — Accord du PO (« oui ») pour écrire dans le dépôt Sluis local sur une branche dédiée, sans pousser : story L.4 ouverte.
 - 2026-12-14 — Story L.4 faite dans Sluis (branche locale, non poussée) ; `make ci` vert rejoué par le superviseur. L.5 bloquée par deux décisions : contrat v2 du dépôt cible (Sluis ADR-047, précision 5) et genre de source Flux (`OCIRepository` du terrain de Kongruenz). Exemple incohérent du contrat signalé (L4-6 : `Deploiement/valide-autorisee` contre `Verification/valide-deploiement`).
 - 2026-12-14 — Décision du PO (« oui, lance L.4 dans Sluis », en réponse aux deux recommandations) : contrat v2 du dépôt cible dans Sluis par un ADR qui amende ADR-034 ; garder l'`OCIRepository` (ADR-014), l'exécutant épingle l'artefact du commit autorisé, la publication reste au harnais. Story L.4b ouverte dans Sluis.
+- 2026-12-14 — Le PO arrête le travail (« pour le moment on arrête tout, mets à jour tous les dépôts ») : `main` de Kongruenz poussé ; branches `adr/047-sluis-lite`, `story/L4-executant-sluis-lite` et `story/L4b-contrat-v2-oci` poussées sur Sluis (sans fusion ni PR). Reprise : signature d'ADR-048 et choix de l'étiquette par commit, puis L.5.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
