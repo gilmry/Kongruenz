@@ -25,7 +25,11 @@
         "conflit_non_escalade",
         "conflit_de_version",
         "signataire_indisponible",
-        "flux_inconnu"
+        "flux_inconnu",
+        "nature_non_admise",
+        "non_autorisee",
+        "cible_differente",
+        "meme_demandeur"
       ]
     }
   }

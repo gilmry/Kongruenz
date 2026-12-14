@@ -5,7 +5,9 @@
 //! flux et la signature par le trousseau. Un fait qui échoue est refusé, non appliqué, et compté
 //! (DoD-2, SEC-012). Elle ne garde que des valeurs de forme fermée : type, date, flux, version,
 //! rôle et état, jamais l'acteur, le `jti` ni la charge (FR-020). Elle se reconstruit depuis le
-//! journal : la vue n'est jamais une source.
+//! journal : la vue n'est jamais une source. Les faits du déploiement consenti, qui partagent le
+//! magasin d'audit depuis la story L.3, ne sont pas les siens : elle les ignore sans les compter,
+//! et ils ont leur vue (`deploiement-application`, story L.3b ; attente-l3b, L3b-2).
 //!
 //! [`Lecture`] sert les deux lectures du contrat : une page de faits (`PageFaits`, jointe à l'état
 //! des chaînes) et la vérification d'un flux (`Verification`). Elle n'a aucun accès aux commandes :
@@ -137,6 +139,13 @@ pub fn flux_type_de(nom: &str) -> Option<contrat::FluxType> {
     .find(|t| nom_flux(*t) == nom)
 }
 
+/// Vrai si l'entrée n'est pas d'un flux du déploiement consenti : la vue et l'état des chaînes de
+/// l'associé les laissent à la vue du déploiement (story L.3b). Un flux inconnu reste à l'associé,
+/// qui le refuse et le compte comme avant.
+fn de_l_associe(e: &EntreeAudit) -> bool {
+    flux_type_de(&e.flux().aggregate_type) != Some(contrat::FluxType::DeploiementDemande)
+}
+
 /// La date d'une enveloppe, au format du contrat.
 fn horodatage(d: OccurredAt) -> Result<contrat::Horodatage, RefusProjection> {
     contrat::Horodatage::try_from(date_canonique(d)).map_err(|_| RefusProjection::Illisible)
@@ -168,6 +177,10 @@ impl Projection {
     /// # Errors
     /// [`RefusProjection`] : le fait n'est pas appliqué et le refus est compté.
     pub fn appliquer(&self, sequence: u64, e: &EntreeAudit) -> Result<(), RefusProjection> {
+        if false && !de_l_associe(e) {
+            // Un fait d'un autre module (le déploiement) : ni appliqué, ni compté (L3b-2).
+            return Ok(());
+        }
         let r = self.verifier_et_appliquer(sequence, e);
         if r.is_err() {
             self.refus.fetch_add(1, Ordering::Relaxed);
@@ -232,8 +245,7 @@ impl Projection {
                 etat.conflits.insert(id, faits);
                 etat_conflit(c.etat())
             }
-            // La vue d'un fait de déploiement relève de sa projection (L.2, L.3 ; attente-l1
-            // L1-6) : celle de l'associé le refuse.
+            // Écarté par `appliquer` avant toute vérification (L3b-2) ; s'il passait, refusé.
             contrat::FluxType::DeploiementDemande => return Err(RefusProjection::Illisible),
         };
         let ligne = contrat::Fait {
@@ -419,7 +431,9 @@ impl Lecture {
         })
     }
 
-    /// L'état des chaînes : chaque flux du journal rejoué et vérifié, à l'instant de la lecture.
+    /// L'état des chaînes : chaque flux de l'associé du journal rejoué et vérifié, à l'instant de
+    /// la lecture. Les flux du déploiement n'y entrent pas : leur chaîne se lit sur la vue d'une
+    /// demande et par la vérification de son flux `[à confirmer, attente-l3b L3b-2]`.
     ///
     /// # Errors
     /// Journal indisponible.

@@ -1,7 +1,8 @@
 //! Branchement des adaptateurs réels (story 4.5b, attente-4.5 E-1) : base de l'OS (journal
 //! d'audit, rôle applicatif), OpenBao transit (signature), Keycloak (jetons et déconnexions). Le
 //! déploiement consenti (story L.3) écrit dans le même magasin d'audit, sous les mêmes jetons et
-//! la même signature que l'associé.
+//! la même signature que l'associé. Sa vue des demandes (story L.3b) se reconstruit depuis le
+//! même magasin au démarrage, avec celle de l'associé, puis suit les faits qu'il écrit.
 //! Habilitations et révocations restent en mémoire du processus, comme le veut la tranche
 //! (ADR-012 : bornées par `exp`). Un redémarrage vide les habilitations (la commande suivante
 //! revérifie le jeton) mais aussi les révocations : un jeton révoqué avant le redémarrage est de
@@ -15,12 +16,14 @@ use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Duration;
 
 use associe_application::lecture::SourceTrousseau;
-use associe_application::{Lecture, Politique, Projection, ServiceAssocie};
+use associe_application::{
+    ErreurJournal, JournalAudit, Lecture, Politique, Projection, ServiceAssocie,
+};
 use associe_http::ponts::{JetonsNoyau, RevocationsNoyau};
 use associe_http::{Assemblage, Sonde};
 use associe_postgres::JournalPostgres;
 use async_trait::async_trait;
-use deploiement_application::ServiceDeploiement;
+use deploiement_application::{LectureDeploiements, ServiceDeploiement, VueDeploiements};
 use kongruenz_kernel::audit::{CleId, ErreurSignataire, Signataire, SignatureEntree, Trousseau};
 use kongruenz_kernel::event_store::Hash32;
 use kongruenz_kernel::time::{Clock, SystemClock};
@@ -29,7 +32,7 @@ use kongruenz_memoire::{HabilitationsMemoire, RevocationsMemoire};
 use kongruenz_openbao::{JetonAcces, SignataireOpenBao};
 use kongruenz_postgres::MagasinAuditPostgres;
 
-use crate::aiguillage::PontDeploiement;
+use crate::aiguillage::{PontDeploiement, PontLecture};
 use crate::config::Configuration;
 
 /// Période des tâches de fond : purge des habilitations et révocations échues, relecture de la
@@ -208,7 +211,7 @@ pub fn assembler(config: &Configuration) -> Result<Assemblage, &'static str> {
     // Le déploiement consenti (story L.3) : les **mêmes** habilitations (le `jti` déposé par la
     // vérification du jeton), révocations, signataire et horloge que l'associé, et le même magasin
     // d'audit (la vérification d'un flux relit ce qu'il écrit).
-    let deploiement = ServiceDeploiement::new(
+    let mut deploiement = ServiceDeploiement::new(
         Arc::new(magasin.clone()),
         habilitations.clone(),
         revocations.clone(),
@@ -219,6 +222,14 @@ pub fn assembler(config: &Configuration) -> Result<Assemblage, &'static str> {
     .map_err(|_| "table des vocabulaires du déploiement")?;
     let projection = Arc::new(Projection::new(trousseau.clone()));
     service.abonner(projection.clone());
+    let vue = Arc::new(VueDeploiements::new(trousseau.clone()));
+    deploiement.abonner(vue.clone());
+    let lecture_deploiements = LectureDeploiements::new(
+        vue.clone(),
+        Arc::new(magasin.clone()),
+        trousseau.clone(),
+        horloge.clone(),
+    );
     let lecture = Lecture::new(
         journal.clone(),
         projection.clone(),
@@ -229,7 +240,10 @@ pub fn assembler(config: &Configuration) -> Result<Assemblage, &'static str> {
     let vue_prete = Arc::new(std::sync::atomic::AtomicBool::new(false));
     lancer_taches(
         journal,
-        projection,
+        Vues {
+            projection,
+            deploiements: vue,
+        },
         signataire.clone(),
         vue_prete.clone(),
         habilitations.clone(),
@@ -249,14 +263,41 @@ pub fn assembler(config: &Configuration) -> Result<Assemblage, &'static str> {
         }),
         revocations: Arc::new(RevocationsNoyau::new(verificateur, revocations)),
         modules: vec![Arc::new(PontDeploiement::new(Arc::new(deploiement)))],
+        deploiements: Some(Arc::new(PontLecture::new(Arc::new(lecture_deploiements)))),
     })
+}
+
+/// Les deux vues reconstruites au démarrage depuis le magasin d'audit.
+struct Vues {
+    projection: Arc<Projection>,
+    deploiements: Arc<VueDeploiements>,
+}
+
+/// Reconstruit la vue des demandes depuis le journal, page après page (story L.3b). Ce qui est
+/// déjà appliqué par un fait neuf reçu entre-temps est ignoré.
+///
+/// # Errors
+/// Journal indisponible.
+async fn reconstruire_deploiements(
+    journal: &JournalPostgres,
+    vue: &VueDeploiements,
+) -> Result<(), ErreurJournal> {
+    let mut apres = 0;
+    loop {
+        let lot = journal.lire(apres, 500).await?;
+        let Some((derniere, _)) = lot.last() else {
+            return Ok(());
+        };
+        apres = *derniere;
+        vue.rejouer(lot.iter().map(|(_, e)| e));
+    }
 }
 
 /// Vue reconstruite depuis la base (relancée tant que la base ou OpenBao ne répondent pas), puis
 /// purge périodique des habilitations et révocations échues.
 fn lancer_taches(
     journal: Arc<JournalPostgres>,
-    projection: Arc<Projection>,
+    vues: Vues,
     signataire: Arc<SignataireDiffere>,
     vue_prete: Arc<std::sync::atomic::AtomicBool>,
     habilitations: Arc<HabilitationsMemoire>,
@@ -269,8 +310,12 @@ fn lancer_taches(
         loop {
             if !signataire.sonder().await {
                 println!("vue : OpenBao refuse ou ne répond pas, nouvel essai dans 5 s");
-            } else if let Err(e) = projection.reconstruire(journal.as_ref()).await {
+            } else if let Err(e) = vues.projection.reconstruire(journal.as_ref()).await {
                 println!("vue : base, {e}, nouvel essai dans 5 s");
+            } else if let Err(e) =
+                reconstruire_deploiements(journal.as_ref(), &vues.deploiements).await
+            {
+                println!("vue des déploiements : base, {e}, nouvel essai dans 5 s");
             } else {
                 break;
             }

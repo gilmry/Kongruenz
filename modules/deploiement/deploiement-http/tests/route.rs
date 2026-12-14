@@ -135,3 +135,92 @@ async fn chaine_de_la_demande_verifiee_par_la_route() {
     );
     assert!(v.rupture.is_none());
 }
+
+// Contrat v0.4.0 (story L.3b ; attente-l2 L2-5 et attente-l3 L3-2, option 2) : chaque refus
+// propre au déploiement rend son propre code par la route, sans écho, et rien n'est écrit.
+
+// @security — maker-checker (ADR-010) par la route : la personne qui a déposé la demande ne
+// l'autorise pas ; `meme_demandeur`, jamais plus `acteur_non_humain` (c'est une personne).
+#[actix_web::test]
+async fn meme_demandeur_refuse_par_la_route_avec_son_code() {
+    let b = Banc::new();
+    let d = Uuid::now_v7();
+    let personne = b
+        .jeton("1", Personne, "associe", &[DEMANDER, PRODUCTION])
+        .await;
+    assert_eq!(
+        b.commande(&personne, &demander(d)).await.0,
+        StatusCode::ACCEPTED
+    );
+    let (s, r) = b.commande(&personne, &autoriser(d)).await;
+    assert_eq!(
+        (s, r),
+        (StatusCode::FORBIDDEN, json!({ "code": "meme_demandeur" }))
+    );
+    assert_eq!(b.entrees(d).await, 1);
+}
+
+// @negative — le consentement porte sur la cible exacte (attente-l1, L1-3) : une autre révision
+// est refusée `cible_differente` (422), plus `schema_invalide` : la commande est bien formée.
+#[actix_web::test]
+async fn cible_differente_refusee_par_la_route_avec_son_code() {
+    let b = Banc::new();
+    let d = Uuid::now_v7();
+    let agent = b.jeton("agent", Agent, "agent", &[DEMANDER]).await;
+    let personne = b.jeton("1", Personne, "associe", &[PRODUCTION]).await;
+    assert_eq!(
+        b.commande(&agent, &demander(d)).await.0,
+        StatusCode::ACCEPTED
+    );
+    let mut autre = autoriser(d);
+    autre["charge"]["revision"] = json!("0000000000000000000000000000000000000001");
+    let (s, r) = b.commande(&personne, &autre).await;
+    assert_eq!(
+        (s, r),
+        (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            json!({ "code": "cible_differente" })
+        )
+    );
+    assert_eq!(b.entrees(d).await, 1);
+}
+
+// @negative @security — l'exécutant ne constate rien avant l'autorisation (`non_autorisee`, 422),
+// et un service ne demande pas (`nature_non_admise`, 403), même muni de la portée de demande.
+#[actix_web::test]
+async fn constat_avant_autorisation_et_service_qui_demande_ont_leur_code() {
+    let b = Banc::new();
+    let d = Uuid::now_v7();
+    let agent = b.jeton("agent", Agent, "agent", &[DEMANDER]).await;
+    let executant = b
+        .jeton(
+            "executant",
+            Service,
+            "executant",
+            &[RENDRE_COMPTE, DEMANDER],
+        )
+        .await;
+    assert_eq!(
+        b.commande(&agent, &demander(d)).await.0,
+        StatusCode::ACCEPTED
+    );
+    let (s, r) = b.commande(&executant, &constater_application(d)).await;
+    assert_eq!(
+        (s, r),
+        (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            json!({ "code": "non_autorisee" })
+        )
+    );
+    let autre = Uuid::now_v7();
+    let (s, r) = b.commande(&executant, &demander(autre)).await;
+    assert_eq!(
+        (s, r),
+        (
+            StatusCode::FORBIDDEN,
+            json!({ "code": "nature_non_admise" })
+        )
+    );
+    assert_eq!(b.entrees(d).await, 1);
+    assert_eq!(b.entrees(autre).await, 0);
+}

@@ -94,6 +94,7 @@ pub fn assemblage(b: &Banc, jetons: Arc<Jetons>) -> Assemblage {
         sonde: Arc::new(Pret(true)),
         revocations: jetons,
         modules: Vec::new(),
+        deploiements: None,
     }
 }
 

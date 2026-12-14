@@ -1,5 +1,5 @@
 //! Types de transport du contrat de l'OS associé (ADR-013), et du déploiement consenti
-//! (ADR-019, contrat v0.3.0).
+//! (ADR-019 ; contrat v0.4.0 : lecture d'une demande et codes de refus du déploiement, story L.3b).
 //!
 //! Source : `docs/contrat/openapi.yaml`, d'où sont tirés les schémas
 //! `docs/contrat/schemas/<Type>.1.json`. Ici, le contrat est tenu **par la
@@ -524,6 +524,57 @@ pub struct PageFaits {
     pub chaine: EtatChaine,
 }
 
+/// État d'une demande de déploiement, celui de son dernier fait (contrat v0.4.0).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EtatDeploiement {
+    Demandee,
+    Autorisee,
+    Appliquee,
+    Echouee,
+}
+
+/// La cible d'un déploiement, telle qu'un fait signé la porte.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CibleDeploiement {
+    pub application: Application,
+    pub revision: Revision,
+    pub environnement: Environnement,
+    pub substrat: Substrat,
+}
+
+/// Le fait `Autorisee` d'une demande : la cible de sa propre charge, sa version et son hachage
+/// d'entrée (ADR-019 § 3).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AutorisationDeploiement {
+    pub cible: CibleDeploiement,
+    pub version: NonZeroU64,
+    pub hash_entree: Empreinte,
+}
+
+/// Vue d'une demande de déploiement (`GET /v1/deploiements/{demande_id}`, contrat v0.4.0) : ni
+/// acteur, ni identifiant de jeton, ni charge brute.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Deploiement {
+    pub demande_id: IdUuid,
+    pub etat: EtatDeploiement,
+    pub version: NonZeroU64,
+    /// La cible demandée, lue dans le fait `Demandee`.
+    pub cible: CibleDeploiement,
+    /// Présente dès que la demande est autorisée.
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub autorisation: Option<AutorisationDeploiement>,
+    /// L'état de la chaîne de la seule demande, à l'instant de la lecture.
+    pub chaine: EtatChaine,
+}
+
 /// Raison d'une rupture de chaîne.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -600,6 +651,14 @@ pub enum CodeRefus {
     ConflitDeVersion,
     SignataireIndisponible,
     FluxInconnu,
+    /// L'acte n'est pas admis de cette nature d'acteur (déploiement, v0.4.0).
+    NatureNonAdmise,
+    /// Un constat avant l'autorisation (déploiement, v0.4.0).
+    NonAutorisee,
+    /// La cible consentie ou constatée n'est pas celle de la demande (déploiement, v0.4.0).
+    CibleDifferente,
+    /// La personne qui a demandé n'autorise pas elle-même (déploiement, v0.4.0).
+    MemeDemandeur,
 }
 
 impl CodeRefus {

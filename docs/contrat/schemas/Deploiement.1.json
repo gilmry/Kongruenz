@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kongruenz.example/contrat/Deploiement.1.json",
+  "description": "Vue d'une demande de déploiement (v0.4.0) ; ni acteur, ni identifiant de jeton, ni charge brute. `autorisation` est présente dès que la demande est autorisée. `chaine` est l'état de la chaîne de la seule demande, vérifiée à l'instant de la lecture.\n",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "demande_id",
+    "etat",
+    "version",
+    "cible",
+    "chaine"
+  ],
+  "properties": {
+    "demande_id": {
+      "$ref": "#/$defs/Uuid"
+    },
+    "etat": {
+      "$ref": "#/$defs/EtatDeploiement"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "version du dernier fait de la vue"
+    },
+    "cible": {
+      "$ref": "#/$defs/CibleDeploiement"
+    },
+    "autorisation": {
+      "$ref": "#/$defs/AutorisationDeploiement"
+    },
+    "chaine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "derniere_verification",
+        "resultat"
+      ],
+      "properties": {
+        "derniere_verification": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resultat": {
+          "type": "string",
+          "enum": [
+            "intacte",
+            "rompue"
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "Application": {
+      "description": "Application déployable, liste fermée (ADR-019), décidée par le PO le 2026-12-12 (docs/pilotage/attente-l1.md, L1-1) : `kongruenz-tranche`, le binaire de l'OS d'associé ; `taginy` et `carnet`, les deux premières applications déployées en essai. Toute autre application est un ajout au contrat (version mineure).\n",
+      "type": "string",
+      "enum": [
+        "kongruenz-tranche",
+        "taginy",
+        "carnet"
+      ]
+    },
+    "AutorisationDeploiement": {
+      "description": "Le fait `deploiement.demande.Autorisee` d'une demande : la cible lue dans sa propre charge (jamais recopiée de la demande), sa version dans le flux et son hachage d'entrée (ADR-019 § 3 : l'exécutant vérifie signature et chaînage de ce fait avant d'agir).\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cible",
+        "version",
+        "hash_entree"
+      ],
+      "properties": {
+        "cible": {
+          "$ref": "#/$defs/CibleDeploiement"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "hash_entree": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "CibleDeploiement": {
+      "description": "La cible d'un déploiement, telle qu'un fait signé la porte (ADR-019 § 1, précision 2).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "application",
+        "revision",
+        "environnement",
+        "substrat"
+      ],
+      "properties": {
+        "application": {
+          "$ref": "#/$defs/Application"
+        },
+        "revision": {
+          "$ref": "#/$defs/Revision"
+        },
+        "environnement": {
+          "$ref": "#/$defs/Environnement"
+        },
+        "substrat": {
+          "$ref": "#/$defs/Substrat"
+        }
+      }
+    },
+    "Environnement": {
+      "description": "Environnement visé (ADR-015, décision A10).",
+      "type": "string",
+      "enum": [
+        "dev",
+        "staging",
+        "production"
+      ]
+    },
+    "EtatDeploiement": {
+      "description": "État d'une demande de déploiement, celui de son dernier fait (ADR-019 § 1).",
+      "type": "string",
+      "enum": [
+        "demandee",
+        "autorisee",
+        "appliquee",
+        "echouee"
+      ]
+    },
+    "Revision": {
+      "description": "Commit Git complet (SHA-1, 40 hexadécimaux minuscules) ; jamais une branche ni un préfixe.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "Substrat": {
+      "description": "Substrat visé, exactement ceux d'ADR-018 (deploiement/plomberie/substrats/).",
+      "type": "string",
+      "enum": [
+        "poste-k3d",
+        "vps-k3d",
+        "vps-k3s",
+        "grappe-k3s",
+        "zones-eclatees",
+        "federation"
+      ]
+    },
+    "Uuid": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

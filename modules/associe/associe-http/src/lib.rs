@@ -9,7 +9,9 @@
 //! Routes servies : toutes celles du contrat. `POST /v1/commandes` (les commandes d'un autre
 //! module, le déploiement consenti, y sont aiguillées vers lui par le port [`ModuleCommandes`],
 //! story L.3), `GET /v1/faits`,
-//! `GET /v1/audit/{flux_type}/{flux_id}/verification`, `POST /v1/revocations` (par le port
+//! `GET /v1/audit/{flux_type}/{flux_id}/verification`, `GET /v1/deploiements/{demande_id}` (la vue
+//! d'une demande de déploiement, servie par le port [`LectureDeploiement`], story L.3b),
+//! `POST /v1/revocations` (par le port
 //! [`Revocations`]), `GET /v1/schemas/{type}/{version}` (schémas embarqués à la compilation),
 //! `GET /sante` et `GET /pret`. Toute autre méthode sur ces chemins est refusée (405), sans effet.
 
@@ -126,6 +128,27 @@ pub trait ModuleCommandes: Send + Sync {
     ) -> Result<contrat::Accuse, Option<CodeRefus>>;
 }
 
+/// La lecture d'une demande de déploiement est indisponible (magasin d'audit) : une panne, pas un
+/// refus (500 sans corps).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Error)]
+#[error("lecture indisponible")]
+pub struct LectureIndisponible;
+
+/// La vue des demandes d'un autre module, le déploiement consenti (`GET
+/// /v1/deploiements/{demande_id}`, contrat v0.4.0, story L.3b). L'adaptateur vérifie le jeton
+/// porteur d'abord, comme pour les autres lectures, sans portée.
+#[async_trait]
+pub trait LectureDeploiement: Send + Sync {
+    /// La demande `demande_id`, ou `None` si la vue ne la connaît pas.
+    ///
+    /// # Errors
+    /// [`LectureIndisponible`] pour une panne technique.
+    async fn demande(
+        &self,
+        demande_id: Uuid,
+    ) -> Result<Option<contrat::Deploiement>, LectureIndisponible>;
+}
+
 /// Ce que l'adaptateur sert : les cas d'usage et ses ports d'entrée.
 #[derive(Clone)]
 pub struct Assemblage {
@@ -137,6 +160,8 @@ pub struct Assemblage {
     pub revocations: Arc<dyn Revocations>,
     /// Les autres modules servis par la route des commandes (story L.3) ; vide : l'associé seul.
     pub modules: Vec<Arc<dyn ModuleCommandes>>,
+    /// La vue des demandes de déploiement (story L.3b) ; absente : toute demande est inconnue.
+    pub deploiements: Option<Arc<dyn LectureDeploiement>>,
 }
 
 impl std::fmt::Debug for Assemblage {
@@ -155,8 +180,12 @@ pub const fn statut(code: CodeRefus) -> StatusCode {
             StatusCode::UNAUTHORIZED
         }
         C::HorsPortee | C::NiveauInsuffisant | C::ActeurNonHumain => StatusCode::FORBIDDEN,
+        // Contrat v0.4.0 (story L.3b) : un acte du déploiement refusé à cet acteur, 403 ; un état
+        // ou une cible qui ne le permettent pas, 422 (attente-l3b, L3b-3).
+        C::NatureNonAdmise | C::MemeDemandeur => StatusCode::FORBIDDEN,
         C::ConflitDeVersion => StatusCode::CONFLICT,
         C::ObjetInconnu | C::ObjetClos | C::ConflitNonEscalade => StatusCode::UNPROCESSABLE_ENTITY,
+        C::NonAutorisee | C::CibleDifferente => StatusCode::UNPROCESSABLE_ENTITY,
         C::SignataireIndisponible => StatusCode::SERVICE_UNAVAILABLE,
         C::FluxInconnu => StatusCode::NOT_FOUND,
     }
@@ -318,6 +347,37 @@ async fn verifier(
     }
 }
 
+/// Une demande de déploiement inconnue : 404 `objet_inconnu` (le contrat ne déclare que 401 et
+/// 404 pour cette route).
+fn demande_inconnue() -> HttpResponse {
+    HttpResponse::NotFound().json(contrat::Refus {
+        code: CodeRefus::ObjetInconnu,
+    })
+}
+
+/// `GET /v1/deploiements/{demande_id}` : même vérification de jeton que les autres lectures ; un
+/// identifiant hors forme est une demande inconnue.
+async fn lire_deploiement(
+    a: web::Data<Assemblage>,
+    req: HttpRequest,
+    chemin: web::Path<String>,
+) -> HttpResponse {
+    if let Err(r) = authentifier(&a, &req).await {
+        return r;
+    }
+    let Ok(id) = Uuid::parse_str(&chemin.into_inner()) else {
+        return demande_inconnue();
+    };
+    let Some(lecture) = a.deploiements.as_ref() else {
+        return demande_inconnue();
+    };
+    match lecture.demande(id).await {
+        Ok(Some(d)) => HttpResponse::Ok().json(d),
+        Ok(None) => demande_inconnue(),
+        Err(LectureIndisponible) => panne(),
+    }
+}
+
 /// Corps de `POST /v1/revocations` (formulaire) ; tout autre champ est une faute de forme.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -414,6 +474,9 @@ pub fn configurer(cfg: &mut web::ServiceConfig, assemblage: web::Data<Assemblage
         .service(
             web::resource("/v1/audit/{flux_type}/{flux_id}/verification")
                 .route(web::get().to(verifier)),
+        )
+        .service(
+            web::resource("/v1/deploiements/{demande_id}").route(web::get().to(lire_deploiement)),
         )
         .service(web::resource("/sante").route(web::get().to(sante)))
         .service(web::resource("/pret").route(web::get().to(pret)))

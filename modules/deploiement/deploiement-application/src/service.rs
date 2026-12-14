@@ -8,7 +8,9 @@
 //! (`cause` = la commande) ; scellé (haché et signé, ADR-011) ; ajout au magasin d'audit avec le
 //! message traité, ensemble. Une commande → un fait, dont la charge est celle de la commande.
 //!
-//! Pas de publication aux abonnés ici : l'exécutant abonné relève de la story L.4 (attente-l3, L3-7).
+//! Après l'ajout, le fait est remis aux abonnés du processus ([`ServiceDeploiement::abonner`]) :
+//! la vue des demandes (story L.3b). L'exécutant ne s'abonne pas : il lit la vue par la route et
+//! vérifie la chaîne (story L.4 ; attente-l3b, L3b-1).
 
 use std::sync::Arc;
 
@@ -34,6 +36,7 @@ use uuid::Uuid;
 use crate::commande::{CommandeRecue, demande_visee, uuid};
 use crate::portees::{acte_de, fait_de, personne_seulement, portee_exigee};
 use crate::repli;
+use crate::vue::AbonneDemandes;
 
 /// Refus d'une commande, ou échec technique. Ne porte jamais la charge ni le jeton.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
@@ -59,8 +62,9 @@ pub enum ErreurCommande {
 }
 
 impl ErreurCommande {
-    /// Le code de refus du contrat 0.3.0 ; `None` pour une panne technique. Le contrat n'a pas de
-    /// code propre aux refus du déploiement : correspondance de l'attente-l2, L2-5.
+    /// Le code de refus du contrat 0.4.0 ; `None` pour une panne technique. Les refus propres au
+    /// déploiement ont leur code depuis la version 0.4.0 (attente-l2, L2-5, option 2 décidée par
+    /// le PO le 2026-12-14 ; attente-l3b, L3b-3).
     #[must_use]
     pub const fn code(self) -> Option<contrat::CodeRefus> {
         use contrat::CodeRefus as C;
@@ -151,6 +155,7 @@ pub struct ServiceDeploiement {
     horloge: Arc<dyn Clock>,
     politique: Politique,
     table: TableVocabulaires,
+    abonnes: Vec<Arc<dyn AbonneDemandes>>,
 }
 
 impl std::fmt::Debug for ServiceDeploiement {
@@ -183,7 +188,13 @@ impl ServiceDeploiement {
             horloge,
             politique,
             table: table_vocabulaires_deploiement()?,
+            abonnes: Vec::new(),
         })
+    }
+
+    /// Abonne `abonne` aux faits écrits par ces cas d'usage, remis après leur ajout au magasin.
+    pub fn abonner(&mut self, abonne: Arc<dyn AbonneDemandes>) {
+        self.abonnes.push(abonne);
     }
 
     /// Traite une commande et rend son accusé (contrat : `Accuse`).
@@ -266,12 +277,18 @@ impl ServiceDeploiement {
                 let entree =
                     sceller(entrees.last(), env, &c.charge, self.signataire.as_ref()).await?;
                 let accuse = accuse_de(commande, &entree, false)?;
+                let publiee = entree.clone();
                 match self
                     .magasin
                     .ajouter(entree, traite(commande, &accuse)?)
                     .await
                 {
-                    Ok(()) => Ok(accuse),
+                    Ok(()) => {
+                        for a in &self.abonnes {
+                            a.recevoir(&publiee);
+                        }
+                        Ok(accuse)
+                    }
                     Err(ErreurMagasin::DejaTraite) => self.deja_traite_ou_panne(commande).await,
                     Err(e) => Err(e.into()),
                 }
@@ -437,10 +454,18 @@ mod tests {
         }
         assert_eq!(ErreurCommande::Magasin.code(), None);
         assert_eq!(ErreurCommande::ChaineIllisible.code(), None);
-        assert_eq!(
-            ErreurCommande::Domaine(D::NatureNonAdmise).code(),
-            Some(contrat::CodeRefus::ActeurNonHumain)
-        );
+        // Contrat 0.4.0 : chaque refus propre au déploiement a son code, aucun n'est rabattu sur
+        // un code de l'associé (attente-l3b, L3b-3).
+        for (e, code) in [
+            (D::NatureNonAdmise, contrat::CodeRefus::NatureNonAdmise),
+            (D::NonAutorisee, contrat::CodeRefus::NonAutorisee),
+            (D::CibleDifferente, contrat::CodeRefus::CibleDifferente),
+            (D::MemeDemandeur, contrat::CodeRefus::MemeDemandeur),
+            (D::RevisionHorsForme, contrat::CodeRefus::SchemaInvalide),
+            (D::ObjetClos, contrat::CodeRefus::ObjetClos),
+        ] {
+            assert_eq!(ErreurCommande::Domaine(e).code(), Some(code), "{e:?}");
+        }
     }
 
     // @edge — le flux d'une demande est `deploiement.demande`, celui que le contrat nomme.
