@@ -2,7 +2,7 @@
 
 ## Statut
 
-**Proposé** le 2026-12-14, à signer par le PO. Pendant de Sluis ADR-049 (PR gilmry/sluis#117) :
+**Accepté par le PO le 2026-12-14** (« tout est accepté »), proposé le même jour. Pendant de Sluis ADR-049 (PR gilmry/sluis#117) :
 une révision de l'un se propose dans l'autre, comme ADR-019 et Sluis ADR-047.
 
 > Décision du PO, 2026-12-14 : « aligner Kongruenz, Sluis Lite et Sluis sur la nouvelle roadmap
@@ -27,7 +27,7 @@ grappe).
 - Keycloak (jetons nommés) et OpenBao (transit, faits signés) sont **le cœur** de Kongruenz : sans
   eux, pas de consentement nommé ni de chaîne d'audit. Ils ne peuvent pas attendre un palier.
 
-## Décision proposée
+## Décision
 
 1. **Le motif fractal ne change pas** : dev, staging et production sont trois instances des mêmes
    charts et des mêmes surcouches, à chaque substrat (ADR-018 § 1 à 3).
