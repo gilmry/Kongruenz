@@ -188,8 +188,7 @@ impl Banc {
             deploiement_application::Politique::default(),
         )
         .unwrap();
-        let cles = signataire.clone();
-        let trousseau: SourceTrousseau = Arc::new(move || cles.trousseau());
+        let trousseau: SourceTrousseau = Arc::new(move || signataire.trousseau());
         let lecture = Lecture::new(
             Arc::new(JournalSurMagasin(magasin.clone())),
             Arc::new(Projection::new(trousseau.clone())),

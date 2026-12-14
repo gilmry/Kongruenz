@@ -50,6 +50,10 @@ def tirer():
         (2, "confiance", "royaume-essai"): {"mot-de-passe-personne-1": secrets.token_urlsafe(24),
                                             "mot-de-passe-personne-2": secrets.token_urlsafe(24),
                                             "secret-agent": secrets.token_urlsafe(24)},
+        # Story L.3 : jetons machine du déploiement consenti (agent demandeur, exécutant), dans un
+        # Secret neuf : une grappe déjà livrée le reçoit sans qu'aucune valeur existante change.
+        (2, "confiance", "royaume-deploiement"): {"secret-agent-demandeur": secrets.token_urlsafe(24),
+                                                  "secret-executant": secrets.token_urlsafe(24)},
         # Sauvegardes de la confiance (instantanés d'OpenBao) : identifiants de la zone 2.
         (2, "confiance", "garage-sauvegardes-confiance"): {"ACCESS_KEY_ID": sauvegardes[0], "ACCESS_SECRET_KEY": sauvegardes[1]},
         (1, "donnees", "garage-admin"): {"jeton": secrets.token_urlsafe(32)},

@@ -3,7 +3,8 @@
 //! seules variables d'environnement. Ignoré par défaut.
 //!
 //! Ce qui est prouvé ici : `/pret` passe à 200 quand les trois répondent ; un vrai jeton du
-//! royaume est accepté (habilitation relue, portée jugée) ; un jeton forgé est refusé. Les cinq
+//! royaume est accepté (habilitation relue, portée jugée) ; un jeton forgé est refusé. Story L.3 :
+//! le déploiement consenti par la même route, sous de vrais jetons machine, et sa chaîne vérifiée. Les cinq
 //! flux de bout en bout sont rejoués dans la grappe (`harness/flux-os.py`).
 #![allow(
     clippy::unwrap_used,
@@ -37,22 +38,41 @@ fn var(n: &str) -> String {
 }
 
 async fn jeton(kc: &str) -> String {
-    let corps = format!(
-        "grant_type=password&client_id=kz-essai&username=associe-fictif&password={}&scope=openid",
-        var("KZ_KC_MDP")
-    );
+    jeton_par(
+        kc,
+        &format!(
+            "grant_type=password&client_id=kz-essai&username=associe-fictif&password={}&scope=openid",
+            var("KZ_KC_MDP")
+        ),
+    )
+    .await
+}
+
+/// Un jeton du royaume `kz-essai`, demandé par le formulaire `corps`.
+async fn jeton_par(kc: &str, corps: &str) -> String {
     let r = reqwest::Client::new()
         .post(format!(
             "{kc}/realms/kz-essai/protocol/openid-connect/token"
         ))
         .header("content-type", "application/x-www-form-urlencoded")
-        .body(corps)
+        .body(corps.to_owned())
         .send()
         .await
         .unwrap();
     assert!(r.status().is_success(), "jeton : {}", r.status());
     let v: Value = serde_json::from_slice(&r.bytes().await.unwrap()).unwrap();
     v["access_token"].as_str().unwrap().to_owned()
+}
+
+/// Un jeton machine (story L.3) : identifiants du client, portées optionnelles `portees`.
+async fn jeton_machine(kc: &str, client: &str, secret: &str, portees: &str) -> String {
+    jeton_par(
+        kc,
+        &format!(
+            "grant_type=client_credentials&client_id={client}&client_secret={secret}&scope={portees}"
+        ),
+    )
+    .await
 }
 
 async fn commande(os: &str, jeton: &str, corps: &Value) -> (u16, Value) {
@@ -69,20 +89,16 @@ async fn commande(os: &str, jeton: &str, corps: &Value) -> (u16, Value) {
     (s, serde_json::from_slice(&b).unwrap_or(Value::Null))
 }
 
-// @happy @security — branché sur les trois services : prêt ; un vrai jeton passe la
-// vérification et l'habilitation (le refus vient du domaine ou de la portée, pas du jeton) ; un
-// jeton forgé est refusé.
-#[tokio::test]
-#[ignore = "service : KZ_SERVICES (harness/run-services.sh)"]
-async fn binaire_branche_sur_les_services() {
-    let kc = var("KZ_KC_ADRESSE");
+/// Lance le binaire branché sur les trois services et attend `/pret` ; rend la garde du processus
+/// et l'adresse de l'OS.
+async fn lancer(kc: &str) -> (Garde, String) {
     let port = TcpListener::bind("127.0.0.1:0")
         .unwrap()
         .local_addr()
         .unwrap()
         .port();
     let os = format!("http://127.0.0.1:{port}");
-    let _garde = Garde(
+    let garde = Garde(
         Command::new(env!("CARGO_BIN_EXE_kongruenz-monolith"))
             .env("KZ_ECOUTE", format!("127.0.0.1:{port}"))
             .env("KZ_BASE_URL", var("KZ_PG_APP"))
@@ -113,6 +129,17 @@ async fn binaire_branche_sur_les_services() {
         );
         tokio::time::sleep(Duration::from_millis(500)).await;
     }
+    (garde, os)
+}
+
+// @happy @security — branché sur les trois services : prêt ; un vrai jeton passe la
+// vérification et l'habilitation (le refus vient du domaine ou de la portée, pas du jeton) ; un
+// jeton forgé est refusé.
+#[tokio::test]
+#[ignore = "service : KZ_SERVICES (harness/run-services.sh)"]
+async fn binaire_branche_sur_les_services() {
+    let kc = var("KZ_KC_ADRESSE");
+    let (_garde, os) = lancer(&kc).await;
     let j = jeton(&kc).await;
     let p = Uuid::now_v7().to_string();
     // Portée `associe.rfc.consentir` seule (royaume de test) : consentir à une proposition
@@ -136,4 +163,106 @@ async fn binaire_branche_sur_les_services() {
         401,
         "jeton forgé"
     );
+}
+
+fn cible(demande: &str) -> Value {
+    json!({ "demande_id": demande, "application": "taginy",
+        "revision": "3f2a9c1e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39", "environnement": "dev",
+        "substrat": "poste-k3d" })
+}
+
+fn deploiement(type_: &str, charge: &Value) -> Value {
+    json!({ "message_id": Uuid::now_v7().to_string(), "type": type_, "version": 1,
+        "charge": charge })
+}
+
+// @happy @security — story L.3 contre les trois services : les commandes du déploiement passent
+// par la route des commandes du binaire, sous de vrais jetons du royaume (agent demandeur et
+// exécutant par jetons machine, personne par son jeton), signées par OpenBao et écrites dans le
+// magasin d'audit PostgreSQL. Un agent muni de la portée d'autorisation est refusé
+// `acteur_non_humain` ; la chaîne de la demande est vérifiée par la route, intacte, trois entrées.
+// Un `message_id` déjà traité par le déploiement et rejoué vers l'associé rend le même accusé,
+// sans rien écrire (attente-l3, L3-4).
+#[tokio::test]
+#[ignore = "service : KZ_SERVICES (harness/run-services.sh)"]
+async fn deploiement_branche_sur_les_services() {
+    let kc = var("KZ_KC_ADRESSE");
+    let (_garde, os) = lancer(&kc).await;
+    let agent = jeton_machine(&kc, "kz-agent-deploiement", &var("KZ_KC_SECRET_AGENT"), "").await;
+    let agent_abusif = jeton_machine(
+        &kc,
+        "kz-agent-deploiement",
+        &var("KZ_KC_SECRET_AGENT"),
+        "deploiement:autoriser:dev",
+    )
+    .await;
+    let executant = jeton_machine(
+        &kc,
+        "kz-executant-deploiement",
+        &var("KZ_KC_SECRET_EXECUTANT"),
+        "",
+    )
+    .await;
+    let personne = jeton_par(
+        &kc,
+        &format!(
+            "grant_type=password&client_id=kz-essai&username=associe-fictif&password={}&scope=openid%20deploiement:autoriser:dev",
+            var("KZ_KC_MDP")
+        ),
+    )
+    .await;
+    let demande = Uuid::now_v7().to_string();
+
+    let demander = deploiement("deploiement.demande.Demander", &cible(&demande));
+    let (s, a1) = commande(&os, &agent, &demander).await;
+    assert_eq!(s, 202, "{a1}");
+    assert_eq!(a1["flux_type"], json!("deploiement.demande"));
+    assert_eq!(a1["version"], json!(1));
+
+    let mut charge = cible(&demande);
+    charge["autorisation"] = json!("autoriser");
+    let autoriser = deploiement("deploiement.demande.Autoriser", &charge);
+    assert_eq!(
+        commande(&os, &agent_abusif, &autoriser).await,
+        (403, json!({ "code": "acteur_non_humain" }))
+    );
+    let (s, a2) = commande(&os, &personne, &autoriser).await;
+    assert_eq!(s, 202, "{a2}");
+    assert_eq!(a2["version"], json!(2));
+
+    let constater = deploiement(
+        "deploiement.demande.ConstaterApplication",
+        &json!({ "demande_id": demande, "revision": "3f2a9c1e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39",
+            "substrat": "poste-k3d" }),
+    );
+    let (s, a3) = commande(&os, &executant, &constater).await;
+    assert_eq!(s, 202, "{a3}");
+    assert_eq!(a3["version"], json!(3));
+
+    let reponse = reqwest::Client::new()
+        .get(format!(
+            "{os}/v1/audit/deploiement.demande/{demande}/verification"
+        ))
+        .bearer_auth(&personne)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(reponse.status().as_u16(), 200);
+    let verification: Value = serde_json::from_slice(&reponse.bytes().await.unwrap()).unwrap();
+    assert_eq!(verification["resultat"], json!("intacte"), "{verification}");
+    assert_eq!(verification["entrees"], json!(3), "{verification}");
+    assert_eq!(
+        verification["dernier_hash"], a3["hash_entree"],
+        "{verification}"
+    );
+
+    // Même `message_id` que la demande, rejoué comme un consentement de l'associé.
+    let rejoue = json!({ "message_id": demander["message_id"], "type": "associe.rfc.Consentir",
+        "version": 1, "charge": { "proposition_id": Uuid::now_v7().to_string(),
+        "consentement": "consentir" } });
+    let (s, accuse) = commande(&os, &personne, &rejoue).await;
+    assert_eq!(s, 202, "{accuse}");
+    assert_eq!(accuse["doublon"], json!(true));
+    assert_eq!(accuse["fait_id"], a1["fait_id"]);
+    assert_eq!(accuse["flux_type"], json!("deploiement.demande"));
 }

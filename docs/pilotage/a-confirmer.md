@@ -211,6 +211,14 @@ fédérations. Les points qui en dépendent restent marqués.
 | 162 | `docs/pilotage/attente-l2.md` | `## L2-6 — Rôles et niveau des jetons machine` | jetons machine au niveau 1 de l'associé ; rôles `agent` et `executant` dans les tests | toujours marqué | attente-l2 L2-6 ; ADR-012 § 5 | PO, story L.3 |
 | 163 | `docs/pilotage/attente-l2.md` | `## L2-7 — Construction de la commande recopiée de l'associé` | construction de la commande recopiée de l'associé plutôt que partagée | toujours marqué | attente-l2 L2-7 | PO, story L.3 |
 | 164 | `docs/pilotage/attente-l2.md` | `## L2-9 — Exigences nommées par les mutants de L.2` | les mutants de L.2 nomment SEC-002, ADR-010, SEC-010, R-L1-3 et R-L1-5, ADR-019 ayant atteint le plafond de cinq | toujours marqué | attente-l2 L2-9 | PO, gardien des mutants |
+| 165 | `docs/pilotage/attente-l3.md` | `## L3-1 — Le déploiement par la route existante` | les commandes du déploiement passent par `POST /v1/commandes`, aiguillées sur leur type fermé ; aucun module ne dépend de l'autre | toujours marqué | attente-l3 L3-1 ; ADR-019, point ouvert ; ADR-013 | PO |
+| 166 | `docs/pilotage/attente-l3.md` | `## L3-2 — Codes du contrat des refus du déploiement` | contrat 0.3.0 inchangé, codes des refus du déploiement de L2-5 gardés, pas de 0.4.0 | toujours marqué | attente-l3 L3-2 ; attente-l2 L2-5 | PO |
+| 167 | `docs/pilotage/attente-l3.md` | `## L3-3 — Jetons machine déclarés au royaume` | agent demandeur et exécutant en clients confidentiels à compte de service, une portée chacun, niveau de l'associé | toujours marqué | attente-l3 L3-3 ; ADR-019, conséquences ; ADR-012 § 5 ; attente-l2 L2-6 | PO |
+| 168 | `docs/pilotage/attente-l3.md` | `## L3-4 — Un même` | un `message_id` déjà traité rend son premier accusé, quel que soit le module qui le reçoit | toujours marqué | attente-l3 L3-4 ; FR-002 | PO |
+| 169 | `docs/pilotage/attente-l3.md` | `## L3-5 — Portée d'autorisation et royaume déjà importé` | portée d'autorisation `dev` optionnelle pour la personne ; même royaume, non convergé sur la grappe livrée | toujours marqué | attente-l3 L3-5 ; attente-4.5 E-9 | PO |
+| 170 | `docs/pilotage/attente-l3.md` | `## L3-6 — Exigences nommées par les mutants de L.3` | les mutants de L.3 nomment R-L3-1 et R-L3-2, ADR-019 ayant atteint le plafond de cinq | toujours marqué | attente-l3 L3-6 | PO, gardien des mutants |
+| 171 | `docs/pilotage/attente-l3.md` | `## L3-7 — Les faits du déploiement ne sont publiés à personne` | aucune publication des faits du déploiement ; l'exécutant vérifie la chaîne d'une demande connue | toujours marqué | attente-l3 L3-7 ; attente-l2 L2-8 | PO, story L.4 |
+| 172 | `docs/pilotage/attente-l3.md` | `## L3-8 — La vue de l'associé et les faits du déploiement` | la vue de l'associé refuse et compte les faits du déploiement relus au démarrage | toujours marqué | attente-l3 L3-8 ; attente-l1 L1-6 | PO |
 
 ## Décompte
 

@@ -5,7 +5,8 @@
 #   mémoire plafonnée, lancés un à un. Le trap n'arrête QUE les conteneurs lancés ici.
 # - Mots de passe tirés au lancement (jamais écrits dans le dépôt), passés aux tests par
 #   l'environnement (KZ_SERVICES=1, KZ_PG_ADMIN, KZ_PG_APP, KZ_BAO_ADRESSE, KZ_BAO_JETON,
-#   KZ_BAO_RACINE, KZ_KC_ADRESSE, KZ_KC_MDP, KZ_KC_HOTE_DECONNEXION, KZ_KC_PORT_DECONNEXION).
+#   KZ_BAO_RACINE, KZ_KC_ADRESSE, KZ_KC_MDP, KZ_KC_SECRET_AGENT, KZ_KC_SECRET_EXECUTANT,
+#   KZ_KC_HOTE_DECONNEXION, KZ_KC_PORT_DECONNEXION).
 # - Tests `#[ignore]` joués avec `--ignored` ; le gate échoue si aucun test n'a tourné.
 # - Le verrou commun n'est tenu que pendant cargo (lourd), pas pendant la vie des conteneurs.
 #
@@ -99,10 +100,13 @@ port_bao="$(docker port "$bao" 8200/tcp | head -1 | sed 's/.*://')"
 # ici (KZ_KC_HOTE_DECONNEXION, KZ_KC_PORT_DECONNEXION).
 kc="kz-test-kc-$$"
 mdp_kc="$(mot_de_passe)"
+# Story L.3 : secrets des jetons machine du déploiement (agent demandeur, exécutant), tirés ici.
+secret_agent="$(mot_de_passe)"; secret_executant="$(mot_de_passe)"
 hote_dec="$(docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}')"
 port_dec="$(python3 -I -c 'import socket,sys; s=socket.socket(); s.bind((sys.argv[1], 0)); print(s.getsockname()[1])' "$hote_dec")"
 for r in kz-essai kz-autre; do
   sed -e "s/__ROYAUME__/$r/" -e "s/__MDP__/$mdp_kc/" \
+    -e "s/__SECRET_AGENT__/$secret_agent/" -e "s/__SECRET_EXECUTANT__/$secret_executant/" \
     -e "s/__HOTE_DECONNEXION__/$hote_dec/" -e "s/__PORT_DECONNEXION__/$port_dec/" \
     harness/keycloak/royaume.json.modele > "$royaumes/$r.json"
 done
@@ -123,6 +127,8 @@ export KZ_PG_ADMIN="postgres://postgres:$admin@127.0.0.1:$port/postgres"
 export KZ_PG_APP="postgres://kongruenz_app:$app@127.0.0.1:$port/postgres"
 export KZ_KC_ADRESSE="http://127.0.0.1:$port_kc"
 export KZ_KC_MDP="$mdp_kc"
+export KZ_KC_SECRET_AGENT="$secret_agent"
+export KZ_KC_SECRET_EXECUTANT="$secret_executant"
 export KZ_KC_HOTE_DECONNEXION="$hote_dec"
 export KZ_KC_PORT_DECONNEXION="$port_dec"
 

@@ -10,14 +10,16 @@
 
 use std::sync::Arc;
 
-use deploiement_application::{CommandeRecue, Emetteur, ServiceDeploiement};
+use deploiement_application::{CommandeRecue, Emetteur, ErreurCommande, ServiceDeploiement};
 use kongruenz_contrat as contrat;
 use kongruenz_contrat::CodeRefus;
 use kongruenz_kernel::enveloppe::TraceId;
 use kongruenz_kernel::time::OccurredAt;
 
 /// Vrai si `t` est un type du déploiement (ADR-019 § 1 : quatre commandes et leurs quatre
-/// faits). Correspondance exhaustive, sans cas par défaut : un type ajouté au contrat ne se range
+/// faits).
+///
+/// Correspondance exhaustive, sans cas par défaut : un type ajouté au contrat ne se range
 /// dans aucun module sans décision écrite ici. Un fait soumis comme commande est pris aussi, et
 /// refusé par le cas d'usage (`vocabulaire_incompatible`).
 #[must_use]
@@ -66,7 +68,7 @@ impl EntreeDeploiement {
     /// `jti`), la traite et rend son accusé.
     ///
     /// # Errors
-    /// Le code de refus du contrat ([`deploiement_application::ErreurCommande::code`]), ou `None`
+    /// Le code de refus du contrat ([`ErreurCommande::code`]), ou `None`
     /// pour une panne technique : l'adaptateur répond alors 500 sans corps.
     pub async fn executer(
         &self,
@@ -76,8 +78,11 @@ impl EntreeDeploiement {
         trace: TraceId,
     ) -> Result<contrat::Accuse, Option<CodeRefus>> {
         let recue = CommandeRecue::depuis_contrat(commande, emetteur, maintenant, trace)
-            .map_err(|e| e.code())?;
-        self.service.executer(recue).await.map_err(|e| e.code())
+            .map_err(ErreurCommande::code)?;
+        self.service
+            .executer(recue)
+            .await
+            .map_err(ErreurCommande::code)
     }
 }
 

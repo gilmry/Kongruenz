@@ -212,8 +212,8 @@ tests = ["kongruenz-kernel::vocabulaire::tests"]
 id = "M-ADR-003-1"
 protege = "ADR-003"
 fichier = "apps/kongruenz-monolith/src/main.rs"
-avant = "const MODULES: [&str; 4] = [\"noyau\", \"bus\", associe_application::MODULE, \"http\"];\n"
-apres = "const MODULES: [&str; 4] = [\"noyau\", \"bus\", \"\", \"http\"];\n"
+avant = "    associe_application::MODULE,\n    deploiement_application::MODULE,\n"
+apres = "    \"\",\n    deploiement_application::MODULE,\n"
 tests = ["kongruenz-monolith"]
 
 # Story 1.5 — bus idempotents et abonnés vérifiant l'audit (FR-002, DoD 2 et 5).
@@ -839,3 +839,33 @@ fichier = "modules/deploiement/deploiement-application/src/portees.rs"
 avant = "        \"deploiement:autoriser:production\",\n"
 apres = "        \"deploiement:autoriser:dev\",\n"
 tests = ["deploiement-application::portee_d_un_autre_environnement_refusee"]
+
+# Story L.3 — le déploiement consenti sur la route des commandes (ADR-019, ADR-013). Règle R-L3-1
+# (attente-l3, L3-6) : l'adaptateur aiguille sur le type fermé ; une commande du déploiement ne
+# passe jamais par l'associé, une commande de l'associé jamais par le déploiement. Chaque mutant
+# est tué par un test de la route qui monte les deux modules.
+[[mutant]]
+id = "M-R-L3-1-1"
+protege = "R-L3-1"
+fichier = "modules/associe/associe-http/src/lib.rs"
+avant = "    if let Some(m) = a.modules.iter().find(|m| m.prend(commande.type_message)) {\n"
+apres = "    if let Some(m) = a.modules.iter().find(|_| false) {\n"
+tests = ["deploiement-http::commande_de_deploiement_aiguillee_vers_le_deploiement"]
+
+[[mutant]]
+id = "M-R-L3-1-2"
+protege = "R-L3-1"
+fichier = "modules/deploiement/deploiement-http/src/lib.rs"
+avant = "        | T::ConflitEscaladeDecidee => false,\n"
+apres = "        | T::ConflitEscaladeDecidee => true,\n"
+tests = ["deploiement-http::commande_de_l_associe_reste_a_l_associe"]
+
+# Règle R-L3-2 (décision du PO du 2026-12-14) : V5 n'admet que les trois crates nommés du
+# déploiement ; un préfixe « deploiement- » ne suffit pas. Juge : harness/autotest-tranche.sh.
+[[mutant]]
+id = "M-R-L3-2-1"
+protege = "R-L3-2"
+fichier = "harness/verify.sh"
+avant = "        if n not in tranche:\n"
+apres = "        if n not in tranche and not n.startswith(\"deploiement-\"):\n"
+tests = ["script:harness/autotest-tranche.sh"]

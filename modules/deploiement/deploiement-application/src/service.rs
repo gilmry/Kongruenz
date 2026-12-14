@@ -8,7 +8,7 @@
 //! (`cause` = la commande) ; scellé (haché et signé, ADR-011) ; ajout au magasin d'audit avec le
 //! message traité, ensemble. Une commande → un fait, dont la charge est celle de la commande.
 //!
-//! Pas de publication aux abonnés ici : l'exécutant abonné relève des stories L.3 et L.4.
+//! Pas de publication aux abonnés ici : l'exécutant abonné relève de la story L.4 (attente-l3, L3-7).
 
 use std::sync::Arc;
 

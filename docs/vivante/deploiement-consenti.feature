@@ -2,8 +2,11 @@
 # Documentation vivante (story L.2, ADR-019) : le déploiement consenti, au niveau des cas d'usage.
 # Chaque scénario porte au moins une étiquette @test:<fichier>::<fonction> vers le test qui le
 # prouve ; le gate `bash harness/run-doc-vivante.sh` le vérifie. Les tests liés jouent les cas
-# d'usage sur les adaptateurs en mémoire du noyau ; l'adaptateur HTTP et l'exécutant viennent avec
-# les stories L.3 et L.4. Les données sont fictives ; l'acteur n'est désigné que par sa nature.
+# d'usage sur les adaptateurs en mémoire du noyau ; depuis la story L.3, les trois derniers
+# scénarios passent par la route des commandes du contrat (`POST /v1/commandes`), comme le binaire
+# la sert (le gate `services` rejoue le circuit contre PostgreSQL, OpenBao et Keycloak).
+# L'exécutant vient avec la story L.4. Les données sont fictives ; l'acteur n'est désigné que par
+# sa nature.
 
 Fonctionnalité: Un agent propose un déploiement, un humain nommé consent, l'exécutant rend compte
 
@@ -43,3 +46,24 @@ Fonctionnalité: Un agent propose un déploiement, un humain nommé consent, l'e
     Étant donné une demande qui n'est pas autorisée, ou dont l'issue est déjà constatée
     Quand l'exécutant constate une application ou un échec
     Alors le constat est refusé et rien n'est écrit
+
+  @test:modules/deploiement/deploiement-http/tests/route.rs::commande_de_deploiement_aiguillee_vers_le_deploiement
+  @test:modules/deploiement/deploiement-http/tests/route.rs::commande_de_l_associe_reste_a_l_associe
+  Scénario: Une seule route des commandes, deux modules qui ne se croisent pas
+    Étant donné l'OS d'associé et le déploiement servis par la même route des commandes
+    Quand un agent dépose une demande de déploiement
+    Alors elle est traitée par le déploiement et rien n'est écrit au journal de l'associé
+    Quand une personne dépose une proposition de l'associé
+    Alors elle est traitée par l'associé et rien n'est écrit au flux d'une demande
+
+  @test:modules/deploiement/deploiement-http/tests/route.rs::agent_qui_autorise_refuse_par_la_route
+  Scénario: Par la route, un agent n'autorise jamais
+    Étant donné une demande déposée par un agent
+    Quand cet agent, muni de la portée d'autorisation de l'environnement, autorise par la route
+    Alors la route répond « acteur non humain », sans écho, et la demande reste une proposition
+
+  @test:modules/deploiement/deploiement-http/tests/route.rs::chaine_de_la_demande_verifiee_par_la_route
+  Scénario: La chaîne d'une demande se vérifie par la route
+    Étant donné une demande d'agent, autorisée par une personne, dont l'exécutant constate l'application
+    Quand on demande la vérification du flux de la demande par la route d'audit
+    Alors la chaîne est intacte, compte trois entrées et finit sur le hachage du dernier accusé
