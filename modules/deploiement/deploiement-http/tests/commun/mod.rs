@@ -3,6 +3,11 @@
 //! comme le binaire les monte sur les adaptateurs réels : **mêmes** habilitations, révocations et
 //! signataire pour les deux modules, un seul magasin d'audit (celui que la vérification relit).
 //! Horloge fixe, jetons fictifs tirés au hasard, acteurs nommés par un pseudonyme.
+//!
+//! Story L.3b : la vue des demandes est montée comme le binaire la monte (abonnée au cas d'usage,
+//! servie par `GET /v1/deploiements/{demande_id}`) ; le magasin garde l'ordre global de ses
+//! entrées ([`MagasinSequence`]), pour que le journal de l'associé le relise comme PostgreSQL le
+//! relit (reconstruction de sa vue et état de ses chaînes).
 #![allow(
     dead_code,
     reason = "chaque fichier de test n'utilise qu'une partie du banc"
@@ -24,17 +29,21 @@ use associe_application::{
     Accuse, ErreurJournal, JournalAudit, Lecture, Politique, Projection, ServiceAssocie,
 };
 use associe_http::{
-    Assemblage, ModuleCommandes, RefusJeton, Revocations, Sonde, VerificateurJeton, configurer,
+    Assemblage, LectureDeploiement, LectureIndisponible, ModuleCommandes, RefusJeton, Revocations,
+    Sonde, VerificateurJeton, configurer,
 };
 use async_trait::async_trait;
 use chrono::{TimeZone, Utc};
+use deploiement_application::{ErreurLectureDeploiement, LectureDeploiements, VueDeploiements};
 use deploiement_http::EntreeDeploiement;
 use kongruenz_contrat as contrat;
 use kongruenz_contrat::CodeRefus;
-use kongruenz_kernel::audit::EntreeAudit;
+use kongruenz_kernel::audit::{EntreeAudit, sceller};
 use kongruenz_kernel::enveloppe::{ActeurId, JetonId, MessageId, NatureActeur, Role, TraceId};
 use kongruenz_kernel::event_store::StreamId;
-use kongruenz_kernel::faits::LectureAudit;
+use kongruenz_kernel::faits::{
+    ErreurMagasin, LectureAudit, MagasinAudit, MessageTraite, MessagesTraites,
+};
 use kongruenz_kernel::habilitation::{Habilitation, Habilitations, Niveau, Portee};
 use kongruenz_kernel::time::{FixedClock, OccurredAt};
 use kongruenz_memoire::{
@@ -55,10 +64,78 @@ pub fn maintenant() -> OccurredAt {
     OccurredAt(Utc.with_ymd_and_hms(2026, 12, 14, 10, 0, 0).unwrap())
 }
 
+/// Le magasin du noyau en mémoire, qui garde en plus l'ordre global de ses entrées (la séquence
+/// de la table `audit_entrees` sur PostgreSQL).
+#[derive(Debug, Default)]
+pub struct MagasinSequence {
+    interne: MagasinAuditMemoire,
+    ordre: Mutex<Vec<EntreeAudit>>,
+}
+
+impl MagasinSequence {
+    /// Toutes les entrées, dans l'ordre de leur ajout, numérotées depuis 1.
+    pub fn toutes(&self) -> Vec<(u64, EntreeAudit)> {
+        self.ordre
+            .lock()
+            .unwrap()
+            .iter()
+            .cloned()
+            .enumerate()
+            .map(|(i, e)| (i as u64 + 1, e))
+            .collect()
+    }
+
+    /// Ajoute une entrée déjà scellée, hors de tout cas d'usage (un fait écrit au magasin par un
+    /// autre chemin que la route : rejeu, ou altération simulée).
+    pub async fn pousser(&self, entree: EntreeAudit) {
+        self.ajouter(
+            entree,
+            MessageTraite {
+                message_id: MessageId::new(),
+                resultat: Vec::new(),
+            },
+        )
+        .await
+        .unwrap();
+    }
+}
+
+#[async_trait]
+impl LectureAudit for MagasinSequence {
+    async fn charger(&self, flux: &StreamId) -> Result<Vec<EntreeAudit>, ErreurMagasin> {
+        self.interne.charger(flux).await
+    }
+}
+
+#[async_trait]
+impl MessagesTraites for MagasinSequence {
+    async fn deja_traite(&self, id: MessageId) -> Result<Option<Vec<u8>>, ErreurMagasin> {
+        self.interne.deja_traite(id).await
+    }
+    async fn marquer(&self, traite: MessageTraite) -> Result<(), ErreurMagasin> {
+        self.interne.marquer(traite).await
+    }
+}
+
+#[async_trait]
+impl MagasinAudit for MagasinSequence {
+    async fn ajouter(
+        &self,
+        entree: EntreeAudit,
+        traite: MessageTraite,
+    ) -> Result<(), ErreurMagasin> {
+        let copie = entree.clone();
+        self.interne.ajouter(entree, traite).await?;
+        self.ordre.lock().unwrap().push(copie);
+        Ok(())
+    }
+}
+
 /// Le journal de l'associé vu sur le magasin du noyau, comme `associe-postgres` le voit sur
-/// PostgreSQL : la vérification d'un flux relit le magasin où le déploiement écrit. Seule la
-/// relecture d'un flux sert ici ; le reste est indisponible (jamais un accord).
-pub struct JournalSurMagasin(pub Arc<MagasinAuditMemoire>);
+/// PostgreSQL : la vérification d'un flux et la relecture de la vue lisent le magasin où le
+/// déploiement écrit. L'écriture par ce journal est indisponible (jamais un accord) : l'associé
+/// écrit dans son propre journal en mémoire.
+pub struct JournalSurMagasin(pub Arc<MagasinSequence>);
 
 #[async_trait]
 impl JournalAudit for JournalSurMagasin {
@@ -77,8 +154,18 @@ impl JournalAudit for JournalSurMagasin {
     async fn marquer(&self, _: MessageId, _: Accuse) -> Result<(), ErreurJournal> {
         Err(ErreurJournal::Indisponible)
     }
-    async fn lire(&self, _: u64, _: usize) -> Result<Vec<(u64, EntreeAudit)>, ErreurJournal> {
-        Ok(Vec::new())
+    async fn lire(
+        &self,
+        apres: u64,
+        limite: usize,
+    ) -> Result<Vec<(u64, EntreeAudit)>, ErreurJournal> {
+        Ok(self
+            .0
+            .toutes()
+            .into_iter()
+            .filter(|(n, _)| *n > apres)
+            .take(limite)
+            .collect())
     }
 }
 
@@ -142,14 +229,38 @@ impl ModuleCommandes for Pont {
     }
 }
 
+/// La vue des demandes, vue par l'adaptateur HTTP, comme le binaire la monte
+/// (`apps/kongruenz-monolith/src/aiguillage.rs`).
+pub struct PontLecture(pub Arc<LectureDeploiements>);
+
+#[async_trait]
+impl LectureDeploiement for PontLecture {
+    async fn demande(
+        &self,
+        demande_id: Uuid,
+    ) -> Result<Option<contrat::Deploiement>, LectureIndisponible> {
+        match self.0.demande(demande_id).await {
+            Ok(d) => Ok(Some(d)),
+            Err(ErreurLectureDeploiement::Inconnue) => Ok(None),
+            Err(ErreurLectureDeploiement::Magasin) => Err(LectureIndisponible),
+        }
+    }
+}
+
 pub struct Banc {
     /// Le magasin du noyau, où le déploiement écrit et que la vérification relit.
-    pub magasin: Arc<MagasinAuditMemoire>,
+    pub magasin: Arc<MagasinSequence>,
     /// Le journal de l'associé.
     pub journal: Arc<JournalAuditMemoire>,
     pub habilitations: Arc<HabilitationsMemoire>,
     pub jetons: Arc<Jetons>,
     pub assemblage: Assemblage,
+    /// Le signataire commun, et son trousseau.
+    pub signataire: Arc<SignataireLocal>,
+    pub trousseau: SourceTrousseau,
+    /// La vue de l'associé (story 3.1) et celle des demandes (story L.3b).
+    pub projection: Arc<Projection>,
+    pub vue: Arc<VueDeploiements>,
 }
 
 impl Banc {
@@ -164,7 +275,7 @@ impl Banc {
     }
 
     fn monte(avec_deploiement: bool) -> Self {
-        let magasin = Arc::new(MagasinAuditMemoire::new());
+        let magasin = Arc::new(MagasinSequence::default());
         let journal = Arc::new(JournalAuditMemoire::new());
         let habilitations = Arc::new(HabilitationsMemoire::new());
         let revocations = Arc::new(RevocationsMemoire::new(chrono::Duration::seconds(330)));
@@ -179,7 +290,7 @@ impl Banc {
             Politique::default(),
         )
         .unwrap();
-        let deploiement = deploiement_application::ServiceDeploiement::new(
+        let mut deploiement = deploiement_application::ServiceDeploiement::new(
             magasin.clone(),
             habilitations.clone(),
             revocations,
@@ -188,13 +299,25 @@ impl Banc {
             deploiement_application::Politique::default(),
         )
         .unwrap();
-        let trousseau: SourceTrousseau = Arc::new(move || signataire.trousseau());
+        let source = signataire.clone();
+        let trousseau: SourceTrousseau = Arc::new(move || source.trousseau());
+        let projection = Arc::new(Projection::new(trousseau.clone()));
         let lecture = Lecture::new(
             Arc::new(JournalSurMagasin(magasin.clone())),
-            Arc::new(Projection::new(trousseau.clone())),
-            trousseau,
+            projection.clone(),
+            trousseau.clone(),
             horloge.clone(),
         );
+        let vue = Arc::new(VueDeploiements::new(trousseau.clone()));
+        deploiement.abonner(vue.clone());
+        let deploiements: Option<Arc<dyn LectureDeploiement>> = avec_deploiement.then(|| {
+            Arc::new(PontLecture(Arc::new(LectureDeploiements::new(
+                vue.clone(),
+                magasin.clone(),
+                trousseau.clone(),
+                horloge.clone(),
+            )))) as Arc<dyn LectureDeploiement>
+        });
         let jetons = Arc::new(Jetons::default());
         let mut modules: Vec<Arc<dyn ModuleCommandes>> = Vec::new();
         if avec_deploiement {
@@ -210,6 +333,7 @@ impl Banc {
             sonde: Arc::new(Pret),
             revocations: jetons.clone(),
             modules,
+            deploiements,
         };
         Self {
             magasin,
@@ -217,7 +341,80 @@ impl Banc {
             habilitations,
             jetons,
             assemblage,
+            signataire,
+            trousseau,
+            projection,
+            vue,
         }
+    }
+
+    /// Le redémarrage du binaire, vu de la lecture : une vue des demandes neuve, reconstruite
+    /// depuis tout le magasin dans l'ordre de ses entrées, puis servie à la place de l'ancienne.
+    /// Rend aussi le nombre de faits refusés au rejeu.
+    pub fn redemarrer(&mut self) -> u64 {
+        let vue = Arc::new(VueDeploiements::new(self.trousseau.clone()));
+        let toutes = self.magasin.toutes();
+        let refuses = vue.rejouer(toutes.iter().map(|(_, e)| e));
+        self.assemblage.deploiements =
+            Some(Arc::new(PontLecture(Arc::new(LectureDeploiements::new(
+                vue.clone(),
+                self.magasin.clone(),
+                self.trousseau.clone(),
+                Arc::new(FixedClock::new(maintenant())),
+            )))));
+        self.vue = vue;
+        refuses
+    }
+
+    /// `GET /v1/deploiements/<demande>`, portant `jeton`.
+    pub async fn lire(&self, jeton: &str, demande: &str) -> (StatusCode, Value) {
+        self.envoyer(
+            TestRequest::get()
+                .uri(&format!("/v1/deploiements/{demande}"))
+                .insert_header(("Authorization", format!("Bearer {jeton}"))),
+        )
+        .await
+    }
+
+    /// `GET /v1/faits`, portant `jeton`.
+    pub async fn faits(&self, jeton: &str) -> (StatusCode, Value) {
+        self.envoyer(
+            TestRequest::get()
+                .uri("/v1/faits")
+                .insert_header(("Authorization", format!("Bearer {jeton}"))),
+        )
+        .await
+    }
+
+    /// Les entrées du flux de la demande, au magasin du noyau.
+    pub async fn flux_de(&self, demande: Uuid) -> Vec<EntreeAudit> {
+        self.magasin
+            .charger(&deploiement_application::flux(demande))
+            .await
+            .unwrap()
+    }
+
+    /// Scelle et pousse au magasin, hors de tout cas d'usage, un fait `Autorisee` de la demande
+    /// pour la cible `cible` (sur la dernière entrée de son flux, signé par le signataire commun) :
+    /// une autorisation que le cas d'usage n'écrirait jamais si `cible` diffère de la demande.
+    pub async fn pousser_autorisation(&self, demande: Uuid, cible: &Value) {
+        let entrees = self.flux_de(demande).await;
+        let derniere = entrees.last().unwrap();
+        let env = deploiement_application::service::enveloppe_du_fait(
+            &derniere.enveloppe,
+            contrat::TypeMessage::DeploiementAutorisee,
+            derniere.version().next(),
+            maintenant(),
+        )
+        .unwrap();
+        let mut charge = cible.clone();
+        charge["demande_id"] = json!(demande.to_string());
+        charge["autorisation"] = json!("autoriser");
+        let charge: contrat::Charge = serde_json::from_value(charge).unwrap();
+        let entree = sceller(Some(derniere), env, &charge, self.signataire.as_ref())
+            .await
+            .unwrap();
+        self.magasin.pousser(entree).await;
     }
 
     /// Un jeton fictif pour l'acteur `n`, de nature `nature` et de rôle `role`, dont
@@ -299,11 +496,7 @@ impl Banc {
 
     /// Nombre d'entrées du flux de la demande, au magasin du noyau.
     pub async fn entrees(&self, demande: Uuid) -> usize {
-        self.magasin
-            .charger(&deploiement_application::flux(demande))
-            .await
-            .unwrap()
-            .len()
+        self.flux_de(demande).await.len()
     }
 }
 

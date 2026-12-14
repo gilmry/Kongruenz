@@ -33,10 +33,18 @@ const fn statut_attendu(code: CodeRefus) -> u16 {
     match code {
         C::SchemaInvalide | C::TypeInconnu | C::VocabulaireIncompatible => 400,
         C::JetonAbsent | C::JetonInvalide | C::JetonExpire | C::JetonRevoque => 401,
-        C::HorsPortee | C::NiveauInsuffisant | C::ActeurNonHumain => 403,
+        C::HorsPortee
+        | C::NiveauInsuffisant
+        | C::ActeurNonHumain
+        | C::NatureNonAdmise
+        | C::MemeDemandeur => 403,
         C::FluxInconnu => 404,
         C::ConflitDeVersion => 409,
-        C::ObjetInconnu | C::ObjetClos | C::ConflitNonEscalade => 422,
+        C::ObjetInconnu
+        | C::ObjetClos
+        | C::ConflitNonEscalade
+        | C::NonAutorisee
+        | C::CibleDifferente => 422,
         C::SignataireIndisponible => 503,
     }
 }
@@ -288,10 +296,12 @@ async fn chaque_code_de_refus_atteint_sans_echo() {
     assert_eq!(b.journal.len(), avant, "aucun refus n'écrit au journal");
     atteints.sort_by_key(|c| format!("{c:?}"));
     atteints.dedup();
+    // Les seize codes que l'associé peut rendre ; les quatre du déploiement (contrat v0.4.0) sont
+    // atteints par la route dans `deploiement-http` (tests `route.rs`).
     assert_eq!(
         atteints.len(),
         16,
-        "les seize codes du contrat : {atteints:?}"
+        "les seize codes de l'associé : {atteints:?}"
     );
 }
 

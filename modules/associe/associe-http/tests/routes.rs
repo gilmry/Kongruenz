@@ -237,13 +237,14 @@ async fn chaque_route_du_contrat_existe_et_repond() {
     let p = id();
     b.executer(proposer(id(), p), &e).await.unwrap();
     let routes = routes_du_contrat();
-    assert_eq!(routes.len(), 7, "{routes:?}");
+    assert_eq!(routes.len(), 8, "{routes:?}");
     for r in &routes {
         assert!(!r.statuts.is_empty(), "{r:?}");
         let uri = r
             .chemin
             .replace("{flux_type}", "associe.rfc")
             .replace("{flux_id}", &p.to_string())
+            .replace("{demande_id}", &p.to_string())
             .replace("{type}", "associe.rfc.Proposer")
             .replace("{version}", "1");
         for avec_jeton in [false, true] {

@@ -6,7 +6,9 @@
 //! le branche ici par un pont qui recopie l'émetteur (`apps/kongruenz-monolith/src/aiguillage.rs`).
 //! Ce crate ne dépend d'aucun crate de l'associé (attente-l2, L2-7) ; il ne décide rien : il
 //! construit la commande, délègue au cas d'usage et rend le code du contrat de chaque refus
-//! (attente-l2, L2-5 : correspondance du contrat 0.3.0, inchangée).
+//! (contrat 0.4.0 : codes propres au déploiement, attente-l2 L2-5 option 2 décidée par le PO le
+//! 2026-12-14 ; attente-l3b, L3b-3). La vue des demandes (story L.3b) est servie par la route de
+//! lecture de l'adaptateur HTTP, que le binaire ponte vers `deploiement_application::vue`.
 
 use std::sync::Arc;
 

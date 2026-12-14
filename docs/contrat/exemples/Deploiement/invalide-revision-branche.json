@@ -1,0 +1,15 @@
+{
+  "demande_id": "0193b8a0-0000-7000-8000-000000000003",
+  "etat": "demandee",
+  "version": 1,
+  "cible": {
+    "application": "taginy",
+    "revision": "main",
+    "environnement": "production",
+    "substrat": "poste-k3d"
+  },
+  "chaine": {
+    "derniere_verification": "2026-12-14T10:05:00Z",
+    "resultat": "intacte"
+  }
+}

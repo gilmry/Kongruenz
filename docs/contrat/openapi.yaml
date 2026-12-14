@@ -1,14 +1,24 @@
 openapi: 3.1.0
 info:
   title: Kongruenz — OS rôle d'associé (première tranche)
-  version: 0.3.0
+  version: 0.4.0
   description: >
     Contrat écrit en conception (ADR-013), avant le code. Le code le rejoint.
     Toute charge est fermée (additionalProperties: false) ; aucun champ de texte libre.
     Rattachements ADCON/OPCON : hypothèse à valider en phase B.
     v0.3.0 (story L.1, ADR-019) : ajout des types du déploiement consenti, `deploiement.demande.*`,
     tous dans la chaîne OPCON, en version 1 ; ajout du flux `deploiement.demande`. Ajout seul :
-    aucun type ni champ existant ne change. Aucun cas d'usage ne les traite encore (stories L.2, L.3).
+    aucun type ni champ existant ne change. Les cas d'usage qui les traitent sont ceux des stories
+    L.2 (domaine) et L.3 (route des commandes).
+    v0.4.0 (story L.3b, décision du PO du 2026-12-14, attente-l3 L3-7 et attente-l2 L2-5, option 2
+    des deux) : ajout de la lecture d'une demande de déploiement, `GET /v1/deploiements/{demande_id}`
+    (type `Deploiement` : état, cible demandée, cible autorisée lue dans le fait `Autorisee` avec sa
+    version et son hachage d'entrée, état de la chaîne de la demande) ; ajout de quatre codes de
+    refus propres au déploiement (`nature_non_admise`, `non_autorisee`, `cible_differente`,
+    `meme_demandeur`). Ajout seul : aucun type, champ ni code existant ne change ni ne disparaît.
+    Un sens se précise sans changer de schéma : `PageFaits.chaine` de `GET /v1/faits` ne rejoue plus
+    que les flux de l'associé ; la chaîne d'une demande de déploiement se lit sur sa vue (`chaine`)
+    et par la vérification de son flux (attente-l3b, L3b-2).
   license:
     name: AGPL-3.0-or-later
 servers:
@@ -73,6 +83,26 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Verification' }
+        '401': { $ref: '#/components/responses/Refus' }
+        '404': { $ref: '#/components/responses/Refus' }
+  /v1/deploiements/{demande_id}:
+    get:
+      operationId: lireDeploiement
+      summary: Vue d'une demande de déploiement, en lecture seule (v0.4.0, ADR-019 § 3)
+      description: >
+        Projection des faits audités du flux `deploiement.demande` de la demande, reconstruite au
+        démarrage. L'exécutant y lit la cible autorisée dans la charge du fait `Autorisee` lui-même,
+        avec la version et le hachage d'entrée de ce fait, qu'il confronte à
+        `GET /v1/audit/deploiement.demande/{demande_id}/verification` avant d'agir. Même jeton que
+        les autres lectures, sans portée. Une demande inconnue, ou un identifiant hors forme : 404.
+      parameters:
+        - { name: demande_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: La demande, son état et sa cible
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Deploiement' }
         '401': { $ref: '#/components/responses/Refus' }
         '404': { $ref: '#/components/responses/Refus' }
   /v1/revocations:
@@ -320,6 +350,53 @@ components:
         demande_id: { $ref: '#/components/schemas/Uuid' }
         substrat: { $ref: '#/components/schemas/Substrat' }
         motif: { $ref: '#/components/schemas/MotifEchec' }
+    EtatDeploiement:
+      description: État d'une demande de déploiement, celui de son dernier fait (ADR-019 § 1).
+      type: string
+      enum: [demandee, autorisee, appliquee, echouee]
+    CibleDeploiement:
+      description: La cible d'un déploiement, telle qu'un fait signé la porte (ADR-019 § 1, précision 2).
+      type: object
+      additionalProperties: false
+      required: [application, revision, environnement, substrat]
+      properties:
+        application: { $ref: '#/components/schemas/Application' }
+        revision: { $ref: '#/components/schemas/Revision' }
+        environnement: { $ref: '#/components/schemas/Environnement' }
+        substrat: { $ref: '#/components/schemas/Substrat' }
+    AutorisationDeploiement:
+      description: >
+        Le fait `deploiement.demande.Autorisee` d'une demande : la cible lue dans sa propre charge
+        (jamais recopiée de la demande), sa version dans le flux et son hachage d'entrée (ADR-019
+        § 3 : l'exécutant vérifie signature et chaînage de ce fait avant d'agir).
+      type: object
+      additionalProperties: false
+      required: [cible, version, hash_entree]
+      properties:
+        cible: { $ref: '#/components/schemas/CibleDeploiement' }
+        version: { type: integer, minimum: 1 }
+        hash_entree: { type: string, pattern: '^[0-9a-f]{64}$' }
+    Deploiement:
+      description: >
+        Vue d'une demande de déploiement (v0.4.0) ; ni acteur, ni identifiant de jeton, ni charge
+        brute. `autorisation` est présente dès que la demande est autorisée. `chaine` est l'état de
+        la chaîne de la seule demande, vérifiée à l'instant de la lecture.
+      type: object
+      additionalProperties: false
+      required: [demande_id, etat, version, cible, chaine]
+      properties:
+        demande_id: { $ref: '#/components/schemas/Uuid' }
+        etat: { $ref: '#/components/schemas/EtatDeploiement' }
+        version: { type: integer, minimum: 1, description: version du dernier fait de la vue }
+        cible: { $ref: '#/components/schemas/CibleDeploiement' }
+        autorisation: { $ref: '#/components/schemas/AutorisationDeploiement' }
+        chaine:
+          type: object
+          additionalProperties: false
+          required: [derniere_verification, resultat]
+          properties:
+            derniere_verification: { type: string, format: date-time }
+            resultat: { type: string, enum: [intacte, rompue] }
     Accuse:
       type: object
       additionalProperties: false
@@ -407,3 +484,7 @@ components:
             - conflit_de_version
             - signataire_indisponible
             - flux_inconnu
+            - nature_non_admise
+            - non_autorisee
+            - cible_differente
+            - meme_demandeur

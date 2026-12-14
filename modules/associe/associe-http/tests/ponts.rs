@@ -92,6 +92,7 @@ fn assembler(b: &Banc) -> Assemblage {
         sonde: Arc::new(Pret(true)),
         revocations,
         modules: Vec::new(),
+        deploiements: None,
     }
 }
 

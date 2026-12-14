@@ -27,14 +27,14 @@ use associe_http::Assemblage;
 use associe_http::absents::{
     HabilitationsAbsentes, JetonsAbsents, NonPret, RevocationsAbsentes, SignataireAbsent,
 };
-use deploiement_application::ServiceDeploiement;
+use deploiement_application::{LectureDeploiements, ServiceDeploiement, VueDeploiements};
 use kongruenz_event_bus_inmemory::InMemoryEventBus;
 use kongruenz_kernel::audit::{CleId, Trousseau};
 use kongruenz_kernel::event_bus::EventBus;
 use kongruenz_kernel::time::{Clock, SystemClock};
 use kongruenz_memoire::MagasinAuditMemoire;
 
-use crate::aiguillage::PontDeploiement;
+use crate::aiguillage::{PontDeploiement, PontLecture};
 
 mod aiguillage;
 mod branchement;
@@ -68,8 +68,9 @@ fn absents() -> Result<Assemblage, &'static str> {
     )
     .map_err(|_| "table des vocabulaires invalide")?;
     // Le déploiement sur les mêmes ports absents : il refuse tout, n'écrit rien.
-    let deploiement = ServiceDeploiement::new(
-        Arc::new(MagasinAuditMemoire::new()),
+    let magasin = Arc::new(MagasinAuditMemoire::new());
+    let mut deploiement = ServiceDeploiement::new(
+        magasin.clone(),
         Arc::new(HabilitationsAbsentes),
         Arc::new(RevocationsAbsentes),
         signataire,
@@ -78,6 +79,11 @@ fn absents() -> Result<Assemblage, &'static str> {
     )
     .map_err(|_| "table des vocabulaires du déploiement invalide")?;
     let trousseau: SourceTrousseau = Arc::new(Trousseau::new);
+    // La vue des demandes sur le même magasin vide : toute demande est inconnue.
+    let vue = Arc::new(VueDeploiements::new(trousseau.clone()));
+    deploiement.abonner(vue.clone());
+    let lecture_deploiements =
+        LectureDeploiements::new(vue, magasin, trousseau.clone(), horloge.clone());
     let projection = Arc::new(Projection::new(trousseau.clone()));
     service.abonner(projection.clone());
     let lecture = Lecture::new(journal, projection, trousseau, horloge.clone());
@@ -89,6 +95,7 @@ fn absents() -> Result<Assemblage, &'static str> {
         sonde: Arc::new(NonPret),
         revocations: Arc::new(RevocationsAbsentes),
         modules: vec![Arc::new(PontDeploiement::new(Arc::new(deploiement)))],
+        deploiements: Some(Arc::new(PontLecture::new(Arc::new(lecture_deploiements)))),
     })
 }
 
