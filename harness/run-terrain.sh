@@ -42,17 +42,22 @@ source "$KZ_RACINE/harness/terrain-lever.sh"
 source "$KZ_RACINE/harness/smoke-os.sh"
 source "$KZ_RACINE/harness/flux-os.sh"
 source "$KZ_RACINE/harness/journaux-propres.sh"
+source "$KZ_RACINE/harness/sauvegardes.sh"
 GRAPPE="$KZ_GRAPPE"; REGISTRE="$KZ_REGISTRE"
 L="$KZ_RACINE/deploiement/poste-k3d/local"
 R="$KZ_RACINE/harness/rapports/terrain"; mkdir -p "$R"
 T="$(mktemp -d)"; export KUBECONFIG="$T/kubeconfig"
+# Garage de sauvegarde JETABLE du gate (story 4.6, ADR-020 § 9) : jamais celui de la livraison.
+export KZ_SAUVEGARDES_ETAT="$T/sauvegardes" KZ_SAUVEGARDES_NOM=kz-sauvegardes-terrain KZ_SAUVEGARDES_PORT=13933
 for o in k3d kubectl kustomize docker python3 flux helm sops age age-keygen curl nc; do command -v "$o" >/dev/null || { echo "terrain: 🔴 $o absent"; exit 1; }; done
 
 menage() {
   rm -rf "$T/clair"  # valeurs de test en clair : jamais gardées, même grappe gardée pour l'enquête
   if [ -n "${KZ_TERRAIN_GARDER:-}" ]; then echo "grappe gardée : KUBECONFIG=$KUBECONFIG"; return; fi
+  sauvegardes_debrancher
   k3d cluster delete "$GRAPPE" >/dev/null 2>&1
   k3d registry delete "k3d-$REGISTRE" >/dev/null 2>&1
+  sauvegardes_retirer
   # Le réseau Docker de la grappe survit si le registre y était encore attaché : il est à nous
   # (nommé d'après la grappe) et vide, on le retire, sinon la levée suivante reprendrait son adresse.
   docker network rm "k3d-$GRAPPE" >/dev/null 2>&1
@@ -66,8 +71,13 @@ instance_deploiement; S="$D/poste-k3d/sondes.py"
 etape "ports et noms libres"
 ports_libres
 grappe_existe "$GRAPPE" && echec "une grappe $GRAPPE existe déjà (reste d'une session ? k3d cluster delete $GRAPPE)"
+docker inspect "$KZ_SAUVEGARDES_NOM" >/dev/null 2>&1 && echec "un conteneur $KZ_SAUVEGARDES_NOM existe déjà (reste d'une session ? docker rm -f $KZ_SAUVEGARDES_NOM)"
 
 lever_grappe
+# Avant les sondes : la cible `sauvegardes` est essayée comme l'API (ouverte à os-pg seule).
+sauvegardes_lever
+sauvegardes_generation_neuve
+sauvegardes_brancher
 
 etape "espaces de noms de chaque zone (poste-k3d × dev), sans politique"
 for z in "$P"/environnements/dev/poste-k3d/zone-*; do kustomize build "$z"; echo "---"; done >"$T/plomberie.yaml"
@@ -203,7 +213,7 @@ bao_racine "bao operator raft snapshot save /tmp/instantane.snap" >/dev/null || 
 kubectl -n confiance exec openbao-0 -- cat /tmp/instantane.snap >"$T/instantane-openbao.snap"
 kubectl -n confiance exec openbao-0 -- rm -f /tmp/instantane.snap
 [ -s "$T/instantane-openbao.snap" ] || echec "instantané vide"
-echo "  instantané : $(stat -c %s "$T/instantane-openbao.snap") octets (déposé plus bas dans le bucket « sauvegardes de la confiance » ; restauration : story 4.6)"
+echo "  instantané : $(stat -c %s "$T/instantane-openbao.snap") octets (le dépôt au Garage de sauvegarde vient plus bas ; restauration : gate reconstruction)"
 
 etape "OpenBao : redémarrage → scellé → déverrouillé par script → la clé de transit a survécu"
 kubectl -n confiance delete pod openbao-0 --wait=true --timeout=120s >/dev/null
@@ -235,7 +245,8 @@ echo "  durée de vie mesurée (exp − iat) : personne ${d1} s ; agent ${d2} s 
 [ "$d3" = ECHEC ] || echec "un faux secret d'agent obtient un jeton"
 
 # ------------------------------------------------------------------------------------------------
-# Story 4.4 : briques de données, Garage (quatre buckets séparés) et archive continue de la base.
+# Story 4.4 : briques de données, Garage (buckets séparés) et archive continue de la base, vers le
+# Garage de sauvegarde hors de la grappe depuis la story 4.6 (ADR-020).
 # ------------------------------------------------------------------------------------------------
 etape "Garage et base de l'OS par Flux (zone 1)"
 attendre_ks 1200s secrets-zone-1 briques-zone-1
@@ -251,7 +262,8 @@ trap 'garage_fermer; menage' EXIT
 garage_buckets
 
 etape "@security : un bucket n'est pas lisible avec les identifiants d'un autre"
-for paire in "fichiers archives-base" "archives-base preuves" "preuves sauvegardes-confiance" "sauvegardes-confiance fichiers"; do
+# Dans chaque Garage (celui de la grappe, celui des sauvegardes hors de la grappe, ADR-020).
+for paire in "fichiers preuves" "preuves fichiers" "archives-base sauvegardes-confiance" "sauvegardes-confiance archives-base"; do
   set -- $paire
   c="$(s3 "$1" GET "$2?list-type=2")"; [ "$c" = 403 ] || echec "la clé de $1 lit le bucket $2 (HTTP $c)"
   c="$(s3 "$2" GET "$2?list-type=2")"; [ "$c" = 200 ] || echec "la clé de $2 ne lit pas son propre bucket (HTTP $c)"
@@ -266,41 +278,24 @@ archive_ok() {  # attend qu'un segment donné (ou plus récent) soit archivé, s
 psql_os "create table if not exists essai_archive (n int); insert into essai_archive select generate_series(1,1000);" >/dev/null
 w="$(psql_os "select pg_walfile_name(pg_current_wal_lsn())")"; psql_os "select pg_switch_wal()" >/dev/null
 archive_ok "$w" 300 || { psql_os "select * from pg_stat_archiver"; echec "le segment $w n'est pas archivé"; }
-n="$(s3 archives-base GET "archives-base?list-type=2&prefix=os-pg/wals/")"; [ "$n" = 200 ] || echec "liste de l'archive (HTTP $n)"
-grep -q "<Key>os-pg/wals/" "$T/s3.out" || echec "aucun segment dans le bucket archives-base"
-echo "  segment $w archivé ; $(grep -o '<Key>os-pg/wals/[^<]*' "$T/s3.out" | wc -l) objet(s) sous os-pg/wals/ dans archives-base"
-kubectl apply -f - >/dev/null <<'BK' || echec "sauvegarde de base"
-apiVersion: postgresql.cnpg.io/v1
-kind: Backup
-metadata:
-  name: os-pg-essai
-  namespace: donnees
-spec:
-  cluster:
-    name: os-pg
-  method: barmanObjectStore
-BK
-timeout 600 bash -c 'while :; do
-  ph="$(kubectl -n donnees get backup os-pg-essai -o jsonpath="{.status.phase}")"
-  case "$ph" in completed) exit 0 ;; failed) exit 1 ;; esac; sleep 5
-done' \
-  || { kubectl -n donnees get backup os-pg-essai -o yaml | tail -20; echec "sauvegarde de base non terminée"; }
-echo "  sauvegarde de base : terminée"
+n="$(s3 archives-base GET "archives-base?list-type=2&prefix=os-pg-g1/wals/")"; [ "$n" = 200 ] || echec "liste de l'archive (HTTP $n)"
+grep -q "<Key>os-pg-g1/wals/" "$T/s3.out" || echec "aucun segment dans le bucket archives-base"
+echo "  segment $w archivé ; $(grep -o '<Key>os-pg-g1/wals/[^<]*' "$T/s3.out" | wc -l) objet(s) sous os-pg-g1/wals/ dans archives-base"
+sauvegarde_de_base
+sauvegardes_source_presente 1 || echec "sauvegarde de base absente de l'archive os-pg-g1"
 
 etape "@edge : Garage arrêté pendant l'archivage, puis revenu"
-# Garage arrêté (zéro réplique) le temps qu'une tentative d'archive échoue réellement ; un simple
-# redémarrage du pod peut revenir avant la tentative et ne prouverait rien (constaté).
+# Le Garage de sauvegarde (hors de la grappe, ADR-020) arrêté le temps qu'une tentative d'archive
+# échoue réellement ; un simple redémarrage peut revenir avant la tentative et ne prouverait rien.
 avant="$(psql_os "select failed_count from pg_stat_archiver")"
-kubectl -n donnees scale statefulset garage --replicas=0 >/dev/null || echec "arrêt de Garage"
-kubectl -n donnees wait --for=delete pod/garage-0 --timeout=120s >/dev/null || echec "Garage ne s'arrête pas"
+docker stop "$KZ_SAUVEGARDES_NOM" >/dev/null || echec "arrêt du Garage de sauvegarde"
 psql_os "insert into essai_archive select generate_series(1,1000);" >/dev/null
 w="$(psql_os "select pg_walfile_name(pg_current_wal_lsn())")"; psql_os "select pg_switch_wal()" >/dev/null
 timeout 180 bash -c "until [ \"\$(kubectl -n donnees exec os-pg-1 -c postgres -- psql -U postgres -tAc \"select failed_count > $avant from pg_stat_archiver\")\" = t ]; do sleep 5; done" \
   || echec "Garage arrêté, aucune tentative d'archive n'a échoué : le test ne prouverait rien"
 echo "  segment $w basculé, Garage arrêté : $(psql_os "select failed_count - $avant from pg_stat_archiver") tentative(s) échouée(s)"
-kubectl -n donnees scale statefulset garage --replicas=1 >/dev/null || echec "retour de Garage"
-kubectl -n donnees rollout status statefulset/garage --timeout=300s >/dev/null || echec "Garage ne revient pas"
-garage_ouvrir
+docker start "$KZ_SAUVEGARDES_NOM" >/dev/null || echec "retour du Garage de sauvegarde"
+sauvegardes_brancher
 archive_ok "$w" 600 || { psql_os "select * from pg_stat_archiver"; echec "après le redémarrage de Garage, $w n'est pas archivé"; }
 echo "  Garage revenu : $w archivé, reprise par PostgreSQL sans intervention"
 
@@ -330,13 +325,12 @@ redemarrer_os_pg
 archive_ok "$w" 600 || echec "identifiants rendus par Flux : $w toujours pas archivé"
 echo "  identifiants rétablis par Flux, instance redémarrée : $w archivé"
 
-etape "instantané d'OpenBao vers le bucket « sauvegardes de la confiance » (jamais avec les parts)"
-c="$(s3 sauvegardes-confiance PUT "sauvegardes-confiance/openbao/instantane-cle-transit.snap" --data-binary @"$T/instantane-openbao.snap")"
-[ "$c" = 200 ] || echec "dépôt de l'instantané (HTTP $c)"
+etape "instantané d'OpenBao vers le Garage de sauvegarde (jamais avec les parts)"
+openbao_sauvegarder
 c="$(s3 sauvegardes-confiance GET "sauvegardes-confiance?list-type=2")"
-grep -q 'openbao/instantane-cle-transit.snap' "$T/s3.out" || echec "instantané absent du bucket"
+grep -q 'openbao/g1.snap' "$T/s3.out" || echec "instantané absent du bucket"
 if grep -q -i 'parts' "$T/s3.out"; then echec "des parts de déverrouillage dans le bucket des sauvegardes"; fi
-echo "  instantané déposé ; aucune part de déverrouillage dans le bucket (elles restent locales, chiffrées)"
+echo "  instantané déposé ; aucune part de déverrouillage dans le bucket (elles restent dans le kit, chiffrées)"
 echo "  bucket preuves : créé, clé propre ; la copie du dernier hachage de la chaîne d'audit y sera écrite côté noyau (plus tard)"
 garage_fermer
 
@@ -476,4 +470,4 @@ for s in sorted(d, key=m, reverse=True):
 print(f"{sum(map(m, d)):7.0f} Mio  total")'; } | tee "$R/memoire-briques.txt"
 
 echo ""
-echo "terrain: 🟢 refus par défaut prouvé entre espaces de noms et depuis le poste sur poste-k3d × dev ; OpenBao (transit, redémarrage, déverrouillage) et Keycloak (royaume, jetons de 300 s), Garage (quatre buckets cloisonnés) et base de l'OS (archive continue, sauvegarde de base) levés par Flux ; OS d'associé déployé par Flux à son empreinte (santé, refus de jetons ; flux 1, 2, 3, 5 non prouvés : ports absents) ; exposition au poste par Services et politiques déclarés (rapports : $R)."
+echo "terrain: 🟢 refus par défaut prouvé entre espaces de noms et depuis le poste sur poste-k3d × dev ; OpenBao (transit, redémarrage, déverrouillage) et Keycloak (royaume, jetons de 300 s), Garage (buckets cloisonnés) et base de l'OS levés par Flux, archive continue et sauvegarde de base vers le Garage de sauvegarde hors de la grappe (ADR-020) ; OS d'associé déployé par Flux à son empreinte (santé, refus de jetons ; flux 1, 2, 3, 5 non prouvés : ports absents) ; exposition au poste par Services et politiques déclarés (rapports : $R)."

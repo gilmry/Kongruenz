@@ -222,6 +222,7 @@ helm template kz "$A/piles/tranche" -n os -f "$A/substrats/poste-k3d.yaml" -f "$
 for z in 1 2; do
   kustomize build "$D/plomberie/environnements/dev/poste-k3d/zone-$z" >"$T/p.yaml" 2>/dev/null
   if s="$(python3 "$V" autotest "$T/h.yaml" "$T/p.yaml" --flux "$FLUX" --substrat poste-k3d --zone "$z" 2>&1)"; then
+    if [ "$z" = 1 ] && grep -q 'sauvegardes.*sans objet' <<<"$s"; then ko "autotest zone 1 : sortie vers le Garage de sauvegarde sans objet (ADR-020)"; fi
     if [ "$z" = 2 ] && grep -q 'bouts.*sans objet' <<<"$s"; then ko "autotest zone 2 : mutation des bouts sans objet"
     else ok "autotest zone $z"; tail -1 <<<"$s" | sed 's/^/  /'; fi
   else ko "autotest zone $z :"; grep -v '^autotest \[' <<<"$s" | sed 's/^/     /'; fi

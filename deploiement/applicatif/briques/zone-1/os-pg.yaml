@@ -1,6 +1,9 @@
 # Base de l'OS (story 4.4) : une instance, archive continue (WAL et sauvegardes de base) vers le
-# bucket Garage `archives-base`, avec des identifiants propres à ce bucket, chiffrés par SOPS
-# (secret `os-pg-archive`, généré par le gate, jamais versionné).
+# bucket `archives-base`, avec des identifiants propres à ce bucket, chiffrés par SOPS (secret
+# `os-pg-archive`, jamais versionné). Story 4.6 (ADR-020) : le bucket vit dans le Garage de
+# sauvegarde, HORS de la grappe (cible `sauvegardes` de plomberie/flux.yaml), et chaque base a sa
+# génération : le harnais remplace `serverName` par celle du kit de reprise et, pour une base
+# restaurée, l'amorce `initdb` par `recovery` (harness/sauvegardes.sh, sauvegardes_rendre_os_pg).
 # Archive par l'interface native `barmanObjectStore` : dépréciée depuis CNPG 1.26 au profit du greffon
 # Barman Cloud, et 1.31 (épinglée) est la dernière mineure qui la porte. Le greffon demande
 # cert-manager (ou des certificats fournis à la main) : nouvelle brique, non tranchée (arrêt A-8).
@@ -42,7 +45,8 @@ spec:
     retentionPolicy: "7d"
     barmanObjectStore:
       destinationPath: s3://archives-base/
-      endpointURL: http://garage.donnees.svc.cluster.local:3900
+      endpointURL: http://172.28.0.250:3900
+      serverName: os-pg-g1
       s3Credentials:
         accessKeyId: { name: os-pg-archive, key: ACCESS_KEY_ID }
         secretAccessKey: { name: os-pg-archive, key: ACCESS_SECRET_KEY }

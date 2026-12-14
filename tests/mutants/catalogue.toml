@@ -756,3 +756,29 @@ fichier = "harness/journaux-propres.py"
 avant = "    if not fichiers or not aiguilles:\n"
 apres = "    if not fichiers:\n"
 tests = ["script:harness/autotest-journaux.sh"]
+
+# Story 4.6 (FR-033, DoD 7, ADR-020) : reconstruction depuis le Garage de sauvegarde hors de la grappe.
+# Règles de harness/sauvegardes.sh, jugées par leur autotest (sélection `script:`).
+[[mutant]]
+id = "M-FR-033-1"
+protege = "FR-033"
+fichier = "harness/sauvegardes.sh"
+avant = "  grep -q \"<Key>os-pg-g$1/base/\" \"$T/s3.out\" || { echo \"  aucune sauvegarde de base sous os-pg-g$1/base/\"; return 1; }\n"
+apres = "  :\n"
+tests = ["script:harness/autotest-sauvegardes.sh"]
+
+[[mutant]]
+id = "M-FR-033-2"
+protege = "FR-033"
+fichier = "harness/sauvegardes.sh"
+avant = "if origine:\n"
+apres = "if False:\n"
+tests = ["script:harness/autotest-sauvegardes.sh"]
+
+[[mutant]]
+id = "M-FR-033-3"
+protege = "FR-033"
+fichier = "harness/sauvegardes.sh"
+avant = "    ext[\"serverName\"] = f\"os-pg-g{source}\"\n"
+apres = "    ext[\"serverName\"] = f\"os-pg-g{n}\"\n"
+tests = ["script:harness/autotest-sauvegardes.sh"]

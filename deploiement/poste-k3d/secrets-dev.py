@@ -8,6 +8,7 @@ puis efface le clair. <empreintes.txt> reçoit, pour
 chaque valeur, « espace secret clé sha256 » : le gate prouve que Flux a déchiffré sans garder la
 valeur. Valeurs fictives de dev : aucune n'a de sens hors de la grappe jetable."""
 import hashlib
+import json
 import os
 import secrets
 import sys
@@ -23,8 +24,21 @@ def cle_garage():
 TYPES = {"os-pg-proprietaire": "kubernetes.io/basic-auth", "os-pg-applicatif": "kubernetes.io/basic-auth"}
 
 
+def cles_sauvegardes():
+    """Identifiants des deux buckets du Garage de sauvegarde (story 4.6, ADR-020) : tirés une fois
+    dans le kit de reprise, lus ici (KZ_CLES_SAUVEGARDES, fichier en clair du dossier temporaire du
+    harnais), jamais retirés à la levée ; sinon tirés comme les autres (essais hors harnais)."""
+    chemin = os.environ.get("KZ_CLES_SAUVEGARDES")
+    if not chemin:
+        return cle_garage(), cle_garage()
+    with open(chemin, encoding="utf-8") as f:
+        k = json.load(f)
+    return tuple(k["archives-base"]), tuple(k["sauvegardes-confiance"])
+
+
 def tirer():
-    archives, fichiers, sauvegardes, preuves = (cle_garage() for _ in range(4))
+    fichiers, preuves = cle_garage(), cle_garage()
+    archives, sauvegardes = cles_sauvegardes()
     # Propriétaire de la base de l'OS (story 4.5) : CNPG crée le rôle avec ce mot de passe, l'OS
     # reçoit l'adresse de la base dans son propre espace (`os`), jamais le secret de `donnees`.
     mdp_os = secrets.token_hex(24)

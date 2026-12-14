@@ -488,6 +488,10 @@ def _vers_cible(x):
     return any("ipBlock" in t for r_ in (x["spec"].get("egress") or []) for t in r_.get("to") or [])
 
 
+def _vers_sauvegardes(x):
+    return annotations(x).get(ANNOT_FLUX) == "cnpg-vers-sauvegardes" and _vers_cible(x)
+
+
 def _depuis_technique(x, techniques):
     return any(((t.get("namespaceSelector") or {}).get("matchLabels") or {}).get("kubernetes.io/metadata.name") in techniques
                for r_ in (x["spec"].get("ingress") or []) for t in r_.get("from") or [])
@@ -509,6 +513,16 @@ def mutations_bouts(techniques):
     ]
 
 
+def mutations_sauvegardes():
+    """Story 4.6 (ADR-020) : la seule sortie hors grappe de la base, vers le Garage de sauvegarde ;
+    présente dans la zone 1 (run-rendu.sh l'exige), sans objet ailleurs."""
+    def sauvegardes_vers_internet(d):
+        x = _ouverture_ou_rien(d, _vers_sauvegardes)
+        x["spec"]["egress"][0]["to"][0]["ipBlock"]["cidr"] = "0.0.0.0/0"
+    return [("sortie vers le Garage de sauvegarde élargie à Internet", {"ouverture-differente"}, sauvegardes_vers_internet,
+             lambda d: _ouverture_ou_rien(d, _vers_sauvegardes))]
+
+
 def autotest(helm_docs, plb_docs, decl, substrat, zone):
     echecs = 0
     if verifier_helm(helm_docs):
@@ -520,7 +534,8 @@ def autotest(helm_docs, plb_docs, decl, substrat, zone):
     techniques = set(decl.get("espaces_techniques") or {})
     jeux = [("helm", helm_docs, MUTATIONS_HELM, lambda d: verifier_helm(d)),
             ("plomberie", plb_docs, MUTATIONS_PLOMBERIE, lambda d: verifier_plomberie(d, decl, substrat, zone)[0]),
-            ("bouts", plb_docs, mutations_bouts(techniques), lambda d: verifier_plomberie(d, decl, substrat, zone)[0])]
+            ("bouts", plb_docs, mutations_bouts(techniques), lambda d: verifier_plomberie(d, decl, substrat, zone)[0]),
+            ("sauvegardes", plb_docs, mutations_sauvegardes(), lambda d: verifier_plomberie(d, decl, substrat, zone)[0])]
     total = 0
     for genre, ref, mutations, verifier in jeux:
         for libelle, attendus, muter, *present in mutations:
