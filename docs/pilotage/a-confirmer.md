@@ -1,6 +1,6 @@
 # Inventaire des points « à confirmer » (story T.2, DoD 9)
 
-Relevé du 2026-12-12 sur `story/T2-plancher` (partie de `main` à `748d2e9`). Le contrôle
+Relevé du 2026-12-12 sur `story/T2-plancher` (partie de `main` à `9d54d9f`). Le contrôle
 `bash harness/run-a-confirmer.sh` (gate `a-confirmer`) tient cet inventaire à jour : il rougit si un
 marquage du dépôt n'a pas de ligne ici, ou si une ligne cite un fichier ou un repère qui n'existe plus.
 

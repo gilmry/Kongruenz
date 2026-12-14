@@ -80,16 +80,16 @@ kit-origine: —
 
 | Gate | Statut | Quand | Commande |
 |---|---|---|---|
-| plancher (secrets · deny · SBOM · images · migrations) | 🟢 | 2026-12-13 `cc6ad84` | `bash harness/run-plancher.sh` |
-| verify structurel | 🟢 | 2026-12-13 `cc6ad84` | `bash harness/verify.sh` |
-| lint (clippy -D warnings) | 🟢 | 2026-12-13 `cc6ad84` | `bash harness/run-lint.sh` |
-| tests (unit) | 🟢 | 2026-12-13 `cc6ad84` | `bash harness/run-tests.sh` |
+| plancher (secrets · deny · SBOM · images · migrations) | 🟢 | 2026-12-13 `fd08e1d` | `bash harness/run-plancher.sh` |
+| verify structurel | 🟢 | 2026-12-13 `fd08e1d` | `bash harness/verify.sh` |
+| lint (clippy -D warnings) | 🟢 | 2026-12-13 `fd08e1d` | `bash harness/run-lint.sh` |
+| tests (unit) | 🟢 | 2026-12-13 `fd08e1d` | `bash harness/run-tests.sh` |
 | mutants (86 déclarés, 86 tués) | 🟢 | 2026-12-13 (head de 4.5b) | `bash harness/run-mutants.sh` |
-| harnais (les gates savent rougir) | 🟢 | 2026-12-13 `cc6ad84` | `bash harness/autotest.sh` |
+| harnais (les gates savent rougir) | 🟢 | 2026-12-13 `fd08e1d` | `bash harness/autotest.sh` |
 | ci-complet (Foyer) | 🟢 | 2026-12-12 | `bash <foyer>/pilote/gates/ci-complet.sh .` |
 | rendu (terrain) | 🟢 | 2026-12-12 | 155 vérifications, sur `story/4-terrain` |
 | terrain (k3d levé) | 🟢 | 2026-12-13 (head de 4.5b) | briques 4.3 et 4.4, OS d'associé branché (4.5b) : `/pret` 200, flux 1 à 5, révocation et A-9 prouvés ; `KONGRUENZ_TERRAIN=1` |
-| doc-vivante | 🟢 | 2026-12-13 `cc6ad84` | cinq flux liés, dans `ci.sh` depuis le 2026-12-12 |
+| doc-vivante | 🟢 | 2026-12-13 `fd08e1d` | cinq flux liés, dans `ci.sh` depuis le 2026-12-12 |
 | contrat (anti-drift) | 🟢 | 2026-12-12 | `bash harness/run-contrat.sh` ; mutants M-ADR-013-1/2 tués |
 | E2E (correctness) | 🟢/🔴/⚪ | | |
 | deploiement (répétition locale, si hébergement infogéré) | 🟢/🔴/⚪ | | |
@@ -105,7 +105,7 @@ kit-origine: —
 
 | Périmètre / story | État | Couches vertes | Bascule | Commit / ADR | Tours | Tokens | Wall-clock |
 |---|---|---|---|---|---|---|---|
-| 0.1 Harnais de gates et `AGENTS.md` | fait, attend acceptation | CI | — | `956f056` (`story/0.1-harnais`) | 1 | — | — |
+| 0.1 Harnais de gates et `AGENTS.md` | fait, attend acceptation | CI | — | `29b8dab` (`story/0.1-harnais`) | 1 | — | — |
 | 0.1b Retrait des modules d'exemple (demande du PO) | fait, attend acceptation | CI | — | `story/0.1b-epuration` | 1 | — | — |
 | 0.2 Harnais de contrat (ADR-013) : schémas tirés d'openapi.yaml, 56 exemples, crate `kongruenz-contrat` | fait, attend acceptation | CI | — | `story/0.2-contrat` | 1 | — | — |
 | 0.3 Binaire de la tranche et squelette `modules/associe` | fait, attend acceptation | CI | — | `story/0.3-associe` | 1 | — | — |
@@ -120,7 +120,7 @@ kit-origine: —
 | 4.7 Ni secret ni donnée personnelle dans les journaux et les métriques (FR-034, DoD 8) | fait, attend acceptation : `harness/journaux-propres.sh` après le parcours complet, dans le gate `terrain` et la livraison ; grappe neuve du gate : 16 journaux, 79 valeurs, 5 formes, rien trouvé ; `kongruenz-livre` : 27 journaux, 111 valeurs, rien trouvé ; charge marquée refusée sans écho (400) ; clés de nommage exclues (identifiants de clé, noms de rôle et de base) ; `@negative` (secret semé → gate secrets rouge) déjà tenu par le plancher ; `@security` métriques : seul l'exportateur de os-pg existe (aucune trace OpenTelemetry dans la tranche) | CI de la branche (plancher, lint, unit, contrat, rendu, mutants 89/89, harnais, terrain) | — | `story/4.7-journaux-propres` | 1 | — | — |
 | D.1 Déploiements d'essai Taginy et Carnet | EN-COURS : livrées par Flux dans `kongruenz-livre` (4.5), données fictives, laissées levées. Taginy `0e856aec5fdb04d56ad9d07c19a2153c2d67ff8b` → http://127.0.0.1:31090 ; Carnet `3a043fb4654962262ab2ecf26b94bf3bd05c9cb2` → http://127.0.0.1:31091 (port-forward du poste). Smoke du 2026-12-12 vert : santé 200, accueil HTML, empreinte du pod = empreinte du plancher, Taginy sur son bucket Garage, cloisonnement vu depuis l'API de Taginy. Points D-1 à D-16 : `docs/pilotage/attente-d1.md` | CI rendu, plancher ; `applications` hors CI | — | `story/D1-taginy-carnet` | 1 | — | — |
 | 4.6 Reconstruction et restauration (FR-033, DoD 7) | fait, attend acceptation ; DoD 7 « attend la preuve des associés » (16 et 32 Go) : Garage de sauvegarde hors de la grappe (ADR-020), une génération par base, kit de reprise ; `livrer-local.sh --preuve`, `--reconstruire [--instant]`, `--relire` ; gate `reconstruction` vert (2570 s, trois levées) : g2 restaurée au dernier segment, 11 entrées pour 11 consignées, A relue intacte par l'OS ; g3 restaurée depuis g2 à l'instant de B, 22 pour 22, C absente ; OpenBao restauré avant la base, scellé par l'instantané puis ouvert par les parts du kit ; ce qui n'est pas prouvé : la perte du poste lui-même (jusqu'à M.2) | verify, lint, unit, contrat, rendu (mutation : sortie vers les sauvegardes élargie à Internet), plancher, mutants 92/92 (M-FR-033-1 à 3), harnais, terrain, reconstruction | — | `story/4.6-reconstruction`, ADR-020 | 1 | — | — |
-| L.1 Sluis Lite : types et contrat du déploiement consenti (contrat 0.3.0) | fait, fusionné le 2026-12-12 (`572b550`) ; points L1-2 à L1-8 appliqués par défaut, à relire (`docs/pilotage/attente-l1.md`) | gates de la tranche | — | ADR-019 (accepté le 2026-12-12) | 1 | — | — |
+| L.1 Sluis Lite : types et contrat du déploiement consenti (contrat 0.3.0) | fait, fusionné le 2026-12-12 (`54e70be`) ; points L1-2 à L1-8 appliqués par défaut, à relire (`docs/pilotage/attente-l1.md`) | gates de la tranche | — | ADR-019 (accepté le 2026-12-12) | 1 | — | — |
 | L.2 Sluis Lite : domaine et cas d'usage du déploiement | EN-COURS : `story/L2-deploiement-domaine` | — | — | ADR-019, attente-l1 L1-3, L1-5, L1-6 | 1 | — | — |
 | L.3 à L.5 Sluis Lite : adaptateur et règle V5 (décision du PO), exécutant côté Sluis, bout en bout | à faire après L.2 | — | — | ADR-019, Sluis ADR-047 | — | — | — |
 | M.2 Marche 2 : k3d sur un VPS OVH, répétition en données fictives | ouverte à la clôture de 4.6 (décision du PO) | — | — | `docs/pilotage/feuille-de-route.md` | — | — | — |
@@ -164,8 +164,8 @@ parts d'OpenBao chiffrées dans `deploiement/poste-k3d/local/livre/` (ignoré pa
 |---|---|---|---|---|---|
 | AAAA-MM-JJ | <version> · `<sha>` | non / oui (arbitrage ✅ ADR <n>) | 🟢/🔴 | en service / retour arrière vers <version> | |
 | 2026-12-12 | livraison **locale** (`kongruenz-livre`) · `story/4.5-os-grappe` | non | 🟢 smoke local : `/sante` 200, commande sans jeton 401 | levée sur le poste | |
-| 2026-12-13 | livraison **locale** (`kongruenz-livre`) · `story/4.5b-flux-grappe` `31fcca0` | oui, base de dev (0001, 0002, données fictives ; E-7) | 🟢 smoke local, `/pret` 200, flux 1 à 5, révocation, A-9 | levée sur le poste | |
-| 2026-12-14 | livraison **locale** (`kongruenz-livre`) · `main` `ab2c76b` (story 4.6) | non | 🟢 smoke local, `/pret` 200, flux 1 à 5, révocation, A-9, journaux propres ; archive et sauvegardes au Garage de sauvegarde (génération 1) | levée sur le poste | |
+| 2026-12-13 | livraison **locale** (`kongruenz-livre`) · `story/4.5b-flux-grappe` `91f4a4f` | oui, base de dev (0001, 0002, données fictives ; E-7) | 🟢 smoke local, `/pret` 200, flux 1 à 5, révocation, A-9 | levée sur le poste | |
+| 2026-12-14 | livraison **locale** (`kongruenz-livre`) · `main` `2472b43` (story 4.6) | non | 🟢 smoke local, `/pret` 200, flux 1 à 5, révocation, A-9, journaux propres ; archive et sauvegardes au Garage de sauvegarde (génération 1) | levée sur le poste | |
 
 <!-- Jamais la sortie brute d'un script ou d'un smoke : elle peut porter un secret. L'étape en cause,
      le code de sortie et la ligne d'échec, relue et sans valeur de variable, suffisent ; le détail
@@ -272,7 +272,7 @@ parts d'OpenBao chiffrées dans `deploiement/poste-k3d/local/livre/` (ignoré pa
 - 2026-12-12 — PO : A8 validé (familles étiquetées par zone), ADR-018 signé.
 - 2026-12-12 — Synthèse de la conversation du PO reçue (`docs/sources/2026-12-12-synthese-conversation.md`, avec la RFC de l'exosquelette) : elle tranche A10 et rend le type parent obligatoire (écart du contrat et de la story 1.2, transmis au noyau). Reste ouvert A9 (forme de la lecture du cockpit). Accès à la recherche web annoncé : il débloque T.3.
 - 2026-12-12 — PO : A9 tranché, cockpit par registre de faits en fichier ; proposition 3.2 mise à jour (le cockpit n'a plus ni jeton ni accès réseau à Kongruenz).
-- 2026-12-12 — Terrain (sous-agent) : 4.1 et 4.2 vertes sur `story/4-terrain` (97a960c, 9248950) ; k3d levé puis détruit, ~1,9 Go utilisés pendant le test ; 4.3 et 4.4 bloquées par A11 ; arrêts A-1 à A-7 consignés, retenus par défaut sauf A-5 (A11).
+- 2026-12-12 — Terrain (sous-agent) : 4.1 et 4.2 vertes sur `story/4-terrain` (fef3d8b, 33b4b4c) ; k3d levé puis détruit, ~1,9 Go utilisés pendant le test ; 4.3 et 4.4 bloquées par A11 ; arrêts A-1 à A-7 consignés, retenus par défaut sauf A-5 (A11).
 - 2026-12-12 — T.3 : agent lecteur (lecture web seule, aucun droit d'écriture ni d'action) ; Légifrance 403, les-scop.coop anti-robot ; glossaire proposé partiel ; A12 en attente.
 - 2026-12-12 — PO : A11 (sops et age installés, épinglés) et A12 (glossaire partiel) tranchés ; 4.3 et 4.4 débloquées.
 - 2026-12-12 — PO : A4 (chrono gardé) et A7 (ADR-003 et ADR-008 remplacés en partie) tranchés ; statuts des deux ADR amendés.
@@ -291,11 +291,12 @@ parts d'OpenBao chiffrées dans `deploiement/poste-k3d/local/livre/` (ignoré pa
 - 2026-12-13 — 4.5b (`story/4.5b-flux-grappe`, suite de 4.5 : 4.6 est la reconstruction) : A-14 option A appliquée ; binaire branché sur ses adaptateurs réels ; V5 élargie (E-8), royaume `kongruenz-tranche` (E-9), schéma proposé joué sur os-pg de dev (E-7), jeton OpenBao de 768 h (E-10), révocations perdues au redémarrage du pod (E-11).
 - 2026-12-13 — 4.5b close : relivraison dans `kongruenz-livre` verte de bout en bout (smoke, `/pret` 200, flux 1 à 5, révocation, A-9) après quatre défauts vus seulement en grappe déjà livrée : jeton OpenBao mal lu, pile repoussée sous la même version gardée par Flux (E-12), CNPG sans CONNECT pour PUBLIC (E-13), domaine de recherche Tailscale muet qui arrête le résolveur musl (E-14). CI complète verte sur le head, gate `terrain` compris.
 - 2026-12-13 — PO : k3s, « attendre la stable » ; prolongation des deux exceptions critiques jusqu'au 2026-12-26 si v1.37.4 n'est pas sortie le 2026-12-19.
-- 2026-12-13 — 4.5b et la décision k3s fusionnées sur `main` (A2) ; CI complète verte sur `main` à `207f2cb` (`KZ_SERVICES=1 bash harness/ci.sh`, 39 min) ; gate `terrain` vert sur le head de 4.5b ; rien de poussé.
+- 2026-12-13 — 4.5b et la décision k3s fusionnées sur `main` (A2) ; CI complète verte sur `main` à `d1500b1` (`KZ_SERVICES=1 bash harness/ci.sh`, 39 min) ; gate `terrain` vert sur le head de 4.5b ; rien de poussé.
 - 2026-12-13 — Story 4.7 (DoD 8) close et fusionnée sur `main` : aucune valeur de Secret, aucun jeton émis, aucune donnée personnelle fictive ni marqueur de charge dans les journaux de tous les pods ni dans les métriques de os-pg, après le parcours complet ; gate `terrain` vert. Ordre du plan (V6) : 4.7 puis 4.6.
 - 2026-12-14 — Story 4.6 (DoD 7) : le PO retient un Garage de sauvegarde hors de la grappe et signe ADR-020 tel quel ; la story 4.4 est rouverte (archive et instantané d'OpenBao sortis de la grappe, ses cas rejoués contre le Garage de sauvegarde dans le gate `terrain`, vert) ; gate `reconstruction` vert au premier passage. Amendements d'ADR-014 et d'ADR-018 § 0 proposés, non signés. Feuille de route : axe sécurité S.1 à S.9 (demande du PO).
 - 2026-12-14 — Grappe livrée `kongruenz-livre` basculée sans destruction (ADR-020 § 10) : base archivant vers son Garage de sauvegarde `kz-sauvegardes-livre` (génération 1, os-pg redémarrée), sauvegarde de base et instantané d'OpenBao gardés, génération 1 restaurable ; smoke, flux 1 à 5, révocation, A-9 et journaux propres verts ; Taginy et Carnet verts. État local de la livraison désormais dans le dépôt principal (copie de celui de la worktree 4.5b).
 - 2026-12-14 — Demande du PO : « changer le readme, expliquer la vision et tout pousser sur le dépôt ». README réécrit (vision, principes, ce qui est prouvé et ses limites, feuille de route) ; prénom du second associé remplacé par son rôle avant publication ; `main` poussé sur `origin` (dépôt public), gitleaks sur les commits poussés : aucune fuite. La règle A2 « rien de poussé » est levée pour `main` par cette demande.
+- 2026-12-14 — Décision du PO : « Option 2 et vire le nom de l'associé ». `cargo-audit` gardé, deux avis ignorés avec leur raison (`.cargo/audit.toml` : pilotes SQLite et MySQL de sqlx présents dans Cargo.lock, jamais compilés). Historique de `main` réécrit depuis `43db7e7` pour retirer le prénom du second associé (ADR-019, brief produit), poussé en force ; arbre final identique ; les identifiants de commits cités dans les docs suivent la réécriture.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 

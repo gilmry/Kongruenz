@@ -1,6 +1,6 @@
 # En attente — gate plancher (lettre, point 5) et story T.2
 
-Branche `story/T2-plancher`, partie de `main` (`748d2e9`). Points que le fabricant n'a **pas**
+Branche `story/T2-plancher`, partie de `main` (`9d54d9f`). Points que le fabricant n'a **pas**
 tranchés, chacun avec deux options et une recommandation, et propositions de modification de
 fichiers qu'un agent ne modifie pas (registre, ADR). Le superviseur les porte au registre
 (`PROJET.md`, « 🔴 En attente »).

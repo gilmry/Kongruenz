@@ -116,7 +116,7 @@ Le travail qui n'en dépend pas a continué.
 > en HTTP, et fait la contre-épreuve (ouverture retirée → aucune réponse ; rétablie par Flux → 200).
 > L'option 1 (exposition contrôlée par les Services) reste appliquée en plus. La DoD 3 est lue
 > littéralement (« entre espaces de noms ») ; les flux du poste sont prouvés en sus. Le commit
-> 97a960c (story 4.1) disait l'origine poste « non prouvée » : c'était cette erreur de mesure, et ses
+> fef3d8b (story 4.1) disait l'origine poste « non prouvée » : c'était cette erreur de mesure, et ses
 > flux déclarés depuis le poste n'étaient en réalité pas ouverts.
 > **Reste pour la story 4.5** : le Service de l'OS exposé au poste devra porter
 > `externalTrafficPolicy: Local` (le socle juge aujourd'hui « ClusterIP seulement » pour l'OS).

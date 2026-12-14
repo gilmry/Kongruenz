@@ -4,7 +4,7 @@
   Non appliquée : la lettre de mission interdit aux agents d'écrire dans le dépôt Sluis. Une demande
   de modification devient une proposition adressée à l'humain. C'est ce document.
 - **Destinataire** : le superviseur de Sluis (Gilles).
-- **Base** : Kongruenz, branche `story/4-terrain` (`bb797f2`), stories 4.1 à 4.4. Sluis lu à
+- **Base** : Kongruenz, branche `story/4-terrain` (`7112c3f`), stories 4.1 à 4.4. Sluis lu à
   `f72635a` (ADR-046 fusionnée).
 - **Ce que la proposition ne fait pas** : elle ne crée aucun compte, ne touche à aucune clé réelle
   ni à OVHcloud, et ne change aucun ADR de Sluis. Ce qui en découlerait reste une décision du

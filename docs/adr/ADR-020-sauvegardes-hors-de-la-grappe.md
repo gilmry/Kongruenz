@@ -3,7 +3,7 @@
 ## Statut
 
 **Accepté** par le PO (Gilles) le 2026-12-14 : « Signe l'ADR-020 tel quel, vas-y ». La signature
-est celle du PO, consignée par l'agent ; version acceptée : celle du commit `12011b3`, sans
+est celle du PO, consignée par l'agent ; version acceptée : celle du commit `8740701`, sans
 changement.
 
 **Proposé** le 2026-12-14 par l'agent superviseur de la tranche, story 4.6.

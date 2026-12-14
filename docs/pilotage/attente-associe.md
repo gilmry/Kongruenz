@@ -7,7 +7,7 @@ le PO ou l'architecte décide, puis l'entrée passe en « décidé », avec sa d
 
 ## B-1 — actix-web ne passe pas `cargo deny` sous Rust 1.85 (story 2.3) · arrêt
 
-**Tranché le 2026-12-12** : le PO a amendé ADR-002, la MSRV passe à 1.89 (`main`, d9f103a).
+**Tranché le 2026-12-12** : le PO a amendé ADR-002, la MSRV passe à 1.89 (`main`, ba378c4).
 La story 2.3 résout actix-web 4.22.0, actix-http 3.22.5 et time 0.3.55 ; `cargo deny` est vert
 sans nouvelle exception.
 
@@ -217,7 +217,7 @@ servir de `POST /v1/revocations`, et qu'un jeton d'agent y soit refusé. Le cont
 route `security: []` : c'est la déconnexion back-channel de Keycloak. Le `logout_token` vient dans
 un formulaire et est vérifié comme un jeton, et le flux réseau n'est ouvert que depuis l'espace de
 noms confiance (SEC-013, I-2). Exiger un jeton porteur changerait la forme du contrat. Le port
-`Revocations` du noyau (story 1.10) n'existe pas sur `main` (07857ed).
+`Revocations` du noyau (story 1.10) n'existe pas sur `main` (72f939c).
 
 - **Option 1** (faite) : servir la route selon le contrat, sans jeton porteur. Le `logout_token`
   est vérifié par le port `Revocations` de l'adaptateur. Le binaire branche
