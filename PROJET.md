@@ -71,7 +71,7 @@ kit-origine: —
 ## Position courante
 
 - **Phase / étape** : C · stories 0.1 à 0.3, épopées 1 et 2 (en partie), 3.1, 3.2, T.1 à T.3, 4.1 à 4.7, 4.5b et D.1 sur `main` ; 4.6 close le 2026-12-14 (reconstruction depuis un poste sans grappe prouvée, gate `reconstruction`)
-- **Mandat** : `/goal` du PO (2026-12-11) « terminer le projet, options par défaut les plus proches de la vision » ; fusion sur `main` en bloc sur CI verte (A2), rien de poussé.
+- **Mandat** : `/goal` du PO (2026-12-11) « terminer le projet, options par défaut les plus proches de la vision » ; fusion sur `main` en bloc sur CI verte (A2) ; `main` poussé le 2026-12-14 à la demande du PO.
 - **Branches** : une par story ; au 2026-12-14, toutes fusionnées sur `main` (aucune branche hors de `main`).
 - **Prochaine action attendue** : signature par le PO des amendements d'ADR-014 et d'ADR-018 § 0 ; relecture des arrêts E-7 à E-14 (`docs/pilotage/attente-4.5.md` ; E-8 assouplit le gate `verify`) ; puis Sluis Lite (L.1, feuille de route étape 2) ; le 2026-12-19, k3s : rejouer si v1.37.4 stable est sortie, sinon prolonger les deux exceptions critiques au 2026-12-26.
 - **Rôle à jouer** : `pilote/roles/extracteur-couche.md` (cycle-dev), gate-runner à chaque story
@@ -295,6 +295,7 @@ parts d'OpenBao chiffrées dans `deploiement/poste-k3d/local/livre/` (ignoré pa
 - 2026-12-13 — Story 4.7 (DoD 8) close et fusionnée sur `main` : aucune valeur de Secret, aucun jeton émis, aucune donnée personnelle fictive ni marqueur de charge dans les journaux de tous les pods ni dans les métriques de os-pg, après le parcours complet ; gate `terrain` vert. Ordre du plan (V6) : 4.7 puis 4.6.
 - 2026-12-14 — Story 4.6 (DoD 7) : le PO retient un Garage de sauvegarde hors de la grappe et signe ADR-020 tel quel ; la story 4.4 est rouverte (archive et instantané d'OpenBao sortis de la grappe, ses cas rejoués contre le Garage de sauvegarde dans le gate `terrain`, vert) ; gate `reconstruction` vert au premier passage. Amendements d'ADR-014 et d'ADR-018 § 0 proposés, non signés. Feuille de route : axe sécurité S.1 à S.9 (demande du PO).
 - 2026-12-14 — Grappe livrée `kongruenz-livre` basculée sans destruction (ADR-020 § 10) : base archivant vers son Garage de sauvegarde `kz-sauvegardes-livre` (génération 1, os-pg redémarrée), sauvegarde de base et instantané d'OpenBao gardés, génération 1 restaurable ; smoke, flux 1 à 5, révocation, A-9 et journaux propres verts ; Taginy et Carnet verts. État local de la livraison désormais dans le dépôt principal (copie de celui de la worktree 4.5b).
+- 2026-12-14 — Demande du PO : « changer le readme, expliquer la vision et tout pousser sur le dépôt ». README réécrit (vision, principes, ce qui est prouvé et ses limites, feuille de route) ; prénom du second associé remplacé par son rôle avant publication ; `main` poussé sur `origin` (dépôt public), gitleaks sur les commits poussés : aucune fuite. La règle A2 « rien de poussé » est levée pour `main` par cette demande.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 

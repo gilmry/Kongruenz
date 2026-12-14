@@ -3,7 +3,7 @@
 Décision du PO, 2026-12-12 : « Oui, on va faire cette feuille de route là ». Chaque étape s'ouvre sur
 un **événement**, jamais sur une date (RFC exosquelette, « Horizons »). Toutes les étapes passent par
 le même circuit : une demande, un consentement nommé, une exécution, et la chaîne d'audit comme preuve
-(ADR-019 de Kongruenz et ADR-047 de Sluis, proposés, à signer).
+(ADR-019 de Kongruenz, accepté le 2026-12-12, et ADR-047 de Sluis).
 
 | Ordre | Étape | Ouverte par | Contenu | Preuve attendue |
 |---|---|---|---|---|
