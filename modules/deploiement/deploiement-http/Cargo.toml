@@ -1,0 +1,32 @@
+[package]
+publish = false
+name = "deploiement-http"
+description = "Déploiement consenti (ADR-019) : entrée par la route des commandes du contrat (ADR-013)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+
+[dependencies]
+deploiement-application = { workspace = true }
+kongruenz-contrat = { workspace = true }
+kongruenz-kernel = { workspace = true }
+
+[dev-dependencies]
+# Les tests passent par la vraie route de l'adaptateur HTTP de la tranche (`POST /v1/commandes`) :
+# lien de développement seulement, jamais lié au binaire par ce crate (règle V5).
+associe-application = { workspace = true }
+associe-http = { workspace = true }
+actix-web = { workspace = true }
+async-trait = { workspace = true }
+chrono = { workspace = true }
+kongruenz-memoire = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+
+[lints]
+workspace = true

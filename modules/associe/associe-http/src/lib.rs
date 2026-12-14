@@ -25,7 +25,7 @@ use async_trait::async_trait;
 use kongruenz_contrat as contrat;
 use kongruenz_contrat::CodeRefus;
 use kongruenz_kernel::enveloppe::TraceId;
-use kongruenz_kernel::time::Clock;
+use kongruenz_kernel::time::{Clock, OccurredAt};
 use serde::Deserialize;
 use thiserror::Error;
 use uuid::Uuid;
@@ -100,6 +100,30 @@ pub trait Revocations: Send + Sync {
     async fn inscrire(&self, logout_token: &str) -> Result<(), RefusJeton>;
 }
 
+/// Un autre module dont les commandes arrivent par la même route (`POST /v1/commandes`,
+/// ADR-013) : le déploiement consenti (ADR-019, story L.3). L'adaptateur l'aiguille sur le type
+/// fermé de la commande, après le jeton et la forme, avant tout cas d'usage de l'associé.
+///
+/// Une commande qu'un module prend ne passe jamais par l'associé ; une commande qu'aucun module
+/// ne prend va à l'associé, qui refuse ce qui n'est pas à lui (`type_inconnu`).
+#[async_trait]
+pub trait ModuleCommandes: Send + Sync {
+    /// Vrai si `t` est un type de ce module.
+    fn prend(&self, t: contrat::TypeMessage) -> bool;
+
+    /// Traite la commande d'un émetteur vérifié et rend son accusé.
+    ///
+    /// # Errors
+    /// Le code de refus du contrat, ou `None` pour une panne technique (500 sans corps).
+    async fn executer(
+        &self,
+        commande: contrat::Commande,
+        emetteur: Emetteur,
+        maintenant: OccurredAt,
+        trace: TraceId,
+    ) -> Result<contrat::Accuse, Option<CodeRefus>>;
+}
+
 /// Ce que l'adaptateur sert : les cas d'usage et ses ports d'entrée.
 #[derive(Clone)]
 pub struct Assemblage {
@@ -109,6 +133,8 @@ pub struct Assemblage {
     pub horloge: Arc<dyn Clock>,
     pub sonde: Arc<dyn Sonde>,
     pub revocations: Arc<dyn Revocations>,
+    /// Les autres modules servis par la route des commandes (story L.3) ; vide : l'associé seul.
+    pub modules: Vec<Arc<dyn ModuleCommandes>>,
 }
 
 impl std::fmt::Debug for Assemblage {

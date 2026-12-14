@@ -64,6 +64,7 @@ fn absents() -> Result<Assemblage, &'static str> {
         horloge,
         sonde: Arc::new(NonPret),
         revocations: Arc::new(RevocationsAbsentes),
+        modules: Vec::new(),
     })
 }
 

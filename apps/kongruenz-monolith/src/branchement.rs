@@ -232,6 +232,7 @@ pub fn assembler(config: &Configuration) -> Result<Assemblage, &'static str> {
             vue_prete,
         }),
         revocations: Arc::new(RevocationsNoyau::new(verificateur, revocations)),
+        modules: Vec::new(),
     })
 }
 

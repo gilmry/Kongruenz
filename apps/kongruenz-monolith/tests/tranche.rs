@@ -96,7 +96,10 @@ fn demarre_annonce_les_modules_et_sert_ferme() {
             break l;
         }
     };
-    assert_eq!(ligne, "modules montés : noyau, bus, associe, http");
+    assert_eq!(
+        ligne,
+        "modules montés : noyau, bus, associe, deploiement, http"
+    );
 
     let (statut, corps) = get(&adresse, "/sante", debut);
     assert!(statut.contains(" 200 "), "{statut}");

@@ -93,6 +93,7 @@ pub fn assemblage(b: &Banc, jetons: Arc<Jetons>) -> Assemblage {
         horloge: Arc::new(FixedClock::new(b.maintenant)),
         sonde: Arc::new(Pret(true)),
         revocations: jetons,
+        modules: Vec::new(),
     }
 }
 
