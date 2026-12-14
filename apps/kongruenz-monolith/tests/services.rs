@@ -59,8 +59,15 @@ async fn jeton_par(kc: &str, corps: &str) -> String {
         .send()
         .await
         .unwrap();
-    assert!(r.status().is_success(), "jeton : {}", r.status());
-    let v: Value = serde_json::from_slice(&r.bytes().await.unwrap()).unwrap();
+    let statut = r.status();
+    let v: Value = serde_json::from_slice(&r.bytes().await.unwrap()).unwrap_or(Value::Null);
+    // Le refus de Keycloak ne dit que son code et sa raison, jamais un secret.
+    assert!(
+        statut.is_success(),
+        "jeton : {statut} {} {}",
+        v["error"],
+        v["error_description"]
+    );
     v["access_token"].as_str().unwrap().to_owned()
 }
 
@@ -68,9 +75,13 @@ async fn jeton_par(kc: &str, corps: &str) -> String {
 async fn jeton_machine(kc: &str, client: &str, secret: &str, portees: &str) -> String {
     jeton_par(
         kc,
-        &format!(
-            "grant_type=client_credentials&client_id={client}&client_secret={secret}&scope={portees}"
-        ),
+        &if portees.is_empty() {
+            format!("grant_type=client_credentials&client_id={client}&client_secret={secret}")
+        } else {
+            format!(
+                "grant_type=client_credentials&client_id={client}&client_secret={secret}&scope={portees}"
+            )
+        },
     )
     .await
 }
