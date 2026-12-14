@@ -184,8 +184,14 @@ async fn rejeu_du_demarrage_reconstruit_la_vue() {
         StatusCode::ACCEPTED
     );
     let mut avant = Vec::new();
-    for d in demandes {
-        avant.push(b.lire(&executant, &d.to_string()).await);
+    for (d, etat) in demandes
+        .into_iter()
+        .zip(["appliquee", "autorisee", "demandee"])
+    {
+        let lue = b.lire(&executant, &d.to_string()).await;
+        assert_eq!(lue.0, StatusCode::OK, "{d}");
+        assert_eq!(lue.1["etat"], json!(etat), "{d}");
+        avant.push(lue);
     }
     assert_eq!(b.redemarrer(), 0, "aucun fait refusé au rejeu");
     for (d, attendu) in demandes.into_iter().zip(avant) {
@@ -285,4 +291,66 @@ async fn vue_de_l_associe_non_affectee_par_le_deploiement() {
     assert_eq!(v["etat"], json!("appliquee"));
     let (_, verification) = b.verification(&executant, d).await;
     assert_eq!(verification["resultat"], json!("rompue"));
+}
+
+/// Un fait `Autorisee` de la demande `d` pour sa cible exacte, scellé par `signataire` sur
+/// `precedent` (le fait `Demandee`, ou une copie altérée), puis poussé au magasin hors de tout cas
+/// d'usage.
+async fn pousser_autorisee(
+    b: &Banc,
+    d: Uuid,
+    precedent: &kongruenz_kernel::audit::EntreeAudit,
+    signataire: &dyn kongruenz_kernel::audit::Signataire,
+) {
+    let env = deploiement_application::service::enveloppe_du_fait(
+        &precedent.enveloppe,
+        contrat::TypeMessage::DeploiementAutorisee,
+        precedent.version().next(),
+        commun::maintenant(),
+    )
+    .unwrap();
+    let mut charge = cible();
+    charge["demande_id"] = json!(d.to_string());
+    charge["autorisation"] = json!("autoriser");
+    let charge: contrat::Charge = serde_json::from_value(charge).unwrap();
+    let entree = kongruenz_kernel::audit::sceller(Some(precedent), env, &charge, signataire)
+        .await
+        .unwrap();
+    b.magasin.pousser(entree).await;
+}
+
+// @security — ADR-019 § 3 : la vue ne sert une autorisation qu'après en avoir vérifié la signature
+// et le chaînage. Une autorisation signée d'une clé hors du trousseau, ou validement signée mais
+// chaînée sur un autre précédent que le fait `Demandee`, est refusée et comptée au rejeu : la
+// demande reste `demandee`, sans autorisation, et sa chaîne se lit `rompue`.
+#[actix_web::test]
+async fn la_vue_refuse_une_autorisation_non_verifiee_ou_mal_chainee() {
+    let mut b = Banc::new();
+    let (agent, _, executant) = acteurs(&b).await;
+    let demandes = [Uuid::now_v7(), Uuid::now_v7()];
+    let [cle_inconnue, mal_chainee] = demandes;
+    for d in demandes {
+        assert_eq!(
+            b.commande(&agent, &demander(d)).await.0,
+            StatusCode::ACCEPTED
+        );
+    }
+
+    let etranger = kongruenz_memoire::SignataireLocal::new("etranger-essai").unwrap();
+    let v1 = b.flux_de(cle_inconnue).await[0].clone();
+    pousser_autorisee(&b, cle_inconnue, &v1, &etranger).await;
+
+    let mut autre_precedent = b.flux_de(mal_chainee).await[0].clone();
+    autre_precedent.hash_entree = b.flux_de(cle_inconnue).await[0].hash_entree;
+    pousser_autorisee(&b, mal_chainee, &autre_precedent, b.signataire.as_ref()).await;
+
+    assert_eq!(b.redemarrer(), 2, "deux autorisations refusées au rejeu");
+    assert_eq!(b.vue.refus(), 2);
+    for d in demandes {
+        let (s, v) = b.lire(&executant, &d.to_string()).await;
+        assert_eq!(s, StatusCode::OK, "{v}");
+        assert_eq!(v["etat"], json!("demandee"), "{v}");
+        assert!(v.get("autorisation").is_none(), "{v}");
+        assert_eq!(v["chaine"]["resultat"], json!("rompue"), "{v}");
+    }
 }

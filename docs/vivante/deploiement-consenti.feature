@@ -124,3 +124,10 @@ Fonctionnalité: Un agent propose un déploiement, un humain nommé consent, l'e
     Alors elle n'en refuse ni n'en sert aucun
     Quand la chaîne d'une demande est rompue
     Alors l'état des chaînes de l'associé reste intact et la vue de la demande se lit « rompue »
+
+  @test:modules/deploiement/deploiement-http/tests/lecture.rs::la_vue_refuse_une_autorisation_non_verifiee_ou_mal_chainee
+  Scénario: La vue ne sert une autorisation qu'après en avoir vérifié la signature et le chaînage
+    Étant donné une autorisation signée d'une clé inconnue, et une autre mal chaînée
+    Quand la vue est reconstruite
+    Alors les deux sont refusées et comptées
+    Et chaque demande se lit « demandée », sans autorisation, sa chaîne « rompue »

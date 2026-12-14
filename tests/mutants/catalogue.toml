@@ -917,3 +917,23 @@ fichier = "modules/associe/associe-application/src/lecture.rs"
 avant = "            for (_, e) in lot.into_iter().filter(|(_, e)| de_l_associe(e)) {\n"
 apres = "            for (_, e) in lot {\n"
 tests = ["deploiement-http::vue_de_l_associe_non_affectee_par_le_deploiement"]
+
+# Règle R-L3b-4 (ADR-019 § 3 ; attente-l3b, L3b-4) : la vue des demandes ne sert un fait qu'après
+# avoir vérifié sa charge, son entrée et sa signature, puis son chaînage sur le fait précédent de
+# la demande. Tués par une autorisation d'une clé hors du trousseau et par une autorisation mal
+# chaînée, relues au démarrage.
+[[mutant]]
+id = "M-R-L3b-4-1"
+protege = "R-L3b-4"
+fichier = "modules/deploiement/deploiement-application/src/vue.rs"
+avant = "        verifier_entree(e, &(self.trousseau)()).map_err(|_| RefusVue::Verification)?;\n"
+apres = "\n"
+tests = ["deploiement-http::la_vue_refuse_une_autorisation_non_verifiee_ou_mal_chainee"]
+
+[[mutant]]
+id = "M-R-L3b-4-2"
+protege = "R-L3b-4"
+fichier = "modules/deploiement/deploiement-application/src/vue.rs"
+avant = "        if e.version() != derniere.next() || e.hash_precedent != precedent {\n"
+apres = "        if e.version() != derniere.next() {\n"
+tests = ["deploiement-http::la_vue_refuse_une_autorisation_non_verifiee_ou_mal_chainee"]

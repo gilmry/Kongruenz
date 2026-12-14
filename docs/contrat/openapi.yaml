@@ -16,6 +16,9 @@ info:
     version et son hachage d'entrée, état de la chaîne de la demande) ; ajout de quatre codes de
     refus propres au déploiement (`nature_non_admise`, `non_autorisee`, `cible_differente`,
     `meme_demandeur`). Ajout seul : aucun type, champ ni code existant ne change ni ne disparaît.
+    Un sens se précise sans changer de schéma : `PageFaits.chaine` de `GET /v1/faits` ne rejoue plus
+    que les flux de l'associé ; la chaîne d'une demande de déploiement se lit sur sa vue (`chaine`)
+    et par la vérification de son flux (attente-l3b, L3b-2).
   license:
     name: AGPL-3.0-or-later
 servers:

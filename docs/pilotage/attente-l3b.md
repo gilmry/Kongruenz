@@ -64,7 +64,9 @@ deux états soient exposés séparément. `PageFaits.chaine` est un objet fermé
   `GET /v1/audit/deploiement.demande/{id}/verification`. La vue des demandes compte ses propres
   refus. Test `vue_de_l_associe_non_affectee_par_le_deploiement` ; mutants `M-R-L3b-3-1` et
   `M-R-L3b-3-2`. Le sens de `PageFaits.chaine` se restreint aux flux de l'associé : même schéma,
-  sens précisé (cockpit à prévenir).
+  sens précisé dans la description du contrat 0.4.0 (cockpit à prévenir). Conséquence : **plus aucun
+  signal d'ensemble** ne dit qu'une chaîne de déploiement est rompue ; on ne le voit qu'en lisant
+  la demande (vue ou vérification de son flux).
 - **Option 2** : garder l'état global dans `PageFaits.chaine` (rompu si une demande l'est) et
   n'écarter que le comptage. Le cockpit de l'associé verrait alors rouge pour une demande de
   déploiement altérée, sans pouvoir dire laquelle.
@@ -101,7 +103,11 @@ signature compromise). ADR-019 § 3 : l'exécutant agit sur le fait `Autorisee` 
 - **Option 1 (appliquée)** : la vue vérifie charge, entrée, signature, chaînage et l'ordre des faits
   d'une demande (`Demandee`, `Autorisee`, puis `Appliquee` ou `Echouee`), et sert la cible de la
   charge de `Autorisee` telle qu'elle est signée, à côté de la cible demandée : l'écart est visible.
-  Test `la_vue_sert_la_cible_signee_de_l_autorisation` ; mutant `M-R-L3b-1-1`.
+  Test `la_vue_sert_la_cible_signee_de_l_autorisation` ; mutant `M-R-L3b-1-1`. Une autorisation
+  signée d'une clé hors du trousseau, ou mal chaînée, est refusée et comptée : la demande reste
+  `demandee` et sa chaîne se lit `rompue` (test
+  `la_vue_refuse_une_autorisation_non_verifiee_ou_mal_chainee` ; mutants `M-R-L3b-4-1`,
+  `M-R-L3b-4-2`).
 - **Option 2** : la vue rejoue le domaine (`Demande::replier`) et refuse une autorisation d'une
   autre cible : la demande reste `demandee`. Plus fermé ; l'écart ne se voit plus que par la
   vérification de la chaîne, et la règle « cible lue dans `Autorisee` » ne se prouve plus par un
@@ -112,10 +118,12 @@ signature compromise). ADR-019 § 3 : l'exécutant agit sur le fait `Autorisee` 
 **Contexte.** `ADR-019` a atteint le plafond de cinq mutants (`MAX_PAR_EXIGENCE`, attente-l2 L2-9,
 attente-l3 L3-6).
 
-- **Option 1 (appliquée)** : trois règles nommées par cette story. `R-L3b-1`, la cible autorisée lue
-  dans `Autorisee` (`M-R-L3b-1-1`) ; `R-L3b-2`, les codes propres (`M-R-L3b-2-1` : `meme_demandeur`
-  rabattu sur `acteur_non_humain` ; `M-R-L3b-2-2` : `cible_differente` rabattu sur
-  `schema_invalide`) ; `R-L3b-3`, la vue de l'associé séparée (`M-R-L3b-3-1`, `M-R-L3b-3-2`).
+- **Option 1 (appliquée)** : quatre règles nommées par cette story. `R-L3b-1`, la cible autorisée
+  lue dans `Autorisee` (`M-R-L3b-1-1`) ; `R-L3b-2`, les codes propres (`M-R-L3b-2-1` :
+  `meme_demandeur` rabattu sur `acteur_non_humain` ; `M-R-L3b-2-2` : `cible_differente` rabattu sur
+  `schema_invalide`) ; `R-L3b-3`, la vue de l'associé séparée (`M-R-L3b-3-1`, `M-R-L3b-3-2`) ;
+  `R-L3b-4`, la vue des demandes vérifie signature et chaînage avant d'appliquer (`M-R-L3b-4-1`,
+  `M-R-L3b-4-2`).
 - **Option 2** : relever le plafond pour ADR-019, ou réétiqueter ses mutants de L.1.
 
 ## L3b-6 — Ce que L.3b ne fait pas
@@ -126,7 +134,9 @@ attente-l3 L3-6).
 - La vue est en mémoire du processus, reconstruite au démarrage depuis le magasin d'audit, comme
   celle de l'associé (attente-associe B-2). Un fait écrit pendant la reconstruction peut arriver
   avant ses prédécesseurs : refusé et compté, il n'est rattrapé qu'au démarrage suivant (`/pret`
-  attend la reconstruction des deux vues).
+  attend la reconstruction des deux vues). Plus généralement, la vue ne se répare pas seule : un
+  fait refusé hors d'ordre la laisse en retard jusqu'au prochain démarrage (pas de rejeu du flux
+  depuis le magasin, contrairement à l'`AbonneLecteur` du noyau).
 - Une demande dont le premier fait est altéré avant un démarrage est inconnue de la vue (404) ; sa
   chaîne rompue se lit par la vérification du flux. Une altération après le démarrage se lit sur la
   vue (`chaine` : `rompue`).

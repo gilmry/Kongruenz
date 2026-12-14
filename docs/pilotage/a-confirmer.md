@@ -223,8 +223,8 @@ fédérations. Les points qui en dépendent restent marqués.
 | 174 | `docs/pilotage/attente-l3b.md` | `## L3b-2 — La vue de l'associé et les faits du déploiement` | la vue de l'associé ignore sans les compter les faits du déploiement ; l'état des chaînes de `GET /v1/faits` ne rejoue que les flux de l'associé ; la chaîne d'une demande se lit sur sa vue | toujours marqué | attente-l3b L3b-2 ; attente-l3 L3-8 | PO |
 | 175 | `modules/associe/associe-application/src/lecture.rs` | `attente-l3b L3b-2` | l'état des chaînes joint à une page de faits ne rejoue que les flux de l'associé | toujours marqué | attente-l3b L3b-2 | PO |
 | 176 | `docs/pilotage/attente-l3b.md` | `## L3b-3 — Codes de refus du déploiement et leur statut HTTP` | `nature_non_admise` et `meme_demandeur` en 403, `non_autorisee` et `cible_differente` en 422 ; contrat 0.4.0 additif | toujours marqué | attente-l3b L3b-3 ; attente-l2 L2-5, option 2 décidée par le PO le 2026-12-14 ; attente-associe B-6 | PO |
-| 177 | `docs/pilotage/attente-l3b.md` | `## L3b-4 — La vue montre ce qui est signé` | la vue des demandes sert la cible signée du fait `Autorisee` sans rejouer les règles du domaine | toujours marqué | attente-l3b L3b-4 ; ADR-019 § 3 | PO |
-| 178 | `docs/pilotage/attente-l3b.md` | `## L3b-5 — Exigences nommées par les mutants de L.3b` | les mutants de L.3b nomment R-L3b-1, R-L3b-2 et R-L3b-3, ADR-019 ayant atteint le plafond de cinq | toujours marqué | attente-l3b L3b-5 | PO, gardien des mutants |
+| 177 | `docs/pilotage/attente-l3b.md` | `## L3b-4 — La vue montre ce qui est signé` | la vue des demandes sert la cible signée du fait `Autorisee` sans rejouer les règles du domaine, après en avoir vérifié signature et chaînage | toujours marqué | attente-l3b L3b-4 ; ADR-019 § 3 | PO |
+| 178 | `docs/pilotage/attente-l3b.md` | `## L3b-5 — Exigences nommées par les mutants de L.3b` | les mutants de L.3b nomment R-L3b-1 à R-L3b-4, ADR-019 ayant atteint le plafond de cinq | toujours marqué | attente-l3b L3b-5 | PO, gardien des mutants |
 
 ## Décompte
 
