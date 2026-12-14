@@ -1,0 +1,19 @@
+[package]
+publish = false
+name = "deploiement-domain"
+description = "Déploiement consenti (ADR-019) : domaine (agrégat Demande, table des actes), pur."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+
+[dependencies]
+kongruenz-kernel = { workspace = true }
+thiserror = { workspace = true }
+
+[lints]
+workspace = true

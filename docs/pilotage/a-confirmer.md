@@ -203,13 +203,21 @@ fédérations. Les points qui en dépendent restent marqués.
 | 154 | `docs/pilotage/attente-4.5.md` | `lecture de la vue sous écritures concurrentes` | même point que n° 153, dit dans E-7 | toujours marqué | attente-4.5 E-7 | noyau, A-9 (PO) |
 | 155 | `docs/pilotage/attente-4.5.md` | `durée de vie des jetons du royaume` | même point que n° 133 et 152, dit dans E-11 | toujours marqué | attente-4.5 E-11 | exploitation |
 | 156 | `docs/pilotage/attente-4.5.md` | `relivraison de Taginy ou de Carnet` | les piles de Taginy et de Carnet, repoussées sous la même version sur une grappe déjà livrée, gardent-elles l'ancienne (comme l'OS, E-12) ? | toujours marqué | attente-4.5 E-12 | D.1 |
+| 157 | `docs/pilotage/attente-l2.md` | `## L2-1 — Maker-checker sur l'autorisation` | si une personne a demandé, une autre personne autorise ; une demande d'agent s'autorise par toute personne habilitée | toujours marqué | attente-l2 L2-1 ; ADR-010 | PO |
+| 158 | `docs/pilotage/attente-l2.md` | `## L2-2 — Demande déposée par une personne` | `Demander` admis d'un agent et d'une personne, jamais d'un service | toujours marqué | attente-l2 L2-2 ; ADR-019 § 2 et § 5 | PO |
+| 159 | `docs/pilotage/attente-l2.md` | `## L2-3 — Seconde autorisation` | seconde autorisation identique sans effet, d'une autre cible refusée | toujours marqué | attente-l2 L2-3 | PO |
+| 160 | `docs/pilotage/attente-l2.md` | `## L2-4 — Cible du constat de l'exécutant` | le constat d'application nomme la révision et le substrat autorisés ; le constat d'échec n'est pas borné au substrat | toujours marqué | attente-l2 L2-4 ; ADR-019, précisions 2 et 3 | PO |
+| 161 | `docs/pilotage/attente-l2.md` | `## L2-5 — Noms des refus du domaine et codes du contrat` | noms des refus du domaine et leur code du contrat 0.3.0 | toujours marqué | attente-l2 L2-5 | PO, story L.3 |
+| 162 | `docs/pilotage/attente-l2.md` | `## L2-6 — Rôles et niveau des jetons machine` | jetons machine au niveau 1 de l'associé ; rôles `agent` et `executant` dans les tests | toujours marqué | attente-l2 L2-6 ; ADR-012 § 5 | PO, story L.3 |
+| 163 | `docs/pilotage/attente-l2.md` | `## L2-7 — Construction de la commande recopiée de l'associé` | construction de la commande recopiée de l'associé plutôt que partagée | toujours marqué | attente-l2 L2-7 | PO, story L.3 |
+| 164 | `docs/pilotage/attente-l2.md` | `## L2-9 — Exigences nommées par les mutants de L.2` | les mutants de L.2 nomment SEC-002, ADR-010, SEC-010, R-L1-3 et R-L1-5, ADR-019 ayant atteint le plafond de cinq | toujours marqué | attente-l2 L2-9 | PO, gardien des mutants |
 
 ## Décompte
 
-170 marquages, 151 lignes (une ligne peut couvrir plusieurs marquages voisins) :
+178 marquages, 159 lignes (une ligne peut couvrir plusieurs marquages voisins) :
 
 - **confirmé** : 13 lignes (n° 5, 19, 33, 40, 44, 50, 51, 58, 134, 137, 140, 143, 144), sur trois sources (S1, S2, S5) ;
-- **toujours marqué** : 112 lignes, dont 13 « en partie » (n° 30, 43, 46, 47, 48, 57, 59, 63, 65, 73, 94, 97, 141) ; S3 et S4
+- **toujours marqué** : 120 lignes, dont 13 « en partie » (n° 30, 43, 46, 47, 48, 57, 59, 63, 65, 73, 94, 97, 141) ; S3 et S4
   ne lèvent les restaurations qu'en partie, partout où elles sont citées ;
 - **tranché par le PO** : 9 lignes (n° 2, 3, 31, 32, 38, 72, 92, 98, 145 : A6, A9, R1, ADR-018,
   décision du 2026-12-12 sur les applications déployables) ;

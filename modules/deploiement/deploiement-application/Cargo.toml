@@ -1,0 +1,28 @@
+[package]
+publish = false
+name = "deploiement-application"
+description = "Déploiement consenti (ADR-019) : cas d'usage, ne connaît que les ports du noyau."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+
+[dependencies]
+kongruenz-kernel = { workspace = true }
+kongruenz-contrat = { workspace = true }
+deploiement-domain = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+
+[dev-dependencies]
+chrono = { workspace = true }
+kongruenz-memoire = { workspace = true }
+tokio = { workspace = true }
+
+[lints]
+workspace = true

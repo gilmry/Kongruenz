@@ -17,6 +17,10 @@ members = [
     "modules/associe/associe-http",
     "modules/associe/associe-postgres",
 
+    # Déploiement consenti (ADR-019, story L.2) : domaine et cas d'usage, non liés au binaire (V5).
+    "modules/deploiement/deploiement-domain",
+    "modules/deploiement/deploiement-application",
+
     # Assemblages déployables
     "apps/kongruenz-monolith",
 ]
@@ -39,6 +43,8 @@ associe-domain = { path = "modules/associe/associe-domain" }
 associe-application = { path = "modules/associe/associe-application" }
 associe-http = { path = "modules/associe/associe-http" }
 associe-postgres = { path = "modules/associe/associe-postgres" }
+deploiement-domain = { path = "modules/deploiement/deploiement-domain" }
+deploiement-application = { path = "modules/deploiement/deploiement-application" }
 kongruenz-test-support = { path = "crates/kongruenz-test-support" }
 kongruenz-memoire = { path = "crates/kongruenz-memoire" }
 kongruenz-postgres = { path = "crates/kongruenz-postgres" }
