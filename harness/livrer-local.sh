@@ -182,7 +182,8 @@ else
 fi
 # Grappe déjà livrée avant le Garage de sauvegarde (bascule de la story 4.6) : sa base, qui garde ses
 # données, archive désormais dans une génération neuve ; une sauvegarde de base suit, plus bas.
-[ "$(sv_generation)" -ge 1 ] || sauvegardes_generation_neuve
+BASCULE=""
+if [ "$(sv_generation)" -lt 1 ]; then BASCULE=1; sauvegardes_generation_neuve; fi
 sauvegardes_brancher
 
 etape "secrets d'amorçage (clés age de TEST, valeurs fictives tirées une fois, gardées chiffrées)"
@@ -227,6 +228,14 @@ attendre_keycloak
 attendre_ks 1200s briques-zone-1
 kubectl -n donnees rollout status statefulset/garage --timeout=300s >/dev/null || echec "Garage non prêt"
 kubectl -n donnees wait cluster/os-pg --for=condition=Ready --timeout=900s >/dev/null || echec "os-pg non prête"
+if [ -n "$BASCULE" ]; then
+  # L'instance garde l'adresse et les identifiants d'archive lus à son démarrage (constaté le
+  # 2026-12-12, story 4.4) : après la bascule vers le Garage de sauvegarde, elle est redémarrée.
+  kubectl -n donnees delete pod -l cnpg.io/cluster=os-pg --wait=true --timeout=180s >/dev/null || echec "redémarrage de os-pg après la bascule"
+  timeout 600 bash -c 'until kubectl -n donnees wait cluster/os-pg --for=condition=Ready --timeout=10s >/dev/null 2>&1; do sleep 5; done' \
+    || echec "os-pg ne revient pas après la bascule"
+  echo "  os-pg redémarrée : archive vers le Garage de sauvegarde (os-pg-g$(sv_generation))"
+fi
 garage_ouvrir
 garage_buckets
 garage_fermer
