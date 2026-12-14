@@ -2,13 +2,17 @@
 
 ## Statut
 
+**Accepté** par le PO (Gilles) le 2026-12-14 : « Signe l'ADR-020 tel quel, vas-y ». La signature
+est celle du PO, consignée par l'agent ; version acceptée : celle du commit `12011b3`, sans
+changement.
+
 **Proposé** le 2026-12-14 par l'agent superviseur de la tranche, story 4.6.
 
 Seule la **destination** est tranchée par le PO, le 2026-12-14 (registre, arbitrage
 « 4.6 · ce qui survit hors du poste ») : « Garage de sauvegarde à part », c'est-à-dire que les
 sauvegardes vivent dans un Garage hors de la grappe, où CNPG archive directement et que la
 reconstruction relit. L'option écartée était une copie chiffrée hors de la grappe par un client S3
-en conteneur. **Tout le reste de cet ADR est une proposition**, à signer par le PO.
+en conteneur. Le reste de cet ADR, proposé par l'agent, est signé tel quel par le PO le même jour.
 
 ## Contexte
 
@@ -29,7 +33,7 @@ en conteneur. **Tout le reste de cet ADR est une proposition**, à signer par le
 - Le registre des clés publiques de l'OS est en mémoire (`kongruenz-memoire`) ; l'OS relit le
   trousseau dans OpenBao. Sans l'ancienne clé de transit, la chaîne restaurée lirait « rompue ».
 
-## Décision proposée
+## Décision
 
 1. **Garage de sauvegarde.** Un conteneur Docker sur le poste (`kz-sauvegardes-<instance>`), image
    `GARAGE_IMAGE` déjà épinglée (`deploiement/versions.env`), un nœud. Ses données vivent hors du
