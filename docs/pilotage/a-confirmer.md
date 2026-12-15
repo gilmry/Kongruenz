@@ -225,13 +225,19 @@ fédérations. Les points qui en dépendent restent marqués.
 | 176 | `docs/pilotage/attente-l3b.md` | `## L3b-3 — Codes de refus du déploiement et leur statut HTTP` | `nature_non_admise` et `meme_demandeur` en 403, `non_autorisee` et `cible_differente` en 422 ; contrat 0.4.0 additif | toujours marqué | attente-l3b L3b-3 ; attente-l2 L2-5, option 2 décidée par le PO le 2026-12-14 ; attente-associe B-6 | PO |
 | 177 | `docs/pilotage/attente-l3b.md` | `## L3b-4 — La vue montre ce qui est signé` | la vue des demandes sert la cible signée du fait `Autorisee` sans rejouer les règles du domaine, après en avoir vérifié signature et chaînage | toujours marqué | attente-l3b L3b-4 ; ADR-019 § 3 | PO |
 | 178 | `docs/pilotage/attente-l3b.md` | `## L3b-5 — Exigences nommées par les mutants de L.3b` | les mutants de L.3b nomment R-L3b-1 à R-L3b-4, ADR-019 ayant atteint le plafond de cinq | toujours marqué | attente-l3b L3b-5 | PO, gardien des mutants |
+| 179 | `docs/pilotage/attente-l5.md` | `## L5-1 — Relever la grappe livrée pour les clients machine de L.3 (fiche n° 1)` | grappe livrée relevée par le chemin de 4.6 (preuve, destruction, reconstruction), applications relivrées, secrets d'applications indéchiffrables mis de côté | toujours marqué | attente-l5 L5-1 ; fiche du 2026-12-15 n° 1, L3-5 | PO |
+| 180 | `docs/pilotage/attente-l5.md` | `## L5-2 — Une version de pile par commit, exacte et non une plage (fiche n° 2, E-12)` | pile d'application versionnée par commit et épinglée exactement par la HelmRelease de l'artefact, plutôt qu'une plage | toujours marqué | attente-l5 L5-2 ; attente-4.5 E-12 | PO |
+| 181 | `docs/pilotage/attente-l5.md` | `## L5-3 — kubectl absent du PATH fixe de l'exécutant sur ce poste` | kubectl posé à /usr/local/bin dans un espace de noms de montage privé pour le seul exécutant | toujours marqué | attente-l5 L5-3 ; Sluis L4-12 | PO |
+| 182 | `docs/pilotage/attente-l5.md` | `## L5-4 — Publier sans déployer (--publier)` | publication de l'étiquette du commit seule, « dev » inchangé | toujours marqué | attente-l5 L5-4 ; Sluis ADR-047 § 4 | PO |
+| 183 | `docs/pilotage/attente-l5.md` | `## L5-5 — Après L.5, la source des applications reste épinglée` | la source reste épinglée ; le chemin du harnais ne déploie plus les applications d'une grappe épinglée | toujours marqué | attente-l5 L5-5 ; L4b-10 | PO |
+| 184 | `docs/pilotage/attente-l5.md` | `## L5-6 — Le jeton de l'exécutant échoit pendant la réconciliation` | jeton machine gardé jusqu'à son échéance puis renouvelé (correctif Sluis sur branche locale) | toujours marqué | attente-l5 L5-6 | PO |
 
 ## Décompte
 
-178 marquages, 159 lignes (une ligne peut couvrir plusieurs marquages voisins) :
+184 marquages, 165 lignes (une ligne peut couvrir plusieurs marquages voisins) :
 
 - **confirmé** : 13 lignes (n° 5, 19, 33, 40, 44, 50, 51, 58, 134, 137, 140, 143, 144), sur trois sources (S1, S2, S5) ;
-- **toujours marqué** : 120 lignes, dont 13 « en partie » (n° 30, 43, 46, 47, 48, 57, 59, 63, 65, 73, 94, 97, 141) ; S3 et S4
+- **toujours marqué** : 126 lignes, dont 13 « en partie » (n° 30, 43, 46, 47, 48, 57, 59, 63, 65, 73, 94, 97, 141) ; S3 et S4
   ne lèvent les restaurations qu'en partie, partout où elles sont citées ;
 - **tranché par le PO** : 9 lignes (n° 2, 3, 31, 32, 38, 72, 92, 98, 145 : A6, A9, R1, ADR-018,
   décision du 2026-12-12 sur les applications déployables) ;
