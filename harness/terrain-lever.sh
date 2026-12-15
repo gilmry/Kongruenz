@@ -279,9 +279,11 @@ pousser_artefact() {
   sed -i "s|http://127.0.0.1:30080/|http://127.0.0.1:$(port_hote 30080)/|" "$ART/applicatif/os/poste-k3d-dev/instance.yaml"
   grep -rl 'PRIVATE KEY\|AGE-SECRET-KEY' "$ART" | grep -q . && echec "une clé privée dans l'artefact"
   rev="$(git -C "$KZ_RACINE" branch --show-current 2>/dev/null || echo local)@sha1:$(git -C "$KZ_RACINE" rev-parse HEAD 2>/dev/null || echo 0000000000000000000000000000000000000000)"
-  timeout 120 flux push artifact "oci://127.0.0.1:$KZ_REGISTRE_PORT/kongruenz/deploiement:dev" --path="$ART" \
-    --source="$KZ_GRAPPE" --revision="$rev" >"$T/push.log" 2>&1 || { cat "$T/push.log"; echec "poussée de l'artefact"; }
-  echo "  artefact poussé ($rev)"
+  # Même règle que livrer-applications.sh : un deploiement/ non propre n'est pas le commit (L4b-5).
+  [ -z "$(git -C "$KZ_RACINE" status --porcelain -- deploiement 2>/dev/null)" ] || rev="$rev-modifie"
+  publier_artefact "oci://127.0.0.1:$KZ_REGISTRE_PORT/kongruenz/deploiement" "$ART" "$KZ_GRAPPE" "$rev" \
+    >"$T/push.log" 2>&1 || { cat "$T/push.log"; echec "poussée de l'artefact"; }
+  echo "  artefact poussé ($rev), étiquette du commit : $(etiquette_commit "$rev" || echo aucune)"
 }
 
 # amorcer_flux : sources et Kustomizations de l'instance ; le registre de l'instance remplace celui

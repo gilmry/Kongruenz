@@ -253,9 +253,9 @@ done
 rev="$(git -C "$KZ_RACINE" branch --show-current)@sha1:$(git -C "$KZ_RACINE" rev-parse HEAD)"
 [ -z "$(git -C "$KZ_RACINE" status --porcelain -- deploiement)" ] || rev="$rev-modifie"
 rm -rf "$ART/poste-k3d/local"
-timeout 120 flux push artifact "oci://$REG/kongruenz/applications:dev" --path="$ART" --source="$KZ_GRAPPE" --revision="$rev" \
+publier_artefact "oci://$REG/kongruenz/applications" "$ART" "$KZ_GRAPPE" "$rev" \
   >"$T/push.log" 2>&1 || { cat "$T/push.log"; echec "poussée de l'artefact"; }
-echo "  artefact kongruenz/applications:dev ($rev)"
+echo "  artefact kongruenz/applications:dev ($rev), étiquette du commit : $(etiquette_commit "$rev" || echo aucune)"
 
 etape "Flux : sources et Kustomizations des applications"
 kustomize build "$D/poste-k3d/flux-applications" | sed "s|k3d-kongruenz-registre:5000|k3d-$KZ_REGISTRE:5000|g" >"$T/amorce.yaml"
