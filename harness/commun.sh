@@ -50,3 +50,29 @@ for p in json.load(sys.stdin)["packages"]:
     if p["name"] not in exclus:
         print("-p", p["name"])' "$exclus"
 }
+
+# etiquette_commit <révision> : l'étiquette par commit d'un artefact OCI (story L.4c, décision du PO
+# du 2026-12-15, écart à Sluis ADR-047 § 4 fermé) : le commit (40 hexadécimaux) d'une révision
+# « <branche>@sha1:<commit> » propre ; rien, et 1, pour une révision « -modifie » ou sans commit.
+# L'exécutant de Sluis n'épingle que l'étiquette du commit autorisé : un arbre modifié n'en a pas.
+etiquette_commit() {
+  local c="${1##*@sha1:}"
+  [[ "$1" == *@sha1:* && "$c" =~ ^[0-9a-f]{40}$ && "$c" != 0000000000000000000000000000000000000000 ]] || return 1
+  printf '%s\n' "$c"
+}
+
+# publier_artefact <dépôt oci, sans étiquette> <dossier> <source> <révision> : une révision propre
+# est poussée sous l'étiquette de son commit, puis ce même artefact reçoit l'étiquette « dev » ;
+# l'étiquette du commit ne désigne donc jamais que ce qui a été poussé depuis lui. Une révision
+# modifiée n'est poussée que sous « dev ». Un même commit repoussé (secrets régénérés) remplace
+# l'artefact de son étiquette.
+publier_artefact() {
+  local depot="$1" e
+  if e="$(etiquette_commit "$4")"; then
+    timeout 120 flux push artifact "$depot:$e" --path="$2" --source="$3" --revision="$4" || return 1
+    timeout 120 flux tag artifact "$depot:$e" --tag dev || return 1
+  else
+    echo "révision $4 : arbre modifié ou sans commit, aucune étiquette par commit"
+    timeout 120 flux push artifact "$depot:dev" --path="$2" --source="$3" --revision="$4" || return 1
+  fi
+}

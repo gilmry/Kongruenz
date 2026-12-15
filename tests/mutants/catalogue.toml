@@ -937,3 +937,29 @@ fichier = "modules/deploiement/deploiement-application/src/vue.rs"
 avant = "        if e.version() != derniere.next() || e.hash_precedent != precedent {\n"
 apres = "        if e.version() != derniere.next() {\n"
 tests = ["deploiement-http::la_vue_refuse_une_autorisation_non_verifiee_ou_mal_chainee"]
+
+# Story L.4c — étiquette par commit des artefacts OCI (décision du PO du 2026-12-15, écart à Sluis
+# ADR-047 § 4, publication du harnais, ADR-014) : seule une révision propre reçoit l'étiquette de son commit.
+[[mutant]]
+id = "M-L4c-1"
+protege = "ADR-014"
+fichier = "harness/commun.sh"
+avant = "\"$c\" =~ ^[0-9a-f]{40}$ &&"
+apres = "\"$c\" =~ ^[0-9a-f]{40} &&"
+tests = ["script:harness/autotest-etiquette.sh"]
+
+[[mutant]]
+id = "M-L4c-2"
+protege = "ADR-014"
+fichier = "harness/commun.sh"
+avant = " && \"$c\" != 0000000000000000000000000000000000000000 ]]"
+apres = " ]]"
+tests = ["script:harness/autotest-etiquette.sh"]
+
+[[mutant]]
+id = "M-L4c-3"
+protege = "ADR-014"
+fichier = "harness/commun.sh"
+avant = "  [[ \"$1\" == *@sha1:* && "
+apres = "  [[ "
+tests = ["script:harness/autotest-etiquette.sh"]
