@@ -19,7 +19,8 @@
 #   journaux  ni secret ni donnée personnelle (story 4.7) : harness/autotest-journaux.sh ;
 #   sauvegardes reconstruction (story 4.6) : archive vide refusée, amorce rendue : harness/autotest-sauvegardes.sh ;
 #   plancher les Containerfile non analysés → rouge : harness/autotest-containerfile.sh ;
-#   livraison étiquette par commit des artefacts OCI (story L.4c) : harness/autotest-etiquette.sh.
+#   livraison étiquette par commit des artefacts OCI (story L.4c) : harness/autotest-etiquette.sh ;
+#   l5        constats du déploiement consenti sur les objets Flux (story L.5) : harness/autotest-l5.sh.
 set -uo pipefail
 H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 T="$(mktemp -d)"
@@ -216,6 +217,7 @@ bash "$H/autotest-journaux.sh" || echec=1
 bash "$H/autotest-sauvegardes.sh" || echec=1
 bash "$H/autotest-containerfile.sh" || echec=1
 bash "$H/autotest-etiquette.sh" || echec=1
+bash "$H/autotest-l5.sh" || echec=1
 
 [ "$echec" -eq 0 ] && echo "harnais: 🟢 les gates savent rougir." || echo "harnais: 🔴 un gate passe au vert à tort."
 exit "$echec"

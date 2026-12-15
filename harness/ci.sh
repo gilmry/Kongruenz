@@ -29,6 +29,8 @@ fi
 # Terrain levé (k3d, plusieurs minutes, ~1 Go) : seulement sur demande. Se verrouille lui-même.
 if [ "${KONGRUENZ_TERRAIN:-}" = 1 ]; then
   run terrain  bash "$ROOT/harness/run-terrain.sh"   # refus par défaut prouvé sur poste-k3d × dev
+  # Story L.5 : contre la grappe LIVRÉE (kongruenz-livre, applications livrées) et le binaire sluis.
+  run l5       bash "$ROOT/harness/run-l5.sh"        # déploiement consenti de bout en bout, chemin rouge
 fi
 # Reconstruction (story 4.6, ADR-020) : trois levées complètes, ~1 h ; seulement sur demande.
 if [ "${KONGRUENZ_RECONSTRUCTION:-}" = 1 ]; then

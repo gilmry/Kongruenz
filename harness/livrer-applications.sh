@@ -10,6 +10,12 @@
 #         bash harness/livrer-applications.sh --couper-acces       arrête les accès du poste
 #         bash harness/livrer-applications.sh --retirer <app>      retire l'application (sa
 #                                                                   Kustomization, donc tout ce qu'elle porte)
+#         bash harness/livrer-applications.sh --publier [taginy] [carnet]
+#                                     story L.5 : publie sans déployer. Images, piles et artefact du
+#                                     commit poussés sous l'étiquette du commit SEULE (« dev » ne bouge
+#                                     pas) ; ni amorce Flux, ni attente, ni smoke. Exige un deploiement/
+#                                     propre. C'est l'exécutant de Sluis qui déploie, après consentement
+#                                     (harness/run-l5.sh).
 # Réglages : KZ_GRAPPE (kongruenz-livre), KZ_REGISTRE (kongruenz-registre-livre), KZ_REGISTRE_PORT
 # (5112), KZ_ATTENTE_GRAPPE (secondes d'attente que la grappe existe, défaut 0), KZ_ATTENTE_MEMOIRE
 # (secondes d'attente de 1,5 Go disponibles par application, défaut 1800).
@@ -93,6 +99,8 @@ controles_taginy() {
   return $r
 }
 
+PUBLIER_SEUL=""
+if [ "${1:-}" = --publier ]; then PUBLIER_SEUL=1; shift; fi
 case "${1:-}" in
   --etat|--acces|--couper-acces|--retirer)
     T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
@@ -116,7 +124,7 @@ case "${1:-}" in
     timeout 600 kubectl -n flux-system delete kustomization "application-$a" --wait=true || echec "retrait de $a"
     echo "livraison-applications: $a retirée (sa Kustomization a emporté sa plomberie, sa base et sa pile)"
     exit 0 ;;
-  -*) echo "usage : bash harness/livrer-applications.sh [taginy] [carnet] | --etat | --acces | --couper-acces | --retirer <app>"; exit 2 ;;
+  -*) echo "usage : bash harness/livrer-applications.sh [--publier] [taginy] [carnet] | --etat | --acces | --couper-acces | --retirer <app>"; exit 2 ;;
 esac
 apps=("$@"); [ ${#apps[@]} -gt 0 ] || apps=(taginy carnet)
 for a in "${apps[@]}"; do [ -n "${PORT[$a]:-}" ] || echec "application inconnue : $a"; done
@@ -139,6 +147,7 @@ echo "  grappe prête : opérateur CNPG et briques de la zone 1 (Garage) en plac
 
 etape "mémoire : 1,5 Go disponibles par application (${#apps[@]})"
 besoin=$((1536 * ${#apps[@]})); debut=$(date +%s)
+[ -n "$PUBLIER_SEUL" ] && besoin=0  # publier ne lève rien
 until [ "$(free -m | awk '/^Mem:/ {print $7}')" -ge "$besoin" ]; do
   [ $(( $(date +%s) - debut )) -lt "${KZ_ATTENTE_MEMOIRE:-1800}" ] || echec "moins de $besoin Mo disponibles après l'attente (free -m) : livraison reportée"
   echo "  [attente-memoire] $(free -m | awk '/^Mem:/ {print $7}') Mo disponibles, $besoin attendus"; sleep 30
@@ -242,19 +251,32 @@ if printf '%s\n' "${apps[@]}" | grep -qx taginy; then
 fi
 
 etape "charts des piles d'application et artefact OCI au registre local"
+rev="$(git -C "$KZ_RACINE" branch --show-current)@sha1:$(git -C "$KZ_RACINE" rev-parse HEAD)"
+[ -z "$(git -C "$KZ_RACINE" status --porcelain -- deploiement)" ] || rev="$rev-modifie"
+[ -n "$PUBLIER_SEUL" ] && ! etiquette_commit "$rev" >/dev/null && echec "--publier : deploiement/ modifié ($rev), aucun commit à publier"
 mkdir -p "$T/pile"; cp -r "$ART/applicatif" "$T/pile/"
 for c in "$T"/pile/applicatif/applications/*/*/Chart.yaml; do helm dependency build "$(dirname "$c")" >/dev/null 2>&1 || echec "dépendances de $(dirname "$c")"; done
 for a in "${apps[@]}"; do
+  # Une version de pile par commit (E-12, fiche n° 2) : la HelmRelease de l'artefact l'épingle exactement.
+  base="$(sed -n 's/^version: *//p' "$T/pile/applicatif/piles/$a/Chart.yaml")"
+  v="$(version_pile "$base" "$rev")"
+  hr="$ART/applicatif/applications/$a/poste-k3d-dev/$a.yaml"
+  [ "$(grep -c "^      version: $base\$" "$hr")" = 1 ] || echec "HelmRelease de $a : une ligne « version: $base » attendue sous chart.spec"
+  sed -i "s/^      version: $base\$/      version: $v/" "$hr"
   helm dependency build "$T/pile/applicatif/piles/$a" >/dev/null 2>&1 || echec "dépendances de pile-$a"
-  helm package "$T/pile/applicatif/piles/$a" -d "$T/pile" >/dev/null || echec "empaquetage de pile-$a"
-  timeout 120 helm push "$T/pile/pile-$a-0.1.0.tgz" "oci://$REG/applications/charts" --plain-http >/dev/null 2>&1 || echec "poussée de pile-$a"
-  echo "  pile-$a 0.1.0 : empaquetée depuis la branche, poussée"
+  helm package "$T/pile/applicatif/piles/$a" --version "$v" -d "$T/pile" >/dev/null || echec "empaquetage de pile-$a"
+  timeout 120 helm push "$T/pile/pile-$a-$v.tgz" "oci://$REG/applications/charts" --plain-http >/dev/null 2>&1 || echec "poussée de pile-$a"
+  echo "  pile-$a $v : empaquetée depuis la branche, poussée, épinglée par la HelmRelease de l'artefact"
 done
-rev="$(git -C "$KZ_RACINE" branch --show-current)@sha1:$(git -C "$KZ_RACINE" rev-parse HEAD)"
-[ -z "$(git -C "$KZ_RACINE" status --porcelain -- deploiement)" ] || rev="$rev-modifie"
 rm -rf "$ART/poste-k3d/local"
-publier_artefact "oci://$REG/kongruenz/applications" "$ART" "$KZ_GRAPPE" "$rev" \
+KZ_PUBLIER_SANS_DEV="$PUBLIER_SEUL" publier_artefact "oci://$REG/kongruenz/applications" "$ART" "$KZ_GRAPPE" "$rev" \
   >"$T/push.log" 2>&1 || { cat "$T/push.log"; echec "poussée de l'artefact"; }
+if [ -n "$PUBLIER_SEUL" ]; then
+  echo "  artefact kongruenz/applications:$(etiquette_commit "$rev") ($rev) ; « dev » et la grappe inchangés"
+  echo ""
+  echo "livraison-applications: 🟢 publiées sans déploiement (${apps[*]}) : l'exécutant de Sluis déploie ce commit après consentement"
+  exit 0
+fi
 echo "  artefact kongruenz/applications:dev ($rev), étiquette du commit : $(etiquette_commit "$rev" || echo aucune)"
 
 etape "Flux : sources et Kustomizations des applications"
