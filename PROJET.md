@@ -84,9 +84,9 @@ kit-origine: —
 | verify structurel | 🟢 | 2026-12-13 `fd08e1d` | `bash harness/verify.sh` |
 | lint (clippy -D warnings) | 🟢 | 2026-12-13 `fd08e1d` | `bash harness/run-lint.sh` |
 | tests (unit) | 🟢 | 2026-12-13 `fd08e1d` | `bash harness/run-tests.sh` |
-| mutants (86 déclarés, 86 tués) | 🟢 | 2026-12-13 (head de 4.5b) | `bash harness/run-mutants.sh` |
-| harnais (les gates savent rougir) | 🟢 | 2026-12-13 `fd08e1d` | `bash harness/autotest.sh` |
-| ci-complet (Foyer) | 🟢 | 2026-12-12 | `bash <foyer>/pilote/gates/ci-complet.sh .` |
+| mutants (114 déclarés, 114 tués) | 🟢 | 2026-12-16, `ci.sh` sur `cc6adf1` (L.5) | `bash harness/run-mutants.sh` |
+| harnais (les gates savent rougir) | 🟢 | 2026-12-16, `ci.sh` sur `cc6adf1` (L.5 : autotest-l5, autotest-etiquette étendu) | `bash harness/autotest.sh` ; `bash harness/ci.sh` complet vert sur `cc6adf1` (verify, plancher, lint, unit, contrat, doc-vivante, mutants, rendu 568, harnais, a-confirmer ; services non joué), scripts identiques jusqu'à la tête de `story/L5-bout-en-bout` |
+| ci-complet (Foyer) | 🟢 | 2026-12-16 (L.5) | `bash <foyer>/pilote/gates/ci-complet.sh .` (13 gates bloquants rejoués par `ci.sh`) |
 | rendu (terrain) | 🟢 | 2026-12-12 | 155 vérifications, sur `story/4-terrain` |
 | terrain (k3d levé) | 🟢 | 2026-12-13 (head de 4.5b) | briques 4.3 et 4.4, OS d'associé branché (4.5b) : `/pret` 200, flux 1 à 5, révocation et A-9 prouvés ; `KONGRUENZ_TERRAIN=1` |
 | doc-vivante | 🟢 | 2026-12-13 `fd08e1d` | cinq flux liés, dans `ci.sh` depuis le 2026-12-12 |

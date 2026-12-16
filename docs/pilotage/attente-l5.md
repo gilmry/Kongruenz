@@ -16,6 +16,24 @@ réversibles sans coût), dans la grappe de développement, données fictives.
 **Preuve** : gate `l5` (`bash harness/run-l5.sh`, joué par `ci.sh` si `KONGRUENZ_TERRAIN=1`),
 contre la grappe livrée `kongruenz-livre`. Passage du 2026-12-16 : voir `PROJET.md`, journal.
 
+**Application choisie : Carnet.** Une seule image (Taginy en a trois, plus Redis et un bucket
+Garage à préparer avant l'API), une santé et une page d'accueil déjà jouées par le gate
+`applications`, et la plus légère pour un poste de 7 Go. Taginy partage la source `applications` :
+elle suit chaque commit autorisé pour Carnet (L4b-10), sans être constatée par l'exécutant.
+
+**Demandes écrites le 2026-12-16** (flux `deploiement.demande`, données fictives) :
+
+| Demande | Commit | Issue |
+|---|---|---|
+| `800a66cf-9601-4360-9ef9-17c8a0634b9e` | `6594c5c` | `appliquee`, empreinte `sha256:ca7eaed4…`, depuis une source qui suivait `dev` (premier passage) |
+| `0030eaae-4366-4ae8-8b22-1cad3d454eca` | `e7cfd52` (jamais publié) | restée `autorisee` (jeton échu, L5-6), puis relancée avec le binaire corrigé : `echouee`, `revision_introuvable` |
+| `7c73c4ec-def8-4938-8d2b-b3d5772908ce` | `cc6adf1` | `appliquee`, empreinte `sha256:c9ab2d8e…`, pile `0.1.0-gcc6adf13c8fc` (second passage, vert) |
+| `144563d8-48c6-4c02-9709-0f60b9e045a0` | `86552db` (jamais publié) | `echouee`, `revision_introuvable` ; source sur l'étiquette absente, dernier artefact gardé |
+| `07396ed2-76f9-4838-a600-7f5ce44b16ec` | `cc6adf1` | `appliquee` (retour au vert ; grappe finale épinglée sur `cc6adf1`) |
+
+Chaque chaîne rejouée par `GET /v1/audit/deploiement.demande/{id}/verification` : intacte, 3
+entrées (`Demandee`, `Autorisee`, compte rendu).
+
 ## L5-1 — Relever la grappe livrée pour les clients machine de L.3 (fiche n° 1) · [à confirmer] par le PO
 
 **Contexte.** La grappe livrée importait le royaume `kongruenz-tranche` avant L.3 ; l'opérateur ne
@@ -51,6 +69,7 @@ a déjà pour une version donnée (E-12). La `HelmRelease` d'un artefact ne chan
 à l'autre, la `Kustomization` reste prête, et l'exécutant constate « appliquée » (il ne lit que la
 `Kustomization`) sur une pile qui peut être celle d'un autre commit (déduction : le cas fautif
 lui-même n'a pas été rejoué en grappe ; le mécanisme est celui observé pour la pile de l'OS en 4.5).
+**Non prouvé en grappe pour les applications : corrigé par précaution.**
 
 - **Option appliquée** : chaque commit propre a sa version, `<base>-g<12 caractères du commit>`
   (`version_pile`, `harness/commun.sh`) ; `livrer-applications.sh` empaquette la pile sous cette
@@ -92,8 +111,13 @@ source suit `dev` (toute grappe avant son premier passage de l'exécutant, et ap
 
 - **Option appliquée** : `KZ_PUBLIER_SANS_DEV=1` et `livrer-applications.sh --publier` : seule
   l'étiquette du commit est poussée, `dev` et la grappe ne bougent pas, une révision modifiée est
-  refusée. Le gate `l5` le vérifie (75 s, plus que l'intervalle de la source : rien d'appliqué).
-  Autotest et mutants `M-R-L5-1-1`, `M-R-L5-1-2`.
+  refusée. Autotest et mutants `M-R-L5-1-1`, `M-R-L5-1-2`.
+- **Portée de la preuve en grappe** : le gate `l5` attend 75 s (plus que l'intervalle de la
+  source) puis vérifie que rien n'a été appliqué. Ce contrôle n'a de force qu'au **premier**
+  passage, quand la source suivait `dev` (demande `800a66cf-…`, origine restée `dda2fa5` après la
+  publication de `6594c5c`). Dès que la source est épinglée (ou vise une étiquette absente), il est
+  vide : seul l'autotest tient alors. **Suite proposée** : comparer, au registre, l'empreinte de
+  `dev` avant et après la publication.
 - **Autres options** : garder une seule publication avec `dev` (fenêtre où Flux applique ce que
   porte `dev`, écart à Sluis ADR-047 § 4) ; ne plus jamais pousser `dev` pour les applications
   (l'amorce du harnais pointerait alors une étiquette absente).
@@ -160,9 +184,10 @@ Lues sur la grappe livrée (k3s v1.37.3, Flux v2.10.2), source `applications` et
 
 Aucune hypothèse n'est fausse : rien n'a été corrigé dans Sluis (aucune branche `story/L5-…`).
 
-**Constat de séquence** (journal de la source pendant le chemin vert) : dès le correctif de
-l'étiquette, la source tire `<commit>@sha256:X` et la Kustomization, qui suit sa source, applique X
-**avant** l'épinglage ; l'exécutant épingle ensuite la même empreinte X et constate. Le contenu
+**Constat de séquence** (journal de la source pendant le chemin vert ; **déduction** pour la
+Kustomization : son historique regroupe les passages par contenu et ne départage pas) : dès le
+correctif de l'étiquette, la source tire `<commit>@sha256:X` ; la Kustomization, qui suit sa
+source, applique alors sans doute X **avant** l'épinglage ; l'exécutant épingle ensuite la même empreinte X et constate. Le contenu
 appliqué est celui du commit autorisé, mais pendant quelques secondes la grappe suit une étiquette
 (mutable : un commit repoussé remplace son artefact, L.4c). Pas d'arrêt : le constat final porte sur
 l'empreinte épinglée.
