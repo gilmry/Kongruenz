@@ -35,7 +35,9 @@ réimporte jamais un royaume existant (`--override=false`, E-9), donc ni `deploi
   (`~/.local/state/kongruenz-applications/secrets-chiffres`), visent la clé age de la zone 1 de la
   grappe détruite : `livrer-applications.sh` les aurait « repris » sans voir qu'ils sont
   indéchiffrables. Ils ont été **mis de côté** (`secrets-chiffres.avant-L5-releve-2026-12-15`, rien
-  supprimé) et retirés à neuf.
+  supprimé) et retirés à neuf. (d) À la reconstruction, le premier pod du Job d'import du royaume
+  a été tué par manque de mémoire (limite 512 Mio, `OOMKilled`) ; le second a importé le royaume
+  (Job `Complete`, import `Done`). À surveiller : la marge de cette limite est mince.
 - **Autres options** : portée par défaut et royaume renommé (fiche n° 1, option 2) ; supprimer le
   `KeycloakRealmImport` pour forcer un import (perd les sessions, hors chemin prouvé).
 - **Suites proposées** : faire refuser par `livrer-applications.sh` des secrets que la clé de la
@@ -105,9 +107,15 @@ commit de la demande de Carnet, ce qui était attendu).
 - **Option appliquée** : garder. Le chemin du harnais (`livrer-applications.sh` sans option) ne
   déploie plus les applications d'une grappe épinglée : voir le constat ci-dessous. Après L.5, on
   publie (`--publier`) puis on demande et consent.
-- **Constat (2026-12-16)** : voir « Ce que l'amorce du harnais fait d'une source épinglée » plus bas.
+- **Constat (2026-12-16, `kubectl apply --dry-run=server` de l'amorce sur la source épinglée)** :
+  `spec.ref` devient `{"digest":"sha256:…","tag":"dev"}`. L'amorce remet l'étiquette `dev` mais ne
+  retire pas l'empreinte, que `kubectl apply` ne connaît pas : la source reste épinglée, et une
+  livraison du harnais attend une `Kustomization` prête sur l'ancien artefact sans rien déployer de
+  neuf, **en silence** (ses contrôles d'images passent si les images n'ont pas changé).
 - **Autres options** : l'amorce du harnais lève l'empreinte et revient à `dev` (contourne le
-  consentement en développement) ; une source par application (L4b-10, ADR-048).
+  consentement en développement) ; l'amorce refuse une source épinglée et renvoie vers
+  `--publier` puis une demande (recommandé : ni contournement ni silence) ; une source par
+  application (L4b-10, ADR-048).
 
 ## L5-6 — Le jeton de l'exécutant échoit pendant la réconciliation · corrigé dans Sluis, [à confirmer] par le PO
 
@@ -125,7 +133,8 @@ l'étiquette absente). Le même défaut frappe tout chemin vert plus long que 30
   puis vert (`edge_un_jeton_echu_est_renouvele_avant_le_compte_rendu`) ; le test « un seul jeton
   pour une demande entière » reste vrai quand la demande tient dans la vie du jeton. La fusion sur
   `main` de Sluis est une décision du PO. La demande restée « autorisee » a été relancée avec le
-  binaire corrigé (voir le journal de `PROJET.md`).
+  binaire corrigé : `échec constaté, motif revision_introuvable (constat accepté)`, sortie 2 ; le
+  gate `l5` complet a ensuite été rejoué vert avec ce binaire.
 - **Autres options** : un jeton neuf pour chaque compte rendu (plus simple, une demande de jeton
   de plus à chaque fois) ; allonger la vie des jetons du client `deploiement-executant` au-delà du
   délai (élargit la fenêtre d'un jeton volé) ; raccourcir le délai sous 300 s (faux
@@ -167,5 +176,7 @@ l'empreinte épinglée.
   n° 4) n'a donc pas été mesuré.
 - Taginy n'est pas constatée par l'exécutant (elle a suivi la source, L4b-10).
 - Un compte rendu relancé (`doublon`) ; la mémoire de la grappe sous l'exécutant.
-- Le binaire `sluis` est celui de `main` de Sluis (`69872b0`), construit hors de son dossier
-  `target/` (celui-ci a disparu pendant la session) : `KZ_SLUIS_BIN` le désigne.
+- Le gate vert a joué le binaire `sluis` de la branche locale `story/L5-jeton-renouvele` de Sluis
+  (`a353c4f`, non fusionnée) : sur `main` de Sluis (`69872b0`), le chemin rouge sort en 1 (L5-6).
+  Binaire construit hors du dossier `target/` de Sluis (celui-ci a disparu pendant la session) :
+  `KZ_SLUIS_BIN` le désigne.
