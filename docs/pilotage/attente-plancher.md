@@ -113,6 +113,44 @@ script joué dans la copie, rouge s'il sort en erreur, sélection vide s'il n'é
 - **Option 1 (recommandée).** Garder les deux.
 - **Option 2.** Ajouter `LETTRE-n` à la forme de `protege`, et renommer.
 
+### C-6 · Signal du 2026-12-16 : nouvelles failles hautes de la base Trivy
+
+Mainteneur sécurité, `correctif-securite`, branche `correctif/images-2026-12-16` (depuis `main`
+`8355924`). Hautes seulement, aucune critique nouvelle : CVE-2026-97044, 97047, 97048, 97049, 97053
+(Go stdlib, golang.org/x/net), CVE-2026-150246 (shadow), CVE-2026-119586 (sqlite-libs),
+CVE-2026-137717 (krb5-libs). Sources officielles vérifiées le 2026-12-16 : publications GitHub et
+empreintes des tags aux registres.
+
+- **Montées faites.** `PLANCHER_PG_IMAGE` : le tag `18.7-alpine` pointe une reconstruction (Alpine
+  3.25.1) sans la faille krb5, gosu inchangé (ses constats suivent l'empreinte, échéances
+  inchangées). Taginy API reconstruite au même commit `0e856aec` par `harness/image-applications.sh`
+  (son Dockerfile met les paquets à niveau) : shadow corrigé ; le site garde son empreinte.
+- **Constats datés (échéance 2027-01-15).** Flux (trois contrôleurs), opérateur CloudNativePG 1.31.0,
+  OpenBao 2.7.3 : dernières publications, tags inchangés. PostgreSQL 19.0 de CNPG : la construction
+  courante du tag (`sha256:03e8e859…`) porte encore la faille shadow. Carnet : son Dockerfile ne met
+  pas les paquets à niveau et la base `debian:bookworm-slim` courante porte la faille ; la
+  correction est dans le dépôt de Carnet. k3s : v1.37.4+k3s1 publiée le 2026-12-16 avec
+  `prerelease: true` ; l'arbitrage « attendre la stable » est inchangé.
+- **Échéance la plus proche, inchangée** : 2026-12-19 (CVE-2025-68121, critique de gosu ; CVE-2026-135388
+  et 135389, critiques de k3s, prolongeables au 2026-12-26 selon la décision du 2026-12-13). Rien
+  n'a été prolongé ici.
+
+Décisions pour le PO :
+
+- **C-6a · Taginy API sur la grappe livrée.** La nouvelle empreinte n'est ni publiée au registre ni
+  livrée (`kongruenz-livre` tourne l'ancienne, sa source est épinglée par une demande consentie).
+  **Option 1 (recommandée)** : une demande de relivraison à part, après fusion. **Option 2** :
+  attendre la prochaine relivraison prévue.
+- **C-6b · PostgreSQL 19.0 de CNPG.** La construction courante du tag (`sha256:03e8e859…`) ne porte
+  plus CVE-2026-136270 (glibc) mais garde CVE-2026-150246. **Option 1 (recommandée)** : réépingler
+  quand une construction corrige aussi shadow (une seule bascule des quatre bases CloudNativePG).
+  **Option 2** : réépingler dès maintenant (quatre manifestes et `versions.env`, PostgreSQL redémarré
+  à la prochaine relivraison).
+- **C-6c · Carnet.** **Option 1 (recommandée)** : correction dans le dépôt de Carnet (mise à niveau
+  des paquets dans `docker/Dockerfile`, comme Taginy), puis reconstruction et réépinglage ; elle
+  lèverait aussi les cinq constats Debian du 2026-12-12. **Option 2** : attendre une base
+  `debian:bookworm-slim` reconstruite.
+
 ## Propositions (fichiers qu'un agent ne modifie pas)
 
 - **P-1 · Registre, tableau des gates.** Ligne `plancher` : « secrets · deny · SBOM · images ·
