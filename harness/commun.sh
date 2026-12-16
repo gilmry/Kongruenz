@@ -66,13 +66,33 @@ etiquette_commit() {
 # l'étiquette du commit ne désigne donc jamais que ce qui a été poussé depuis lui. Une révision
 # modifiée n'est poussée que sous « dev ». Un même commit repoussé (secrets régénérés) remplace
 # l'artefact de son étiquette.
+# KZ_PUBLIER_SANS_DEV=1 (story L.5) : publier sans déployer. Seule l'étiquette du commit est poussée,
+# « dev » ne bouge pas : une source qui suit « dev » reste où elle est, et c'est l'exécutant de Sluis
+# qui déploie ce commit après un consentement nommé. Une révision modifiée, sans étiquette, est
+# alors refusée (rien à publier).
 publier_artefact() {
   local depot="$1" e
   if e="$(etiquette_commit "$4")"; then
     timeout 120 flux push artifact "$depot:$e" --path="$2" --source="$3" --revision="$4" || return 1
+    [ "${KZ_PUBLIER_SANS_DEV:-}" = 1 ] && { echo "étiquette « dev » laissée en place (publication sans déploiement)"; return 0; }
     timeout 120 flux tag artifact "$depot:$e" --tag dev || return 1
+  elif [ "${KZ_PUBLIER_SANS_DEV:-}" = 1 ]; then
+    echo "révision $4 : arbre modifié ou sans commit, rien à publier sans déploiement"; return 1
   else
     echo "révision $4 : arbre modifié ou sans commit, aucune étiquette par commit"
     timeout 120 flux push artifact "$depot:dev" --path="$2" --source="$3" --revision="$4" || return 1
   fi
+}
+
+# version_pile <version de base> <révision> : la version d'une pile Helm d'application (story L.5,
+# attente-4.5 E-12, fiche du 2026-12-15 n° 2). Une pile repoussée sous la même version reste
+# l'ancienne chez Flux (source-controller compare la version, pas le contenu) : chaque commit
+# propre a donc sa version, « <base>-g<12 premiers caractères du commit> », épinglée exactement par
+# la HelmRelease de l'artefact de ce commit ; une révision modifiée reçoit une version unique,
+# « <base>-modifie.<secondes depuis l'époque> ». Une plage de versions ne convient pas : elle
+# prendrait la pré-version la plus haute dans l'ordre de SemVer (lexical), pas celle du commit.
+version_pile() {
+  local e
+  if e="$(etiquette_commit "$2")"; then printf '%s-g%s\n' "$1" "${e:0:12}"
+  else printf '%s-modifie.%s\n' "$1" "$(date +%s)"; fi
 }
