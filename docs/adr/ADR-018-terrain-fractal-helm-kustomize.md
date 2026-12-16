@@ -41,7 +41,7 @@
 - `staging` et `production` existent dès maintenant comme valeurs, sans aucun secret ni domaine réel.
 - Réversible : déplacer des répertoires ne touche à aucune donnée.
 
-## Amendement proposé au § 0 (2026-12-14, story 4.6, ADR-020) — non signé
+## Amendement au § 0 (2026-12-14, story 4.6, ADR-020) — signé par le PO le 2026-12-16 (« tout validé »)
 
 **Proposé** par l'agent superviseur de la tranche, à signer par le PO. Le § 0 place `archives-base`
 et `sauvegardes-confiance` dans le Garage de la grappe (zone 1). Proposition : ces deux buckets vivent

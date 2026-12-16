@@ -96,3 +96,10 @@ version_pile() {
   if e="$(etiquette_commit "$2")"; then printf '%s-g%s\n' "$1" "${e:0:12}"
   else printf '%s-modifie.%s\n' "$1" "$(date +%s)"; fi
 }
+
+# source_epinglee <spec.ref.digest lu sur la grappe> : vrai si une demande consentie a épinglé la
+# source (story L.5) ; le harnais ne lève jamais cet épinglage (arrêt L5-5, décision du PO du
+# 2026-12-16) : on publie (--publier), puis on fait demander et consentir.
+source_epinglee() {
+  [ -n "${1:-}" ]
+}

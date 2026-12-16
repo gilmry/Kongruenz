@@ -989,3 +989,21 @@ fichier = "harness/commun.sh"
 avant = "printf '%s-g%s\\n' \"$1\" \"${e:0:12}\""
 apres = "printf '%s\\n' \"$1\""
 tests = ["script:harness/autotest-etiquette.sh"]
+
+# Arrêt L5-5 (décision du PO du 2026-12-16) : la livraison du harnais refuse une source épinglée
+# par une demande consentie, au lieu de ne rien déployer en silence.
+[[mutant]]
+id = "M-R-L5-5-1"
+protege = "R-L5-5"
+fichier = "harness/commun.sh"
+avant = "  [ -n \"${1:-}\" ]\n}\n"
+apres = "  false\n}\n"
+tests = ["script:harness/autotest-etiquette.sh"]
+
+[[mutant]]
+id = "M-R-L5-5-2"
+protege = "R-L5-5"
+fichier = "harness/livrer-applications.sh"
+avant = "  source_epinglee \"$emp_src\" && echec"
+apres = "  source_epinglee \"$emp_src\" && echo"
+tests = ["script:harness/autotest-etiquette.sh"]

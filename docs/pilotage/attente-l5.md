@@ -122,7 +122,7 @@ source suit `dev` (toute grappe avant son premier passage de l'exécutant, et ap
   porte `dev`, écart à Sluis ADR-047 § 4) ; ne plus jamais pousser `dev` pour les applications
   (l'amorce du harnais pointerait alors une étiquette absente).
 
-## L5-5 — Après L.5, la source des applications reste épinglée · [à confirmer] par le PO
+## L5-5 — Après L.5, la source des applications reste épinglée · tranché par le PO le 2026-12-16
 
 **Contexte.** L'exécutant laisse `spec.ref` = `{tag: <commit>, digest: <empreinte>}` sur la source
 `applications`. Toutes les applications de cette source suivent (L4b-10 : Taginy est passée au
@@ -140,6 +140,14 @@ commit de la demande de Carnet, ce qui était attendu).
   consentement en développement) ; l'amorce refuse une source épinglée et renvoie vers
   `--publier` puis une demande (recommandé : ni contournement ni silence) ; une source par
   application (L4b-10, ADR-048).
+
+**Décision du PO du 2026-12-16 (« tout validé »), option recommandée** : l'amorce refuse une
+source épinglée. `livrer-applications.sh` (hors `--publier`) lit `spec.ref.digest` de la source
+`applications` avant tout geste et s'arrête en rouge, en renvoyant vers `--publier` puis une demande
+consentie ; le harnais ne lève jamais un épinglage (`source_epinglee`, `harness/commun.sh`). Autotest
+dans `harness/autotest-etiquette.sh`, mutants `M-R-L5-5-1` et `M-R-L5-5-2` tués. Prouvé sur la grappe
+livrée le 2026-12-16 : sortie 1 à la garde, `spec.ref` inchangé (`cc6adf1`, même empreinte). Reste
+hors de cette garde : la source `deploiement` (terrain), qu'aucun exécutant n'épingle aujourd'hui.
 
 ## L5-6 — Le jeton de l'exécutant échoit pendant la réconciliation · corrigé dans Sluis, [à confirmer] par le PO
 
