@@ -116,8 +116,10 @@ Chaque étape s'ouvre sur un **événement**, jamais sur une date
 | 4. M.3 | K3s natif, un nœud, clés de production | au premier revenu |
 | 5. M.4 | grappe K3s, haute disponibilité | avec la croissance |
 
-Un **axe sécurité** (S.1 à S.9) court le long de ces étapes : durcissement de la grappe, journaux
-d'audit hors de portée, détection d'intrusion, runbook et registre des violations, dossier d'audit.
+Un **axe sécurité** (S.1 à S.11) court le long de ces étapes : durcissement de la grappe, journaux
+d'audit hors de portée, détection et isolation d'intrusion (Falco, Tetragon), gel forensique par l'API
+Checkpoint, runbooks générés et registre des violations, signalement préparé, dossier de diligence
+généré.
 C'est ce qui permet de répondre à un auditeur, et de notifier une violation à l'autorité de contrôle
 dans les 72 heures (RGPD, articles 32 et 33).
 

@@ -132,6 +132,8 @@ kit-origine: —
 | M.2 Marche 2 : k3d sur un VPS OVH, répétition en données fictives | ouverte à la clôture de 4.6 (décision du PO) | — | — | `docs/pilotage/feuille-de-route.md` | — | — | — |
 | M.3 Marche 3 : K3s natif, un nœud | ouverte au premier revenu ou aux premiers comptes réels | — | — | idem | — | — | — |
 | M.4 Marches 4 et 5 : grappe K3s | ouverte à la croissance | — | — | idem | — | — | — |
+| S.3 Journaux hors de portée, ancre externe de la chaîne d'audit (#15) | ouverte le 2026-12-16 par l'audit journaux et sauvegardes ; avec M.2 (deuxième machine) ; priorité 2 au planning 2027 | — | — | feuille de route S.3, ADR-020 | — | — | — |
+| D12 Sauvegardes verrouillées et restauration probante (#16) | ouverte le 2026-12-16 par le même audit ; verrou objet sur la cible de sauvegarde, test de restauration qui prouve un contenu et pas seulement un code de sortie ; priorité 2, après le palier 1 ; la modalité du verrou (Compliance ou Governance) et la rétention attendent l'arbitrage du PO (A11 du planning) | — | — | ADR-020, feuille de route S.8 | — | — | — |
 
 <!-- Télémétrie : relevée à la clôture de chaque story. Sans elle, le CSI n'a rien à recaler et les
      priors [caler] de l'abaque ne se resserrent jamais (gilmry/foyer#10). -->
@@ -254,6 +256,7 @@ parts d'OpenBao chiffrées dans `deploiement/poste-k3d/local/livre/` (ignoré pa
 
 ## Journal (chronologie courte)
 
+- 2026-12-16 — Audit journaux et sauvegardes (référentiel CyFun 2025 IMPORTANT, clauses de l'assureur) : #15 (S.3) et #16 (D12) ouvertes, priorité 2 au planning 2027 ; référentiels du dossier S.9 tranchés par le PO. Retour d'expérience pour S.4 et S.11 : Falco (observation) et Tetragon (audit, action `Post` seulement) tournent depuis ce jour sur l'hôte Compose de l'écosystème ; pics de démarrage mesurés 592 Mo (Falco) et 273 Mo (Tetragon), 75 à 130 Mo au repos, à prévoir dans le dimensionnement des nœuds de M.2. Restent au PO : verrou Compliance, second fournisseur de sauvegarde, rétention de 12 mois.
 - 2026-12-12 — Story 4.5 (`story/4.5-os-grappe`) : image de l'OS (Containerfile multi-étapes, distroless « static », utilisateur 10001, sans shell, 9,7 Mo) construite depuis les fichiers suivis, analysée par le plancher (Trivy, aucune faille, nomenclature CycloneDX) ; déployée par Flux (`os-zone-1`) à son empreinte, vérifiée sur le pod ; santé et refus de jetons (flux 4 en partie) prouvés dans la grappe ; latence p95 1,4 à 1,8 ms, OS 1 Mio. Flux 1, 2, 3, 5 et A-9 non prouvés : le binaire de `main` branche des ports absents. Arrêts E-1 à E-6 dans `docs/pilotage/attente-4.5.md` (E-3 : 172.28.0.0/16 pris sur le poste par un autre projet, sous-réseau devenu paramètre d'instance).
 
 - 2026-12-10 — Pilote lancé depuis la lettre de mission (Foyer `d62fccd` sur main) ; Q0 = nouveau ; registre créé.
