@@ -435,14 +435,14 @@ vulnerabilities:
     images: ["ghcr.io/cloudnative-pg/cloudnative-pg:1.31.0@sha256:6ed63fb1eabc68487e1abdc5ca70973ccb8caced885f887a8953f0260ca9293e"]
     paths: ["operator/manager_amd64", "operator/manager_arm64"]
     statement: >-
-      HIGH dans operator/manager_amd64, operator/manager_arm64 (golang.org/x/net v0.63.0 → 0.64.0) : conversion IDNA d'un nom d'hôte Unicode sans borne sur la taille des étiquettes DNS : consommation de processeur sur un nom long et invalide (déni de service). Atteignabilité non établie dans Kongruenz ; exposition : opérateur dans la grappe, sans service exposé hors des sondes et métriques ; noms d'hôte venus des objets Cluster que nous écrivons. CloudNativePG 1.31.0 reste la dernière publication au 2026-12-16 (GitHub cloudnative-pg/cloudnative-pg) et le tag pointe la même empreinte (ghcr.io) : aucune publication ne la corrige. Levée : publication de correctif (1.31.x). Constat daté, pas une acceptation.
+      HIGH dans operator/manager_amd64, operator/manager_arm64 (golang.org/x/net v0.63.0 → 0.64.0) : conversion IDNA d'un nom d'hôte Unicode sans borne sur la taille des étiquettes DNS : consommation de processeur sur un nom long et invalide (déni de service). Atteignabilité non établie dans Kongruenz ; brique du terrain du poste, données fictives. CloudNativePG 1.31.0 reste la dernière publication au 2026-12-16 (GitHub cloudnative-pg/cloudnative-pg) et le tag pointe la même empreinte (ghcr.io) : aucune publication ne la corrige. Levée : publication de correctif (1.31.x). Constat daté, pas une acceptation.
     constate_le: 2026-12-16
     expired_at: 2027-01-15
   - id: CVE-2026-97047
     images: ["ghcr.io/cloudnative-pg/cloudnative-pg:1.31.0@sha256:6ed63fb1eabc68487e1abdc5ca70973ccb8caced885f887a8953f0260ca9293e"]
     paths: ["operator/manager_amd64", "operator/manager_arm64"]
     statement: >-
-      HIGH dans operator/manager_amd64, operator/manager_arm64 (golang.org/x/net v0.63.0 → 0.64.0) : httputil.ReverseProxy : un serveur amont malveillant qui renvoie un très grand nombre de trailers provoque une consommation excessive (déni de service). Atteignabilité non établie dans Kongruenz ; exposition : opérateur dans la grappe, sans service exposé hors des sondes et métriques ; noms d'hôte venus des objets Cluster que nous écrivons. CloudNativePG 1.31.0 reste la dernière publication au 2026-12-16 (GitHub cloudnative-pg/cloudnative-pg) et le tag pointe la même empreinte (ghcr.io) : aucune publication ne la corrige. Levée : publication de correctif (1.31.x). Constat daté, pas une acceptation.
+      HIGH dans operator/manager_amd64, operator/manager_arm64 (golang.org/x/net v0.63.0 → 0.64.0) : httputil.ReverseProxy : un serveur amont malveillant qui renvoie un très grand nombre de trailers provoque une consommation excessive (déni de service). Atteignabilité non établie dans Kongruenz ; brique du terrain du poste, données fictives. CloudNativePG 1.31.0 reste la dernière publication au 2026-12-16 (GitHub cloudnative-pg/cloudnative-pg) et le tag pointe la même empreinte (ghcr.io) : aucune publication ne la corrige. Levée : publication de correctif (1.31.x). Constat daté, pas une acceptation.
     constate_le: 2026-12-16
     expired_at: 2027-01-15
   - id: CVE-2026-150246
@@ -456,14 +456,14 @@ vulnerabilities:
     images: ["ghcr.io/fluxcd/helm-controller:v1.7.3@sha256:c242ddc0cc273b3c9c40081e67245c5f3e943f24276792938a3185418f9d4ebd"]
     paths: ["usr/local/bin/helm-controller"]
     statement: >-
-      HIGH dans usr/local/bin/helm-controller (golang.org/x/net v0.62.0 → 0.64.0) : conversion IDNA d'un nom d'hôte Unicode sans borne sur la taille des étiquettes DNS : consommation de processeur sur un nom long et invalide (déni de service). Atteignabilité non établie dans Kongruenz ; exposition : contrôleur Flux dans la grappe, sans service exposé hors des sondes et métriques ; noms d'hôte venus des sources Flux que nous déclarons. Flux v2.10.2 (contrôleurs source et kustomize v1.10.3, helm v1.7.3) reste la dernière publication au 2026-12-16 (GitHub fluxcd) et les tags pointent les mêmes empreintes (ghcr.io) : aucune publication ne la corrige. Levée : publication de correctif de Flux (2.10.x). Constat daté, pas une acceptation.
+      HIGH dans usr/local/bin/helm-controller (golang.org/x/net v0.62.0 → 0.64.0) : conversion IDNA d'un nom d'hôte Unicode sans borne sur la taille des étiquettes DNS : consommation de processeur sur un nom long et invalide (déni de service). Atteignabilité non établie dans Kongruenz ; brique du terrain du poste, données fictives. Flux v2.10.2 (contrôleurs source et kustomize v1.10.3, helm v1.7.3) reste la dernière publication au 2026-12-16 (GitHub fluxcd) et les tags pointent les mêmes empreintes (ghcr.io) : aucune publication ne la corrige. Levée : publication de correctif de Flux (2.10.x). Constat daté, pas une acceptation.
     constate_le: 2026-12-16
     expired_at: 2027-01-15
   - id: CVE-2026-97047
     images: ["ghcr.io/fluxcd/helm-controller:v1.7.3@sha256:c242ddc0cc273b3c9c40081e67245c5f3e943f24276792938a3185418f9d4ebd"]
     paths: ["usr/local/bin/helm-controller"]
     statement: >-
-      HIGH dans usr/local/bin/helm-controller (golang.org/x/net v0.62.0 → 0.64.0) : httputil.ReverseProxy : un serveur amont malveillant qui renvoie un très grand nombre de trailers provoque une consommation excessive (déni de service). Atteignabilité non établie dans Kongruenz ; exposition : contrôleur Flux dans la grappe, sans service exposé hors des sondes et métriques ; noms d'hôte venus des sources Flux que nous déclarons. Flux v2.10.2 (contrôleurs source et kustomize v1.10.3, helm v1.7.3) reste la dernière publication au 2026-12-16 (GitHub fluxcd) et les tags pointent les mêmes empreintes (ghcr.io) : aucune publication ne la corrige. Levée : publication de correctif de Flux (2.10.x). Constat daté, pas une acceptation.
+      HIGH dans usr/local/bin/helm-controller (golang.org/x/net v0.62.0 → 0.64.0) : httputil.ReverseProxy : un serveur amont malveillant qui renvoie un très grand nombre de trailers provoque une consommation excessive (déni de service). Atteignabilité non établie dans Kongruenz ; brique du terrain du poste, données fictives. Flux v2.10.2 (contrôleurs source et kustomize v1.10.3, helm v1.7.3) reste la dernière publication au 2026-12-16 (GitHub fluxcd) et les tags pointent les mêmes empreintes (ghcr.io) : aucune publication ne la corrige. Levée : publication de correctif de Flux (2.10.x). Constat daté, pas une acceptation.
     constate_le: 2026-12-16
     expired_at: 2027-01-15
   - id: CVE-2026-119586
@@ -477,28 +477,28 @@ vulnerabilities:
     images: ["ghcr.io/fluxcd/kustomize-controller:v1.10.3@sha256:1602681c9415de22d3dd9164b9e12713716e82856e1010c383b5f6dd3d5ccf4d"]
     paths: ["usr/local/bin/kustomize-controller"]
     statement: >-
-      HIGH dans usr/local/bin/kustomize-controller (golang.org/x/net v0.61.0 → 0.64.0) : conversion IDNA d'un nom d'hôte Unicode sans borne sur la taille des étiquettes DNS : consommation de processeur sur un nom long et invalide (déni de service). Atteignabilité non établie dans Kongruenz ; exposition : contrôleur Flux dans la grappe, sans service exposé hors des sondes et métriques ; noms d'hôte venus des sources Flux que nous déclarons. Flux v2.10.2 (contrôleurs source et kustomize v1.10.3, helm v1.7.3) reste la dernière publication au 2026-12-16 (GitHub fluxcd) et les tags pointent les mêmes empreintes (ghcr.io) : aucune publication ne la corrige. Levée : publication de correctif de Flux (2.10.x). Constat daté, pas une acceptation.
+      HIGH dans usr/local/bin/kustomize-controller (golang.org/x/net v0.61.0 → 0.64.0) : conversion IDNA d'un nom d'hôte Unicode sans borne sur la taille des étiquettes DNS : consommation de processeur sur un nom long et invalide (déni de service). Atteignabilité non établie dans Kongruenz ; brique du terrain du poste, données fictives. Flux v2.10.2 (contrôleurs source et kustomize v1.10.3, helm v1.7.3) reste la dernière publication au 2026-12-16 (GitHub fluxcd) et les tags pointent les mêmes empreintes (ghcr.io) : aucune publication ne la corrige. Levée : publication de correctif de Flux (2.10.x). Constat daté, pas une acceptation.
     constate_le: 2026-12-16
     expired_at: 2027-01-15
   - id: CVE-2026-97047
     images: ["ghcr.io/fluxcd/kustomize-controller:v1.10.3@sha256:1602681c9415de22d3dd9164b9e12713716e82856e1010c383b5f6dd3d5ccf4d"]
     paths: ["usr/local/bin/kustomize-controller"]
     statement: >-
-      HIGH dans usr/local/bin/kustomize-controller (golang.org/x/net v0.61.0 → 0.64.0) : httputil.ReverseProxy : un serveur amont malveillant qui renvoie un très grand nombre de trailers provoque une consommation excessive (déni de service). Atteignabilité non établie dans Kongruenz ; exposition : contrôleur Flux dans la grappe, sans service exposé hors des sondes et métriques ; noms d'hôte venus des sources Flux que nous déclarons. Flux v2.10.2 (contrôleurs source et kustomize v1.10.3, helm v1.7.3) reste la dernière publication au 2026-12-16 (GitHub fluxcd) et les tags pointent les mêmes empreintes (ghcr.io) : aucune publication ne la corrige. Levée : publication de correctif de Flux (2.10.x). Constat daté, pas une acceptation.
+      HIGH dans usr/local/bin/kustomize-controller (golang.org/x/net v0.61.0 → 0.64.0) : httputil.ReverseProxy : un serveur amont malveillant qui renvoie un très grand nombre de trailers provoque une consommation excessive (déni de service). Atteignabilité non établie dans Kongruenz ; brique du terrain du poste, données fictives. Flux v2.10.2 (contrôleurs source et kustomize v1.10.3, helm v1.7.3) reste la dernière publication au 2026-12-16 (GitHub fluxcd) et les tags pointent les mêmes empreintes (ghcr.io) : aucune publication ne la corrige. Levée : publication de correctif de Flux (2.10.x). Constat daté, pas une acceptation.
     constate_le: 2026-12-16
     expired_at: 2027-01-15
   - id: CVE-2026-97044
     images: ["ghcr.io/fluxcd/source-controller:v1.10.3@sha256:bd319b86a104e1e9ead3b72031f6c34effb667d05392e5ac6dda2b3ada53637d"]
     paths: ["usr/local/bin/source-controller"]
     statement: >-
-      HIGH dans usr/local/bin/source-controller (golang.org/x/net v0.62.0 → 0.64.0) : conversion IDNA d'un nom d'hôte Unicode sans borne sur la taille des étiquettes DNS : consommation de processeur sur un nom long et invalide (déni de service). Atteignabilité non établie dans Kongruenz ; exposition : contrôleur Flux dans la grappe, sans service exposé hors des sondes et métriques ; noms d'hôte venus des sources Flux que nous déclarons. Flux v2.10.2 (contrôleurs source et kustomize v1.10.3, helm v1.7.3) reste la dernière publication au 2026-12-16 (GitHub fluxcd) et les tags pointent les mêmes empreintes (ghcr.io) : aucune publication ne la corrige. Levée : publication de correctif de Flux (2.10.x). Constat daté, pas une acceptation.
+      HIGH dans usr/local/bin/source-controller (golang.org/x/net v0.62.0 → 0.64.0) : conversion IDNA d'un nom d'hôte Unicode sans borne sur la taille des étiquettes DNS : consommation de processeur sur un nom long et invalide (déni de service). Atteignabilité non établie dans Kongruenz ; brique du terrain du poste, données fictives. Flux v2.10.2 (contrôleurs source et kustomize v1.10.3, helm v1.7.3) reste la dernière publication au 2026-12-16 (GitHub fluxcd) et les tags pointent les mêmes empreintes (ghcr.io) : aucune publication ne la corrige. Levée : publication de correctif de Flux (2.10.x). Constat daté, pas une acceptation.
     constate_le: 2026-12-16
     expired_at: 2027-01-15
   - id: CVE-2026-97047
     images: ["ghcr.io/fluxcd/source-controller:v1.10.3@sha256:bd319b86a104e1e9ead3b72031f6c34effb667d05392e5ac6dda2b3ada53637d"]
     paths: ["usr/local/bin/source-controller"]
     statement: >-
-      HIGH dans usr/local/bin/source-controller (golang.org/x/net v0.62.0 → 0.64.0) : httputil.ReverseProxy : un serveur amont malveillant qui renvoie un très grand nombre de trailers provoque une consommation excessive (déni de service). Atteignabilité non établie dans Kongruenz ; exposition : contrôleur Flux dans la grappe, sans service exposé hors des sondes et métriques ; noms d'hôte venus des sources Flux que nous déclarons. Flux v2.10.2 (contrôleurs source et kustomize v1.10.3, helm v1.7.3) reste la dernière publication au 2026-12-16 (GitHub fluxcd) et les tags pointent les mêmes empreintes (ghcr.io) : aucune publication ne la corrige. Levée : publication de correctif de Flux (2.10.x). Constat daté, pas une acceptation.
+      HIGH dans usr/local/bin/source-controller (golang.org/x/net v0.62.0 → 0.64.0) : httputil.ReverseProxy : un serveur amont malveillant qui renvoie un très grand nombre de trailers provoque une consommation excessive (déni de service). Atteignabilité non établie dans Kongruenz ; brique du terrain du poste, données fictives. Flux v2.10.2 (contrôleurs source et kustomize v1.10.3, helm v1.7.3) reste la dernière publication au 2026-12-16 (GitHub fluxcd) et les tags pointent les mêmes empreintes (ghcr.io) : aucune publication ne la corrige. Levée : publication de correctif de Flux (2.10.x). Constat daté, pas une acceptation.
     constate_le: 2026-12-16
     expired_at: 2027-01-15
   - id: CVE-2026-150246
@@ -547,69 +547,69 @@ vulnerabilities:
     images: ["quay.io/openbao/openbao:2.7.3@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9"]
     paths: ["usr/bin/bao"]
     statement: >-
-      HIGH dans usr/bin/bao (golang.org/x/net v0.62.0 → 0.64.0; stdlib v1.27.4 → 1.26.12, 1.27.5) : conversion IDNA d'un nom d'hôte Unicode sans borne sur la taille des étiquettes DNS : consommation de processeur sur un nom long et invalide (déni de service). Atteignabilité non établie dans Kongruenz ; exposition : API d'OpenBao joignable dans la grappe seulement, derrière les politiques réseau de zone. OpenBao 2.7.3 reste la dernière publication stable au 2026-12-16 (GitHub openbao/openbao) et le tag pointe la même empreinte (quay.io) : aucune publication ne la corrige. Levée : publication de correctif (2.7.x). Constat daté, pas une acceptation.
+      HIGH dans usr/bin/bao (golang.org/x/net v0.62.0 → 0.64.0; stdlib v1.27.4 → 1.26.12, 1.27.5) : conversion IDNA d'un nom d'hôte Unicode sans borne sur la taille des étiquettes DNS : consommation de processeur sur un nom long et invalide (déni de service). Atteignabilité non établie dans Kongruenz ; brique du terrain du poste, données fictives. OpenBao 2.7.3 reste la dernière publication stable au 2026-12-16 (GitHub openbao/openbao) et le tag pointe la même empreinte (quay.io) : aucune publication ne la corrige. Levée : publication de correctif (2.7.x). Constat daté, pas une acceptation.
     constate_le: 2026-12-16
     expired_at: 2027-01-15
   - id: CVE-2026-97047
     images: ["quay.io/openbao/openbao:2.7.3@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9"]
     paths: ["usr/bin/bao"]
     statement: >-
-      HIGH dans usr/bin/bao (golang.org/x/net v0.62.0 → 0.64.0; stdlib v1.27.4 → 1.26.12, 1.27.5) : httputil.ReverseProxy : un serveur amont malveillant qui renvoie un très grand nombre de trailers provoque une consommation excessive (déni de service). Atteignabilité non établie dans Kongruenz ; exposition : API d'OpenBao joignable dans la grappe seulement, derrière les politiques réseau de zone. OpenBao 2.7.3 reste la dernière publication stable au 2026-12-16 (GitHub openbao/openbao) et le tag pointe la même empreinte (quay.io) : aucune publication ne la corrige. Levée : publication de correctif (2.7.x). Constat daté, pas une acceptation.
+      HIGH dans usr/bin/bao (golang.org/x/net v0.62.0 → 0.64.0; stdlib v1.27.4 → 1.26.12, 1.27.5) : httputil.ReverseProxy : un serveur amont malveillant qui renvoie un très grand nombre de trailers provoque une consommation excessive (déni de service). Atteignabilité non établie dans Kongruenz ; brique du terrain du poste, données fictives. OpenBao 2.7.3 reste la dernière publication stable au 2026-12-16 (GitHub openbao/openbao) et le tag pointe la même empreinte (quay.io) : aucune publication ne la corrige. Levée : publication de correctif (2.7.x). Constat daté, pas une acceptation.
     constate_le: 2026-12-16
     expired_at: 2027-01-15
   - id: CVE-2026-97048
     images: ["quay.io/openbao/openbao:2.7.3@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9"]
     paths: ["usr/bin/bao"]
     statement: >-
-      HIGH dans usr/bin/bao (stdlib v1.27.4 → 1.26.12, 1.27.5) : en-tête Content-Type ou Content-Disposition forgé (continuations RFC 2231) : allocations excessives à l'analyse des formulaires, de mime/multipart et de ReverseProxy (déni de service). Atteignabilité non établie dans Kongruenz ; exposition : API d'OpenBao joignable dans la grappe seulement, derrière les politiques réseau de zone. OpenBao 2.7.3 reste la dernière publication stable au 2026-12-16 (GitHub openbao/openbao) et le tag pointe la même empreinte (quay.io) : aucune publication ne la corrige. Levée : publication de correctif (2.7.x). Constat daté, pas une acceptation.
+      HIGH dans usr/bin/bao (stdlib v1.27.4 → 1.26.12, 1.27.5) : en-tête Content-Type ou Content-Disposition forgé (continuations RFC 2231) : allocations excessives à l'analyse des formulaires, de mime/multipart et de ReverseProxy (déni de service). Atteignabilité non établie dans Kongruenz ; brique du terrain du poste, données fictives. OpenBao 2.7.3 reste la dernière publication stable au 2026-12-16 (GitHub openbao/openbao) et le tag pointe la même empreinte (quay.io) : aucune publication ne la corrige. Levée : publication de correctif (2.7.x). Constat daté, pas une acceptation.
     constate_le: 2026-12-16
     expired_at: 2027-01-15
   - id: CVE-2026-97049
     images: ["quay.io/openbao/openbao:2.7.3@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9"]
     paths: ["usr/bin/bao"]
     statement: >-
-      HIGH dans usr/bin/bao (stdlib v1.27.4 → 1.26.12, 1.27.5) : en-tête Content-Disposition long : tout l'en-tête retenu en mémoire hors des limites d'analyse (déni de service). Atteignabilité non établie dans Kongruenz ; exposition : API d'OpenBao joignable dans la grappe seulement, derrière les politiques réseau de zone. OpenBao 2.7.3 reste la dernière publication stable au 2026-12-16 (GitHub openbao/openbao) et le tag pointe la même empreinte (quay.io) : aucune publication ne la corrige. Levée : publication de correctif (2.7.x). Constat daté, pas une acceptation.
+      HIGH dans usr/bin/bao (stdlib v1.27.4 → 1.26.12, 1.27.5) : en-tête Content-Disposition long : tout l'en-tête retenu en mémoire hors des limites d'analyse (déni de service). Atteignabilité non établie dans Kongruenz ; brique du terrain du poste, données fictives. OpenBao 2.7.3 reste la dernière publication stable au 2026-12-16 (GitHub openbao/openbao) et le tag pointe la même empreinte (quay.io) : aucune publication ne la corrige. Levée : publication de correctif (2.7.x). Constat daté, pas une acceptation.
     constate_le: 2026-12-16
     expired_at: 2027-01-15
   - id: CVE-2026-97053
     images: ["quay.io/openbao/openbao:2.7.3@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9"]
     paths: ["usr/bin/bao"]
     statement: >-
-      HIGH dans usr/bin/bao (stdlib v1.27.4 → 1.26.12, 1.27.5) : client net/http configuré avec un mandataire https:// : une requête HTTPS ultérieure peut partir en clair vers le mandataire (confidentialité). Aucun mandataire HTTP(S) n'est configuré dans deploiement/ ni harness/ : non atteignable en l'état. OpenBao 2.7.3 reste la dernière publication stable au 2026-12-16 (GitHub openbao/openbao) et le tag pointe la même empreinte (quay.io) : aucune publication ne la corrige. Levée : publication de correctif (2.7.x). Constat daté, pas une acceptation.
+      HIGH dans usr/bin/bao (stdlib v1.27.4 → 1.26.12, 1.27.5) : client net/http configuré avec un mandataire https:// : une requête HTTPS ultérieure peut partir en clair vers le mandataire (confidentialité). Aucun mandataire HTTP(S) configuré dans deploiement/ ni harness/, ni dans l'environnement du poste au 2026-12-16 : non atteignable en l'état. OpenBao 2.7.3 reste la dernière publication stable au 2026-12-16 (GitHub openbao/openbao) et le tag pointe la même empreinte (quay.io) : aucune publication ne la corrige. Levée : publication de correctif (2.7.x). Constat daté, pas une acceptation.
     constate_le: 2026-12-16
     expired_at: 2027-01-15
   - id: CVE-2026-97044
     images: ["rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"]
     paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
     statement: >-
-      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.26.11 → 1.26.12, 1.27.5; golang.org/x/net v0.60.0 → 0.64.0) : conversion IDNA d'un nom d'hôte Unicode sans borne sur la taille des étiquettes DNS : consommation de processeur sur un nom long et invalide (déni de service). Atteignabilité non établie dans Kongruenz ; exposition : substrat du poste (k3d), API de la grappe joignable du poste seul. k3s v1.37.3+k3s1 reste la dernière publication stable au 2026-12-16 (GitHub k3s-io/k3s : v1.37.4+k3s1 publiée le 2026-12-16 avec prerelease: true) ; arbitrage du PO du 2026-12-13 « attendre la stable » inchangé. Levée : montée vers une stable corrigée. Constat daté, pas une acceptation.
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.26.11 → 1.26.12, 1.27.5; golang.org/x/net v0.60.0 → 0.64.0) : conversion IDNA d'un nom d'hôte Unicode sans borne sur la taille des étiquettes DNS : consommation de processeur sur un nom long et invalide (déni de service). Atteignabilité non établie dans Kongruenz ; brique du terrain du poste (k3d), données fictives. k3s v1.37.3+k3s1 reste la dernière publication stable au 2026-12-16 (GitHub k3s-io/k3s : v1.37.4+k3s1 publiée le 2026-12-16 avec prerelease: true) ; arbitrage du PO du 2026-12-13 « attendre la stable » inchangé. Levée : montée vers une stable corrigée. Constat daté, pas une acceptation.
     constate_le: 2026-12-16
     expired_at: 2027-01-15
   - id: CVE-2026-97047
     images: ["rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"]
     paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
     statement: >-
-      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.26.11 → 1.26.12, 1.27.5; golang.org/x/net v0.60.0 → 0.64.0) : httputil.ReverseProxy : un serveur amont malveillant qui renvoie un très grand nombre de trailers provoque une consommation excessive (déni de service). Atteignabilité non établie dans Kongruenz ; exposition : substrat du poste (k3d), API de la grappe joignable du poste seul. k3s v1.37.3+k3s1 reste la dernière publication stable au 2026-12-16 (GitHub k3s-io/k3s : v1.37.4+k3s1 publiée le 2026-12-16 avec prerelease: true) ; arbitrage du PO du 2026-12-13 « attendre la stable » inchangé. Levée : montée vers une stable corrigée. Constat daté, pas une acceptation.
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.26.11 → 1.26.12, 1.27.5; golang.org/x/net v0.60.0 → 0.64.0) : httputil.ReverseProxy : un serveur amont malveillant qui renvoie un très grand nombre de trailers provoque une consommation excessive (déni de service). Atteignabilité non établie dans Kongruenz ; brique du terrain du poste (k3d), données fictives. k3s v1.37.3+k3s1 reste la dernière publication stable au 2026-12-16 (GitHub k3s-io/k3s : v1.37.4+k3s1 publiée le 2026-12-16 avec prerelease: true) ; arbitrage du PO du 2026-12-13 « attendre la stable » inchangé. Levée : montée vers une stable corrigée. Constat daté, pas une acceptation.
     constate_le: 2026-12-16
     expired_at: 2027-01-15
   - id: CVE-2026-97048
     images: ["rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"]
     paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
     statement: >-
-      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.26.11 → 1.26.12, 1.27.5) : en-tête Content-Type ou Content-Disposition forgé (continuations RFC 2231) : allocations excessives à l'analyse des formulaires, de mime/multipart et de ReverseProxy (déni de service). Atteignabilité non établie dans Kongruenz ; exposition : substrat du poste (k3d), API de la grappe joignable du poste seul. k3s v1.37.3+k3s1 reste la dernière publication stable au 2026-12-16 (GitHub k3s-io/k3s : v1.37.4+k3s1 publiée le 2026-12-16 avec prerelease: true) ; arbitrage du PO du 2026-12-13 « attendre la stable » inchangé. Levée : montée vers une stable corrigée. Constat daté, pas une acceptation.
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.26.11 → 1.26.12, 1.27.5) : en-tête Content-Type ou Content-Disposition forgé (continuations RFC 2231) : allocations excessives à l'analyse des formulaires, de mime/multipart et de ReverseProxy (déni de service). Atteignabilité non établie dans Kongruenz ; brique du terrain du poste (k3d), données fictives. k3s v1.37.3+k3s1 reste la dernière publication stable au 2026-12-16 (GitHub k3s-io/k3s : v1.37.4+k3s1 publiée le 2026-12-16 avec prerelease: true) ; arbitrage du PO du 2026-12-13 « attendre la stable » inchangé. Levée : montée vers une stable corrigée. Constat daté, pas une acceptation.
     constate_le: 2026-12-16
     expired_at: 2027-01-15
   - id: CVE-2026-97049
     images: ["rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"]
     paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
     statement: >-
-      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.26.11 → 1.26.12, 1.27.5) : en-tête Content-Disposition long : tout l'en-tête retenu en mémoire hors des limites d'analyse (déni de service). Atteignabilité non établie dans Kongruenz ; exposition : substrat du poste (k3d), API de la grappe joignable du poste seul. k3s v1.37.3+k3s1 reste la dernière publication stable au 2026-12-16 (GitHub k3s-io/k3s : v1.37.4+k3s1 publiée le 2026-12-16 avec prerelease: true) ; arbitrage du PO du 2026-12-13 « attendre la stable » inchangé. Levée : montée vers une stable corrigée. Constat daté, pas une acceptation.
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.26.11 → 1.26.12, 1.27.5) : en-tête Content-Disposition long : tout l'en-tête retenu en mémoire hors des limites d'analyse (déni de service). Atteignabilité non établie dans Kongruenz ; brique du terrain du poste (k3d), données fictives. k3s v1.37.3+k3s1 reste la dernière publication stable au 2026-12-16 (GitHub k3s-io/k3s : v1.37.4+k3s1 publiée le 2026-12-16 avec prerelease: true) ; arbitrage du PO du 2026-12-13 « attendre la stable » inchangé. Levée : montée vers une stable corrigée. Constat daté, pas une acceptation.
     constate_le: 2026-12-16
     expired_at: 2027-01-15
   - id: CVE-2026-97053
     images: ["rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"]
     paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
     statement: >-
-      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.26.11 → 1.26.12, 1.27.5) : client net/http configuré avec un mandataire https:// : une requête HTTPS ultérieure peut partir en clair vers le mandataire (confidentialité). Aucun mandataire HTTP(S) n'est configuré dans deploiement/ ni harness/ : non atteignable en l'état. k3s v1.37.3+k3s1 reste la dernière publication stable au 2026-12-16 (GitHub k3s-io/k3s : v1.37.4+k3s1 publiée le 2026-12-16 avec prerelease: true) ; arbitrage du PO du 2026-12-13 « attendre la stable » inchangé. Levée : montée vers une stable corrigée. Constat daté, pas une acceptation.
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.26.11 → 1.26.12, 1.27.5) : client net/http configuré avec un mandataire https:// : une requête HTTPS ultérieure peut partir en clair vers le mandataire (confidentialité). Aucun mandataire HTTP(S) configuré dans deploiement/ ni harness/, ni dans l'environnement du poste au 2026-12-16 : non atteignable en l'état. k3s v1.37.3+k3s1 reste la dernière publication stable au 2026-12-16 (GitHub k3s-io/k3s : v1.37.4+k3s1 publiée le 2026-12-16 avec prerelease: true) ; arbitrage du PO du 2026-12-13 « attendre la stable » inchangé. Levée : montée vers une stable corrigée. Constat daté, pas une acceptation.
     constate_le: 2026-12-16
     expired_at: 2027-01-15

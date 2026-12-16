@@ -133,12 +133,20 @@ empreintes des tags aux registres.
   `prerelease: true` ; l'arbitrage « attendre la stable » est inchangé.
 - **Échéance la plus proche, inchangée** : 2026-12-19 (CVE-2025-68121, critique de gosu ; CVE-2026-135388
   et 135389, critiques de k3s, prolongeables au 2026-12-26 selon la décision du 2026-12-13). Rien
-  n'a été prolongé ici.
+  n'a été prolongé ici. Gosu n'a aucune prolongation décidée : sans décision, `ci.sh` rougit le
+  2026-12-19. Pour k3s, v1.37.4+k3s1 existe mais est marquée préversion : au PO de dire si elle
+  compte comme « sortie » au sens de la décision du 2026-12-13.
 
 Décisions pour le PO :
 
 - **C-6a · Taginy API sur la grappe livrée.** La nouvelle empreinte n'est ni publiée au registre ni
   livrée (`kongruenz-livre` tourne l'ancienne, sa source est épinglée par une demande consentie).
+  Construite et analysée, elle n'a pas encore tourné (ni `terrain` ni `reconstruction` joués). Elle
+  n'existe que dans le magasin Docker du poste, sous l'étiquette `0e856aec-correctif-2026-12-16` ;
+  l'étiquette du commit reste sur l'ancienne pour que la livraison de `main` ne bouge pas. Avant de
+  relivrer depuis ce correctif : `docker tag kongruenz-applications/taginy-api@sha256:1ba3fdef…
+  kongruenz-applications/taginy-api:0e856aec5fdb…` (le livreur pousse l'étiquette du commit et
+  compare son empreinte à `versions.env`) ; une reconstruction donnerait une autre empreinte.
   **Option 1 (recommandée)** : une demande de relivraison à part, après fusion. **Option 2** :
   attendre la prochaine relivraison prévue.
 - **C-6b · PostgreSQL 19.0 de CNPG.** La construction courante du tag (`sha256:03e8e859…`) ne porte
