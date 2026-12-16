@@ -43,4 +43,13 @@ v="$(version_pile 0.1.0 "main@sha1:$c")"
 verdict "pile d'un commit propre : $v" '[ "$v" = "0.1.0-g${c:0:12}" ]'
 v="$(version_pile 0.1.0 "main@sha1:$c-modifie")"
 verdict "pile d'un arbre modifié : $v" '[[ "$v" =~ ^0\.1\.0-modifie\.[0-9]+$ ]]'
+# L5-5 : une source épinglée est refusée par la livraison, avant l'amorce Flux.
+if source_epinglee "sha256:$c$c" && ! source_epinglee ""; then echo "  ✓ source épinglée reconnue, source libre laissée"
+else echo "  ✗ source_epinglee ne distingue pas une source épinglée d'une source libre"; r=1; fi
+L="$KZ_RACINE/harness/livrer-applications.sh"
+garde="$(grep -n 'source_epinglee "\$emp_src" && echec' "$L" | cut -d: -f1)"
+amorce="$(grep -n '^etape "Flux : sources et Kustomizations des applications"' "$L" | cut -d: -f1)"
+if [ -n "$garde" ] && [ -n "$amorce" ] && [ "$garde" -lt "$amorce" ] && grep -q 'if \[ -z "\$PUBLIER_SEUL" \]; then' "$L"
+then echo "  ✓ livrer-applications refuse une source épinglée avant l'amorce, hors --publier"
+else echo "  ✗ livrer-applications n'a pas sa garde L5-5 avant l'amorce Flux"; r=1; fi
 exit $r

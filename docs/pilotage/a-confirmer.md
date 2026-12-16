@@ -229,7 +229,6 @@ fédérations. Les points qui en dépendent restent marqués.
 | 180 | `docs/pilotage/attente-l5.md` | `## L5-2 — Une version de pile par commit, exacte et non une plage (fiche n° 2, E-12)` | pile d'application versionnée par commit et épinglée exactement par la HelmRelease de l'artefact, plutôt qu'une plage | toujours marqué | attente-l5 L5-2 ; attente-4.5 E-12 | PO |
 | 181 | `docs/pilotage/attente-l5.md` | `## L5-3 — kubectl absent du PATH fixe de l'exécutant sur ce poste` | kubectl posé à /usr/local/bin dans un espace de noms de montage privé pour le seul exécutant | toujours marqué | attente-l5 L5-3 ; Sluis L4-12 | PO |
 | 182 | `docs/pilotage/attente-l5.md` | `## L5-4 — Publier sans déployer (--publier)` | publication de l'étiquette du commit seule, « dev » inchangé | toujours marqué | attente-l5 L5-4 ; Sluis ADR-047 § 4 | PO |
-| 183 | `docs/pilotage/attente-l5.md` | `## L5-5 — Après L.5, la source des applications reste épinglée` | la source reste épinglée ; le chemin du harnais ne déploie plus les applications d'une grappe épinglée | toujours marqué | attente-l5 L5-5 ; L4b-10 | PO |
 | 184 | `docs/pilotage/attente-l5.md` | `## L5-6 — Le jeton de l'exécutant échoit pendant la réconciliation` | jeton machine gardé jusqu'à son échéance puis renouvelé (correctif Sluis sur branche locale) | toujours marqué | attente-l5 L5-6 | PO |
 
 ## Décompte

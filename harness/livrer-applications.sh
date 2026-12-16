@@ -145,6 +145,14 @@ until kubectl -n flux-system wait kustomization techniques briques-zone-1 --for=
 done
 echo "  grappe prête : opérateur CNPG et briques de la zone 1 (Garage) en place"
 
+# L5-5 : une source épinglée par une demande consentie n'est jamais levée par le harnais. Sans cette
+# garde, l'amorce remettrait « dev » en gardant l'empreinte, et la livraison ne déploierait rien, en
+# silence. Publier seul reste permis : c'est le chemin qui précède une demande.
+if [ -z "$PUBLIER_SEUL" ]; then
+  emp_src="$(kubectl -n flux-system get ocirepository applications -o jsonpath='{.spec.ref.digest}' 2>/dev/null || true)"
+  source_epinglee "$emp_src" && echec "la source applications est épinglée par une demande consentie ($emp_src) : le harnais ne lève pas un épinglage ; publier par « bash harness/livrer-applications.sh --publier », puis faire demander et consentir le déploiement (L5-5)"
+fi
+
 etape "mémoire : 1,5 Go disponibles par application (${#apps[@]})"
 besoin=$((1536 * ${#apps[@]})); debut=$(date +%s)
 [ -n "$PUBLIER_SEUL" ] && besoin=0  # publier ne lève rien
