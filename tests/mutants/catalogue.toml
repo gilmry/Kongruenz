@@ -1007,3 +1007,21 @@ fichier = "harness/livrer-applications.sh"
 avant = "  source_epinglee \"$emp_src\" && echec"
 apres = "  source_epinglee \"$emp_src\" && echo"
 tests = ["script:harness/autotest-etiquette.sh"]
+
+# Arbitrage du PO dans une exception d'image (décision du 2026-12-17) : une seule prolongation d'un
+# délai du plan, et seulement avec la décision citée.
+[[mutant]]
+id = "M-03b-arbitrage-1"
+protege = "R-03b-4"
+fichier = "harness/juge-images.py"
+avant = "        facteur = 2 if str(e.get(\"arbitrage\") or \"\").strip() else 1\n"
+apres = "        facteur = 3 if str(e.get(\"arbitrage\") or \"\").strip() else 1\n"
+tests = ["script:harness/autotest-plancher.sh"]
+
+[[mutant]]
+id = "M-03b-arbitrage-2"
+protege = "R-03b-4"
+fichier = "harness/juge-images.py"
+avant = "        facteur = 2 if str(e.get(\"arbitrage\") or \"\").strip() else 1\n"
+apres = "        facteur = 2\n"
+tests = ["script:harness/autotest-plancher.sh"]
