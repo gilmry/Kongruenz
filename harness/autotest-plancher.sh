@@ -58,6 +58,14 @@ juge "échéance au-delà de 30 jours après le constat → rouge" 1 "au-delà d
 rapport CRITICAL "1.1"
 exception "$V"$'    expired_at: 2026-12-30\n'
 juge "critique couverte au-delà de 7 jours → rouge" 1 "au-delà de 7 jours"
+exception "$V"$'    expired_at: 2026-12-20\n'
+juge "critique couverte 8 jours sans arbitrage → rouge" 1 "au-delà de 7 jours"
+exception "$V"$'    arbitrage: "PO, 2026-12-17, prolonge"\n    expired_at: 2026-12-26\n'
+juge "critique prolongée par arbitrage, 14 jours → vert" 0
+exception "$V"$'    arbitrage: "PO, 2026-12-17, prolonge"\n    expired_at: 2026-12-27\n'
+juge "critique prolongée par arbitrage au-delà de 14 jours → rouge" 1 "au-delà de 14 jours"
+exception "$V"$'    arbitrage: ""\n    expired_at: 2026-12-20\n'
+juge "arbitrage vide → sans effet, rouge" 1 "au-delà de 7 jours"
 : > "$T/ex.yaml"; rapport HIGH ""; rm "$T/rap/a.json"
 juge "rapport absent → rouge" 1 "absent ou illisible"
 echo '{}' > "$T/rap/a.json"

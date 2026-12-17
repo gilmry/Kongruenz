@@ -4,6 +4,8 @@
 # jamais un silence. Chacune porte son identifiant, une raison vérifiable (`statement`) et une
 # échéance (`expired_at`) dans le délai du plan : 7 jours pour une critique, 30 pour une haute.
 # À l'échéance le gate repasse au rouge. Aller au-delà est un arbitrage du PO, pas une exception.
+# Un arbitrage du PO s'écrit dans l'exception (`arbitrage`, la décision citée) : il autorise une seule
+# prolongation d'un délai du plan (14 jours pour une critique, 60 pour une haute depuis le constat).
 #
 #   vulnerabilities:
 #     - id: CVE-AAAA-NNNNN
@@ -18,9 +20,10 @@ vulnerabilities:
     images: ["postgres:18.7-alpine@sha256:5a7b763f3942d5a6fb42d1d966db8b86de69dfb6ebe7a95670231bc110622a9d"]
     paths: ["usr/local/bin/gosu"]
     statement: >-
-      CRITICAL dans gosu (stdlib v1.24.6 → 1.24.13, 1.25.7, 1.26.0-rc.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 346-348, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 ; au 2026-12-16 le tag 18.7-alpine pointe sha256:5a7b763f… (Alpine 3.25.1, réépinglée pour CVE-2026-137717), gosu inchangé (stdlib v1.24.6). Arrêt C-4 (docs/pilotage/attente-plancher.md).
+      CRITICAL dans gosu (stdlib v1.24.6 → 1.24.13, 1.25.7, 1.26.0-rc.3). Image du seul gate migrations : gosu n'y est jamais exécuté (conteneur --user postgres ; docker-entrypoint.sh, l. 346-348, n'appelle gosu que sous l'uid 0), --network none, détruit en fin de gate. Correction : une image dont gosu est recompilé ; aucune publiée au 2026-12-12 ; au 2026-12-16 le tag 18.7-alpine pointe sha256:5a7b763f… (Alpine 3.25.1, réépinglée pour CVE-2026-137717), gosu inchangé (stdlib v1.24.6). Arrêt C-4 (docs/pilotage/attente-plancher.md). Prolongée de 7 jours le 2026-12-17 par décision du PO (« prolonge l'exception ») : aucune image postgres:18.7-alpine dont gosu est recompilé (vérifié le 2026-12-16 ; le tag a été reconstruit sur Alpine 3.25.1 avec le même gosu). Pas au-delà sans nouvel arbitrage.
     constate_le: 2026-12-12
-    expired_at: 2026-12-19
+    arbitrage: "PO, 2026-12-17, « prolonge l'exception » (PROJET.md, Arbitrages) : une prolongation de 7 jours, pas au-delà"
+    expired_at: 2026-12-26
   - id: CVE-2025-61726
     images: ["postgres:18.7-alpine@sha256:5a7b763f3942d5a6fb42d1d966db8b86de69dfb6ebe7a95670231bc110622a9d"]
     paths: ["usr/local/bin/gosu"]
@@ -199,53 +202,18 @@ vulnerabilities:
 # Constats du terrain (stories 4.3 et 4.4, Trivy 0.77.0, 2026-12-12) : briques déjà à leur dernière
 # publication stable constatée à la source ; failles corrigées en amont (bibliothèque ou paquet),
 # pas encore dans une publication de la brique. Levée : montée de version de la brique.
-  - id: CVE-2026-95839
-    images: ["rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"]
-    paths: ["bin/containerd-shim-runc-v2"]
-    statement: >-
-      HIGH dans bin/containerd-shim-runc-v2 (github.com/containerd/containerd/v2 v2.3.7-k3s1+dirty → 2.2.10, 2.3.7, 2.4.2). k3s v1.37.3+k3s1, dernière publication stable (v1.35.11 et v1.36.7 en portent davantage) au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
-    constate_le: 2026-12-12
-    expired_at: 2027-01-11
   - id: CVE-2026-78661
-    images: ["rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"]
+    images: ["rancher/k3s:v1.37.4-k3s1@sha256:df13d70f3ae9f8b4fc60516ef6c78d6f7da7367e41016611ed9a7f2e9b804f9a"]
     paths: ["bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
     statement: >-
-      HIGH dans bin/containerd-shim-runc-v2, bin/k3s, bin/runc (golang.org/x/net v0.60.0 → 0.62.0). k3s v1.37.3+k3s1, dernière publication stable (v1.35.11 et v1.36.7 en portent davantage) au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
-    constate_le: 2026-12-12
-    expired_at: 2027-01-11
-  - id: CVE-2026-135388
-    images: ["rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"]
-    paths: ["bin/k3s"]
-    statement: >-
-      CRITICAL dans bin/k3s (github.com/pion/dtls/v3 v3.1.4 → 3.1.13). k3s v1.37.3+k3s1, dernière publication stable (v1.35.11 et v1.36.7 en portent davantage) au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
-    constate_le: 2026-12-12
-    expired_at: 2026-12-19
-  - id: CVE-2026-135389
-    images: ["rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"]
-    paths: ["bin/k3s"]
-    statement: >-
-      CRITICAL dans bin/k3s (github.com/pion/dtls/v3 v3.1.4 → 3.1.14). k3s v1.37.3+k3s1, dernière publication stable (v1.35.11 et v1.36.7 en portent davantage) au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
-    constate_le: 2026-12-12
-    expired_at: 2026-12-19
-  - id: CVE-2026-135390
-    images: ["rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"]
-    paths: ["bin/k3s"]
-    statement: >-
-      HIGH dans bin/k3s (github.com/pion/dtls/v3 v3.1.4 → 3.1.14). k3s v1.37.3+k3s1, dernière publication stable (v1.35.11 et v1.36.7 en portent davantage) au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
-    constate_le: 2026-12-12
-    expired_at: 2027-01-11
-  - id: CVE-2026-135392
-    images: ["rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"]
-    paths: ["bin/k3s"]
-    statement: >-
-      HIGH dans bin/k3s (github.com/pion/dtls/v3 v3.1.4 → 3.1.13). k3s v1.37.3+k3s1, dernière publication stable (v1.35.11 et v1.36.7 en portent davantage) au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+      HIGH dans bin/containerd-shim-runc-v2, bin/k3s, bin/runc (golang.org/x/net v0.60.0 → 0.62.0). k3s v1.37.3+k3s1, dernière publication stable (v1.35.11 et v1.36.7 en portent davantage) au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation. Reportée le 2026-12-17 sur k3s v1.37.4+k3s1, préversion épinglée sur décision du PO du 2026-12-17 (« applique la préversion ») : la faille y est toujours (Trivy du 2026-12-17), l'échéance d'origine est gardée.
     constate_le: 2026-12-12
     expired_at: 2027-01-11
   - id: CVE-2026-56854
-    images: ["rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"]
+    images: ["rancher/k3s:v1.37.4-k3s1@sha256:df13d70f3ae9f8b4fc60516ef6c78d6f7da7367e41016611ed9a7f2e9b804f9a"]
     paths: ["bin/k3s"]
     statement: >-
-      HIGH dans bin/k3s (golang.org/x/crypto v0.54.0 → 0.55.0). k3s v1.37.3+k3s1, dernière publication stable (v1.35.11 et v1.36.7 en portent davantage) au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
+      HIGH dans bin/k3s (golang.org/x/crypto v0.54.0 → 0.55.0). k3s v1.37.3+k3s1, dernière publication stable (v1.35.11 et v1.36.7 en portent davantage) au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation. Reportée le 2026-12-17 sur k3s v1.37.4+k3s1, préversion épinglée sur décision du PO du 2026-12-17 (« applique la préversion ») : la faille y est toujours (Trivy du 2026-12-17), l'échéance d'origine est gardée.
     constate_le: 2026-12-12
     expired_at: 2027-01-11
   - id: CVE-2026-140044
@@ -579,37 +547,16 @@ vulnerabilities:
     constate_le: 2026-12-16
     expired_at: 2027-01-15
   - id: CVE-2026-97044
-    images: ["rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"]
+    images: ["rancher/k3s:v1.37.4-k3s1@sha256:df13d70f3ae9f8b4fc60516ef6c78d6f7da7367e41016611ed9a7f2e9b804f9a"]
     paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
     statement: >-
-      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.26.11 → 1.26.12, 1.27.5; golang.org/x/net v0.60.0 → 0.64.0) : conversion IDNA d'un nom d'hôte Unicode sans borne sur la taille des étiquettes DNS : consommation de processeur sur un nom long et invalide (déni de service). Atteignabilité non établie dans Kongruenz ; brique du terrain du poste (k3d), données fictives. k3s v1.37.3+k3s1 reste la dernière publication stable au 2026-12-16 (GitHub k3s-io/k3s : v1.37.4+k3s1 publiée le 2026-12-16 avec prerelease: true) ; arbitrage du PO du 2026-12-13 « attendre la stable » inchangé. Levée : montée vers une stable corrigée. Constat daté, pas une acceptation.
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.26.11 → 1.26.12, 1.27.5; golang.org/x/net v0.60.0 → 0.64.0) : conversion IDNA d'un nom d'hôte Unicode sans borne sur la taille des étiquettes DNS : consommation de processeur sur un nom long et invalide (déni de service). Atteignabilité non établie dans Kongruenz ; brique du terrain du poste (k3d), données fictives. k3s v1.37.3+k3s1 reste la dernière publication stable au 2026-12-16 (GitHub k3s-io/k3s : v1.37.4+k3s1 publiée le 2026-12-16 avec prerelease: true) ; arbitrage du PO du 2026-12-13 « attendre la stable » inchangé. Levée : montée vers une stable corrigée. Constat daté, pas une acceptation. Reportée le 2026-12-17 sur k3s v1.37.4+k3s1, préversion épinglée sur décision du PO du 2026-12-17 (« applique la préversion ») : la faille y est toujours (Trivy du 2026-12-17), l'échéance d'origine est gardée.
     constate_le: 2026-12-16
     expired_at: 2027-01-15
   - id: CVE-2026-97047
-    images: ["rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"]
+    images: ["rancher/k3s:v1.37.4-k3s1@sha256:df13d70f3ae9f8b4fc60516ef6c78d6f7da7367e41016611ed9a7f2e9b804f9a"]
     paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
     statement: >-
-      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.26.11 → 1.26.12, 1.27.5; golang.org/x/net v0.60.0 → 0.64.0) : httputil.ReverseProxy : un serveur amont malveillant qui renvoie un très grand nombre de trailers provoque une consommation excessive (déni de service). Atteignabilité non établie dans Kongruenz ; brique du terrain du poste (k3d), données fictives. k3s v1.37.3+k3s1 reste la dernière publication stable au 2026-12-16 (GitHub k3s-io/k3s : v1.37.4+k3s1 publiée le 2026-12-16 avec prerelease: true) ; arbitrage du PO du 2026-12-13 « attendre la stable » inchangé. Levée : montée vers une stable corrigée. Constat daté, pas une acceptation.
-    constate_le: 2026-12-16
-    expired_at: 2027-01-15
-  - id: CVE-2026-97048
-    images: ["rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"]
-    paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
-    statement: >-
-      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.26.11 → 1.26.12, 1.27.5) : en-tête Content-Type ou Content-Disposition forgé (continuations RFC 2231) : allocations excessives à l'analyse des formulaires, de mime/multipart et de ReverseProxy (déni de service). Atteignabilité non établie dans Kongruenz ; brique du terrain du poste (k3d), données fictives. k3s v1.37.3+k3s1 reste la dernière publication stable au 2026-12-16 (GitHub k3s-io/k3s : v1.37.4+k3s1 publiée le 2026-12-16 avec prerelease: true) ; arbitrage du PO du 2026-12-13 « attendre la stable » inchangé. Levée : montée vers une stable corrigée. Constat daté, pas une acceptation.
-    constate_le: 2026-12-16
-    expired_at: 2027-01-15
-  - id: CVE-2026-97049
-    images: ["rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"]
-    paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
-    statement: >-
-      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.26.11 → 1.26.12, 1.27.5) : en-tête Content-Disposition long : tout l'en-tête retenu en mémoire hors des limites d'analyse (déni de service). Atteignabilité non établie dans Kongruenz ; brique du terrain du poste (k3d), données fictives. k3s v1.37.3+k3s1 reste la dernière publication stable au 2026-12-16 (GitHub k3s-io/k3s : v1.37.4+k3s1 publiée le 2026-12-16 avec prerelease: true) ; arbitrage du PO du 2026-12-13 « attendre la stable » inchangé. Levée : montée vers une stable corrigée. Constat daté, pas une acceptation.
-    constate_le: 2026-12-16
-    expired_at: 2027-01-15
-  - id: CVE-2026-97053
-    images: ["rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"]
-    paths: ["bin/cni", "bin/containerd-shim-runc-v2", "bin/k3s", "bin/runc"]
-    statement: >-
-      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.26.11 → 1.26.12, 1.27.5) : client net/http configuré avec un mandataire https:// : une requête HTTPS ultérieure peut partir en clair vers le mandataire (confidentialité). Aucun mandataire HTTP(S) configuré dans deploiement/ ni harness/, ni dans l'environnement du poste au 2026-12-16 : non atteignable en l'état. k3s v1.37.3+k3s1 reste la dernière publication stable au 2026-12-16 (GitHub k3s-io/k3s : v1.37.4+k3s1 publiée le 2026-12-16 avec prerelease: true) ; arbitrage du PO du 2026-12-13 « attendre la stable » inchangé. Levée : montée vers une stable corrigée. Constat daté, pas une acceptation.
+      HIGH dans bin/cni, bin/containerd-shim-runc-v2, bin/k3s, bin/runc (stdlib v1.26.11 → 1.26.12, 1.27.5; golang.org/x/net v0.60.0 → 0.64.0) : httputil.ReverseProxy : un serveur amont malveillant qui renvoie un très grand nombre de trailers provoque une consommation excessive (déni de service). Atteignabilité non établie dans Kongruenz ; brique du terrain du poste (k3d), données fictives. k3s v1.37.3+k3s1 reste la dernière publication stable au 2026-12-16 (GitHub k3s-io/k3s : v1.37.4+k3s1 publiée le 2026-12-16 avec prerelease: true) ; arbitrage du PO du 2026-12-13 « attendre la stable » inchangé. Levée : montée vers une stable corrigée. Constat daté, pas une acceptation. Reportée le 2026-12-17 sur k3s v1.37.4+k3s1, préversion épinglée sur décision du PO du 2026-12-17 (« applique la préversion ») : la faille y est toujours (Trivy du 2026-12-17), l'échéance d'origine est gardée.
     constate_le: 2026-12-16
     expired_at: 2027-01-15
