@@ -432,6 +432,8 @@ nouveau : l'ADR-013 couvre l'entité telle quelle.
   | `voix_deja_exprimee` | une seconde voix différente sur la même décision (QP5) |
   | `decision_non_adoptee` | la décision citée n'est pas close au résultat `adoptee`, ou déjà exécutée |
   | `plafond_affaibli` | le plafond demandé est plus lâche que celui de l'entité, ou sous le niveau requis |
+  | `titre_deja_ouvert` | invariants I-7 et I-8 : la qualité ou le mandat est déjà ouvert pour cette personne (jugé à la proposition et à l'enregistrement, QS-2) — *amendement du 2026-12-20, table des refus des stories v0.2 (C-3)* |
+  | `organe_inadmis` | un mandat demandé dans un organe qui n'en porte pas (l'assemblée générale, QP3) — *amendement du 2026-12-20, C-3* |
 
 ### 9.3 Ce qui ne change pas
 
