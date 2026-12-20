@@ -4,6 +4,8 @@
 #   mutants  tué (0), survivant non déclaré (1), survivant déclaré (0), déclaré mais tué (1),
 #            orphelin (2), sélection vide (3), mutant qui ne compile pas (3), catalogue mal formé (4) ;
 #            sélection par script du harnais : tué (0), vide (3), script introuvable (4) ;
+#            clé `protege` : FR-E<nn> et NFR-E<nn> admis, formes voisines refusées (4) (story E0.1,
+#            harness/autotest-protege.sh) ;
 #   lint     un avertissement clippy semé → rouge, nommé « lint » ;
 #   plancher une licence refusée → rouge « deny » ; un secret semé → rouge « secrets » ;
 #   verify   un domaine qui dépend d'un crate non permis → rouge « V2 » ; un binaire de tranche qui
@@ -94,6 +96,9 @@ cas "script introuvable" 4 "$M
 avant = \"age >= 18\"
 apres = \"age >= 17\"
 tests = [\"script:harness/absent.sh\"]"
+
+# --- mutants : identifiants protégés du PRD de l'OS d'entité (story E0.1) ---
+bash "$H/autotest-protege.sh" || echec=1
 
 # --- lint : un avertissement semé ---
 mini

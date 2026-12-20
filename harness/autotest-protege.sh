@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Gate `harnais`, partie courte : la clé `protege` du catalogue des mutants (harness/mutants.py,
+# motif PROTEGE) admet les identifiants du PRD de l'OS d'entité, FR-E<nn> et NFR-E<nn> (story E0.1,
+# décision du PO du 2026-12-20, C-1), et rien d'autre de plus. Séparé de harness/autotest.sh pour
+# qu'un mutant de ce motif se joue sous le délai d'un mutant (M-R-mutants-protege-1). Joué dans la
+# copie du gate `mutants`, il prend le mutants.py de cette copie (H). Sur un mini-dépôt jetable,
+# hors ligne :
+#   @happy    protege = "FR-E01", puis "NFR-E05" : catalogue lu, mutant joué et tué (code 0) ;
+#   @edge     "FR-E40" et "NFR-E13" (bornes hautes du PRD) admis ; "FR-001" (forme de la tranche)
+#             toujours admis ;
+#   @negative "FR-E1", "NFR-E5", "NFR-05", "FR-EX01" : catalogue mal formé (code 4), un cas chacun ;
+#   @security le message d'erreur nomme les deux formes ajoutées (le gate garde son pouvoir de
+#             rougir, et dit pourquoi).
+set -uo pipefail
+H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+T="$(mktemp -d)"
+trap 'rm -rf "$T"' EXIT
+echec=0
+ok() { echo "  ✓ $1"; }
+ko() { echo "  ✗ $1"; echec=1; }
+source "$H/mini-depot.sh"
+export CARGO_TARGET_DIR="$T/cible"
+
+mini
+# jouer <protege> : un mutant tué du mini-dépôt, sous cet identifiant ; rend la sortie, code du gate.
+jouer() {
+  printf '[[mutant]]\nid = "M-age-1"\nprotege = "%s"\nfichier = "mini-domain/src/lib.rs"\navant = "age >= 18"\napres = "age >= 17"\ntests = ["mini-domain"]\n' \
+    "$1" > "$T/d/tests/mutants/catalogue.toml"
+  python3 "$H/mutants.py" --racine "$T/d" --travail "$T/travail" --rapport rapports-mutants 2>&1
+}
+
+for p in FR-E01 NFR-E05 FR-E40 NFR-E13 FR-001; do
+  s="$(jouer "$p")"; c=$?
+  if [ "$c" -eq 0 ] && grep -q "1 tués" <<<"$s"; then ok "mutants : protege = \"$p\" admis, mutant joué et tué (code 0)"
+  else ko "mutants : protege = \"$p\" refusé ou non joué (code $c) $s"; fi
+done
+
+for p in FR-E1 NFR-E5 NFR-05 FR-EX01; do
+  s="$(jouer "$p")"; c=$?
+  if [ "$c" -eq 4 ] && grep -q "catalogue mal formé" <<<"$s"; then ok "mutants : protege = \"$p\" → catalogue mal formé (code 4)"
+  else ko "mutants : protege = \"$p\" admis à tort (code $c, attendu 4) $s"; fi
+done
+
+s="$(jouer FR-EX01)"
+if grep -q "FR-E<nn>" <<<"$s" && grep -q "NFR-E<nn>" <<<"$s"; then ok "mutants : le message de \`protege\` nomme FR-E<nn> et NFR-E<nn>"
+else ko "mutants : le message de \`protege\` ne nomme pas les deux formes ajoutées : $s"; fi
+exit "$echec"
