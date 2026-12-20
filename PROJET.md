@@ -13,7 +13,7 @@
 - **Substrat d'exécution** : runtime local (cargo, docker, k3d, kubectl, helm, flux présents, sonde du 2026-12-10). Mémoire visible du poste de sonde : 7 Go, inférieure à la machine de 16 Go visée — à confirmer sur les deux machines d'associé
 - **Kit d'origine** : aucun kit copié ; squelette Kongruenz `43db7e7` gardé, harnais taillé sur les noms de gates de kit-actix @ `2644700` (B0, défaut retenu le 2026-12-12 sous le mandat du 2026-12-11)
 - **Démarré le** : 2026-12-10
-- **Dernière mise à jour** : 2026-12-20 (par : validateur, agent, porte `release` « OS d'entité » · phase A)
+- **Dernière mise à jour** : 2026-12-20 (par : pilotage, agent, porte `release` « OS d'entité » · phase A bis)
 
 ## En-tête machine
 
@@ -38,7 +38,7 @@
 
 ```foyer-etat
 portes: release
-phase: A
+phase: Abis
 gates-rouges: aucun
 rouge-depuis: —
 version: —
@@ -58,23 +58,45 @@ kit-origine: —
 | **PO** (tranche les modalités, valide sur preuve, signe) | Gilles | 2026-12-10 |
 | **Dev** (exécute, assemble la preuve, ne tranche jamais) | agent (pilote Foyer) | 2026-12-10 |
 
+### Release OS d'entité (proposée le 2026-12-20, attend la validation du Gantt)
+
+| Chapeau | Qui | Depuis | Quand |
+|---|---|---|---|
+| **PO** : signe le plan et le palier, relit `@happy` (une question par story), accepte E0.2 (gel des noms, A-2) et chaque palier | PO | 2026-12-20 | barrière B1, fins de palier |
+| **Superviseur** : tient le Gantt, le verrou des gates lourds (une place sur deux), le registre ; joue le **gate-runner** | agent (pilote Foyer) | 2026-12-20 | chaque story, chaque barrière |
+| **Extracteur-couche** : une story, dans l'ordre des couches, sur sa branche `story/<id>-<slug>` et sa copie `kongruenz-<slug>` | sous-agent, un par story | à la signature du Gantt | au plus deux en cours (tours 31–36) |
+| **Gardien de tags**, fin du rouge : testing engineer (`@negative`, `@edge`), architecte sécurité (`@security`) | sous-agents à contexte frais | à la signature du Gantt | chaque story ; jamais regroupé |
+| **Gardien de tags**, au bleu : testing engineer, AppSec | sous-agents à contexte frais | à la signature du Gantt | chaque story ; E1.2 et E4.1 relues ensemble avant B3 |
+
+Plafond : 4 sous-agents simultanés sous le superviseur ; détail par story : `docs/pilotage/plan-os-entite.md` § 6.
+
 <!-- Deux chapeaux sur une même personne : la séparation reste ÉCRITE. Un arbitrage se pose en 🔴
      avec sa preuve AVANT d'être tranché, même quand celui qui pose et celui qui tranche sont le même. -->
 
 ## Gantt / vagues
 
-- **Gantt** : docs/pilotage/plan.md (en attente de signature)
-- **Vague courante** : V0 Harnais (pas commencée) · **barrière** : 0.1 et 0.2
-- **Branches ouvertes** : voir « Position courante »
-- **Barreau** : Scrum proposé (ADR-017, proposé)
+### Release OS d'entité
+
+- **Gantt** : `docs/pilotage/plan-os-entite.md` v0.1 (en attente de signature) ; axe en tours d'agent : 48 tours, 43 d'horloge (chemin critique E0.1 → E0.2 → E1.1 → E3.1 → E3.2 → E2.1 → E4.1 → E5.1 → E5.2), 58 avec la réserve
+- **Vagues** : V0 Habilitant (E0.1 → E0.2, tours 1–9) · V1 Entité et décision (E1.1 → E3.1 → E3.2, 10–24) · V2 Membres, forme, plafond (E2.1, puis E1.2 ∥ E4.1, 25–33) · V3 Lecture et règles (E5.1 ∥ E6.1, 34–38) · V4 Livraison (E5.2, 39–43)
+- **Vague courante** : V0 (pas commencée) · **barrière** : B0 (fin de E0.1, motif `protege` élargi), puis B1 (contrat 0.5.0, `ci.sh` complet, acceptation de E0.2 par le PO)
+- **Branches ouvertes** : aucune story ; `cadrage/os-entite` (conception et plan, non fusionnée)
+- **Palier** : à choisir (options B recommandée, A, C ; « 🔴 En attente »)
+- **Barreau de delivery** : Scrum maintenu proposé (ADR-017, clause de révision examinée pour la release)
+
+### Tranche (porte `nouveau`, close au tag `tranche-1`)
+
+- **Gantt** : docs/pilotage/plan.md (signé, A1)
+- **Vague courante** : close
+- **Barreau** : Scrum (ADR-017, accepté)
 
 ## Position courante
 
-- **Phase / étape** : porte `release` « OS d'entité », phase A (conception BMAD : brief, PRD, architecture validés le 2026-12-20 ; Scrum Master puis Validateur). Porte `nouveau` : D close le 2026-12-20 (tag `tranche-1`). Historique : D (clôture de la tranche) ouverte le 2026-12-20 : les 16 stories acceptées par le PO ; le tag de clôture attend `bash harness/ci.sh` 🟢 sur `main`, donc la fusion du correctif des images (`correctif/images-2026-12-20`, gosu retiré). Avant : C · stories 0.1 à 0.3, épopées 1 et 2 (en partie), 3.1, 3.2, T.1 à T.3, 4.1 à 4.7, 4.5b et D.1 sur `main` ; 4.6 close le 2026-12-14 (reconstruction depuis un poste sans grappe prouvée, gate `reconstruction`)
+- **Phase / étape** : porte `release` « OS d'entité », phase A bis (pilotage : `docs/pilotage/plan-os-entite.md`, attend le choix du palier et la signature du Gantt). Avant : phase A (conception BMAD : brief, PRD, architecture validés le 2026-12-20 ; Scrum Master puis Validateur). Porte `nouveau` : D close le 2026-12-20 (tag `tranche-1`). Historique : D (clôture de la tranche) ouverte le 2026-12-20 : les 16 stories acceptées par le PO ; le tag de clôture attend `bash harness/ci.sh` 🟢 sur `main`, donc la fusion du correctif des images (`correctif/images-2026-12-20`, gosu retiré). Avant : C · stories 0.1 à 0.3, épopées 1 et 2 (en partie), 3.1, 3.2, T.1 à T.3, 4.1 à 4.7, 4.5b et D.1 sur `main` ; 4.6 close le 2026-12-14 (reconstruction depuis un poste sans grappe prouvée, gate `reconstruction`)
 - **Mandat** : `/goal` du PO (2026-12-11) « terminer le projet, options par défaut les plus proches de la vision » ; fusion sur `main` en bloc sur CI verte (A2) ; `main` poussé le 2026-12-14 à la demande du PO.
 - **Branches** : au 2026-12-14, toutes les branches de Kongruenz fusionnées sur `main` et poussées ; côté Sluis, L.4 et L.4b sur leurs branches poussées, non fusionnées. Le 2026-12-16 : `story/L5-bout-en-bout` (Kongruenz, depuis `main` `c90dbdd`) et `story/L5-jeton-renouvele` (Sluis, depuis `main` `69872b0`), locales, ni poussées ni fusionnées.
-- **Prochaine action attendue** : fusionner sous A2 la branche `correctif/images-2026-12-20` (signal du 2026-12-20, `cb6ec7f` et le registre ; CI complète verte, rien poussé) : gosu retiré du gate migrations par l'image dérivée (décision du PO du 2026-12-20), l'échéance du 2026-12-26 tombe ; première échéance des constats datés : 2027-01-11. Décisions C-7a (relivraison du site de Taginy reconstruit), C-7b (OpenBao 2.7.4) et C-7c (Carnet, dépôt `rmm`) dans `docs/pilotage/attente-plancher.md`. k3s v1.37.4+k3s1 est la publication stable depuis le 2026-12-16 (même empreinte) : rien à relivrer pour elle. Restent de C-6 : CNPG PostgreSQL (C-6b), Dockerfile de Carnet (C-6c, avec C-7c). L5-3 (`kubectl`, geste root du PO) ; puis M.2.
-- **Rôle à jouer** : `pilote/roles/extracteur-couche.md` (cycle-dev), gate-runner à chaque story
+- **Prochaine action attendue** : release OS d'entité : le PO choisit le palier et signe le Gantt (« 🔴 En attente ») ; ensuite E0.1 sur `story/E0.1-squelette-entite`. Tranche (fait le 2026-12-20) : fusionner sous A2 la branche `correctif/images-2026-12-20` (signal du 2026-12-20, `cb6ec7f` et le registre ; CI complète verte, rien poussé) : gosu retiré du gate migrations par l'image dérivée (décision du PO du 2026-12-20), l'échéance du 2026-12-26 tombe ; première échéance des constats datés : 2027-01-11. Décisions C-7a (relivraison du site de Taginy reconstruit), C-7b (OpenBao 2.7.4) et C-7c (Carnet, dépôt `rmm`) dans `docs/pilotage/attente-plancher.md`. k3s v1.37.4+k3s1 est la publication stable depuis le 2026-12-16 (même empreinte) : rien à relivrer pour elle. Restent de C-6 : CNPG PostgreSQL (C-6b), Dockerfile de Carnet (C-6c, avec C-7c). L5-3 (`kubectl`, geste root du PO) ; puis M.2.
+- **Rôle à jouer** : attente du PO (pilotage) ; puis `pilote/roles/extracteur-couche.md` (cycle-dev) sur E0.1, gardiens de tags à la fin du rouge et au bleu, gate-runner à chaque story
 
 ## Gates (dernier statut)
 
@@ -135,17 +157,17 @@ kit-origine: —
 | M.4 Marches 4 et 5 : grappe K3s | ouverte à la croissance | — | — | idem | — | — | — |
 | S.3 Journaux hors de portée, ancre externe de la chaîne d'audit (#15) | ouverte le 2026-12-16 par l'audit journaux et sauvegardes ; avec M.2 (deuxième machine) ; priorité 2 au planning 2027 | — | — | feuille de route S.3, ADR-020 | — | — | — |
 | D12 Sauvegardes verrouillées et restauration probante (#16) | ouverte le 2026-12-16 par le même audit ; verrou objet sur la cible de sauvegarde, test de restauration qui prouve un contenu et pas seulement un code de sortie ; priorité 2, après le palier 1 ; la modalité du verrou (Compliance ou Governance) et la rétention attendent l'arbitrage du PO (A11 du planning) | — | — | ADR-020, feuille de route S.8 | — | — | — |
-| E0.1 OS d'entité : squelette du module d'entité lié au binaire, règle V5 élargie (estimé M, 3 cycles) | Agent IA Ready, attend le pilotage (revalidation v0.2 du 2026-12-20 : PASS) | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
-| E0.2 OS d'entité : contrat 0.5.0 en ajout seul, noms figés (A-2), test de non-rupture contre 0.4.0 (estimé L, 6 cycles) | Agent IA Ready, attend le pilotage (revalidation v0.2 du 2026-12-20 : PASS) | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
-| E1.1 OS d'entité : constituer une entité fictive « Belgique / ASBL », ses deux organes et l'organe désigné (estimé L, 5 cycles) | Agent IA Ready, attend le pilotage (revalidation v0.2 du 2026-12-20 : PASS) | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
-| E3.1 OS d'entité : proposer une décision et voter sous son titre (estimé L, 6 cycles) | Agent IA Ready, attend le pilotage (revalidation v0.2 du 2026-12-20 : PASS) | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
-| E3.2 OS d'entité : constater le résultat et clore, sans calcul ; le silence ne tranche rien (estimé M, 4 cycles) | Agent IA Ready, attend le pilotage (revalidation v0.2 du 2026-12-20 : PASS) | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
-| E2.1 OS d'entité : enregistrer une décision adoptée : admettre, retirer, ouvrir et clore un mandat (estimé L, 6 cycles) | Agent IA Ready, attend le pilotage (revalidation v0.2 du 2026-12-20 : PASS) | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
-| E1.2 OS d'entité : réécrire la forme par décision adoptée, identité stable (estimé S, 2 cycles) | Agent IA Ready, attend le pilotage (revalidation v0.2 du 2026-12-20 : PASS) | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
-| E4.1 OS d'entité : plafond de la chaîne, durcir le plafond d'un organe, jamais l'affaiblir (estimé M, 3 cycles) | Agent IA Ready, attend le pilotage (revalidation v0.2 du 2026-12-20 : PASS) | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
-| E5.1 OS d'entité : vue de l'entité reconstruite au redémarrage, vérification de sa chaîne (estimé L, 5 cycles) | Agent IA Ready, attend le pilotage (revalidation v0.2 du 2026-12-20 : PASS) | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
-| E6.1 OS d'entité : liste versionnée des règles nommées, sans effet sur le code (estimé M, 3 cycles) | Agent IA Ready, attend le pilotage (revalidation v0.2 du 2026-12-20 : PASS) | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
-| E5.2 OS d'entité : livraison de l'OS d'entité dans la grappe, flux et journaux propres (estimé L, 5 cycles) | Agent IA Ready, attend le pilotage (revalidation v0.2 du 2026-12-20 : PASS) | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E0.1 OS d'entité : squelette du module d'entité lié au binaire, règle V5 élargie (estimé M, 3 cycles) | Agent IA Ready, planifiée en V0, tours 1–3 (`docs/pilotage/plan-os-entite.md`), attend la signature du Gantt | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E0.2 OS d'entité : contrat 0.5.0 en ajout seul, noms figés (A-2), test de non-rupture contre 0.4.0 (estimé L, 6 cycles) | Agent IA Ready, planifiée en V0, tours 4–9 (`docs/pilotage/plan-os-entite.md`), attend la signature du Gantt | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E1.1 OS d'entité : constituer une entité fictive « Belgique / ASBL », ses deux organes et l'organe désigné (estimé L, 5 cycles) | Agent IA Ready, planifiée en V1, tours 10–14 (`docs/pilotage/plan-os-entite.md`), attend la signature du Gantt | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E3.1 OS d'entité : proposer une décision et voter sous son titre (estimé L, 6 cycles) | Agent IA Ready, planifiée en V1, tours 15–20 (`docs/pilotage/plan-os-entite.md`), attend la signature du Gantt | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E3.2 OS d'entité : constater le résultat et clore, sans calcul ; le silence ne tranche rien (estimé M, 4 cycles) | Agent IA Ready, planifiée en V1, tours 21–24 (`docs/pilotage/plan-os-entite.md`), attend la signature du Gantt | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E2.1 OS d'entité : enregistrer une décision adoptée : admettre, retirer, ouvrir et clore un mandat (estimé L, 6 cycles) | Agent IA Ready, planifiée en V2, tours 25–30 (`docs/pilotage/plan-os-entite.md`), attend la signature du Gantt | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E1.2 OS d'entité : réécrire la forme par décision adoptée, identité stable (estimé S, 2 cycles) | Agent IA Ready, planifiée en V2, tours 31–32 (`docs/pilotage/plan-os-entite.md`), attend la signature du Gantt | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E4.1 OS d'entité : plafond de la chaîne, durcir le plafond d'un organe, jamais l'affaiblir (estimé M, 3 cycles) | Agent IA Ready, planifiée en V2, tours 31–33 (`docs/pilotage/plan-os-entite.md`), attend la signature du Gantt | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E5.1 OS d'entité : vue de l'entité reconstruite au redémarrage, vérification de sa chaîne (estimé L, 5 cycles) | Agent IA Ready, planifiée en V3, tours 34–38 (`docs/pilotage/plan-os-entite.md`), attend la signature du Gantt | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E6.1 OS d'entité : liste versionnée des règles nommées, sans effet sur le code (estimé M, 3 cycles) | Agent IA Ready, planifiée en V3, tours 34–36 (`docs/pilotage/plan-os-entite.md`), attend la signature du Gantt | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E5.2 OS d'entité : livraison de l'OS d'entité dans la grappe, flux et journaux propres (estimé L, 5 cycles) | Agent IA Ready, planifiée en V4, tours 39–43 (`docs/pilotage/plan-os-entite.md`), attend la signature du Gantt | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
 
 <!-- Télémétrie : relevée à la clôture de chaque story. Sans elle, le CSI n'a rien à recaler et les
      priors [caler] de l'abaque ne se resserrent jamais (gilmry/foyer#10). -->
@@ -246,6 +268,7 @@ parts d'OpenBao chiffrées dans `deploiement/poste-k3d/local/livre/` (ignoré pa
 
 | Point | Décision (modalité) | Par | Le | ADR |
 |---|---|---|---|---|
+| **Choix du barreau et validation du Gantt (release OS d'entité)** | Plan `docs/pilotage/plan-os-entite.md` (48 tours, 43 d'horloge, 58 avec la réserve ; brief : 25 à 45 cycles). Palier : **B, recommandée** : palier 1 = E0.1 à E5.1 et E6.1 sans grappe (43 tours, fermé par `services`), palier 2 = E5.2 en grappe (5 tours) ; A : palier 1 = E0 à E3 et E1.2 (32 tours, routes `GET` de 0.5.0 non servies), palier 2 = E4.1, E6.1, E5.1, E5.2 ; C : un seul palier (48 tours). Avec : Gantt en cinq vagues (E6.1 en V3), une seule place du verrou commun pour la release ; F-9 : ne pas scinder E2.1 d'avance, scinder au déclencheur (fin du rouge non atteinte au tour 3 ou second renvoi au rouge), alternative scinder maintenant ; F-10 : ne pas scinder E0.2, 2 tours de réserve fléchés, alternative E0.2a/E0.2b ; cible de challenge proposée 48 tours ; Scrum maintenu | — | — | ADR-017 (cadre) |
 | **Acceptation de la tranche** | Les 16 stories en attente (0.1, 0.1b, 0.2, 0.3, 4.1, 4.2, 4.3, 4.4, 4.5, 4.5b, 4.6, 4.7, L.2, L.3, L.3b, L.4) acceptées, avec leurs réserves écrites au backlog ; « clos la tranche » : phase D ouverte, tag de clôture sur CI verte | PO | 2026-12-20 | — |
 | **Structure juridique de départ** (note `docs/domaine/cadrage-structure-juridique.md`, 2026-12-20) | **ASBL de droit belge** (publication au Moniteur 177,27 € TVAC), retenue par le PO parmi quatre options (SAS France puis SCOP recommandée, SCOP d'emblée, SRL belge). Rouvre la décision du 2026-12-12 « établissement en France ». Conséquences connues : aucun avantage patrimonial aux membres ; un SaaS vendu comme activité principale relève de l'impôt des sociétés ; pivot possible seulement vers une société coopérative agréée entreprise sociale, actif net en réserve indisponible. **À valider par un juriste** (résidence des associés et siège de direction effective : non recherchés) ; rien de juridique n'est codé avant | PO | 2026-12-20 | — |
 | **OS d'entité (coopérative, conseil) : demandé par le PO le 2026-12-20** | **Tranché le 2026-12-20** : tranche close puis porte `release` ; structure seule, règles de droit nommées et non codées ; un seul OS (le conseil = organe d'administration) ; « associé » gardé ; options recommandées de Q4 à Q10 du brief (`docs/conception/os-entite/01-product-brief.md`, § Décisions du PO). Contexte d'origine : Contradictions relevées : (1) RFC exosquelette, « Ordre de construction », point 6 : les OS d'entité viennent « après le cadrage réglementaire », non fait (A12 : glossaire partiel, aucune règle de droit français, Légifrance refusé à l'agent ; « Glossaire du domaine (SARL, régime SCOP, CAE) » encore à confirmer) ; (2) RFC, « Règle de décision » : « Rien n'est adopté tant que les points à valider avec un juriste n'ont pas reçu de réponse » ; (3) lettre de mission et PRD : OS d'entité hors périmètre ; (4) une seule porte de construction à la fois (Foyer `pilote/signaux.md`) : `nouveau` est encore en phase C, sans clôture ni tag. Options posées au PO : structure seule, règles de droit marquées à confirmer et non codées (recommandée), ou juriste d'abord ; clore la tranche puis ouvrir `release` (recommandée), ou nouvelle épopée dans la porte `nouveau` | PO | — | — |
@@ -366,6 +389,7 @@ parts d'OpenBao chiffrées dans `deploiement/poste-k3d/local/livre/` (ignoré pa
 - 2026-12-20 — Scrum Master : stories v0.2 (conditions C-1 à C-7 levées ; C-1 et C-2 tranchés par le PO), attend la revalidation.
 - 2026-12-20 — Validateur : revalidation v0.2, verdict PASS (`docs/conception/os-entite/05-validation.md`, « Revalidation v0.2 » ; fidélité 100/100 ; C-1 à C-7 levées, F-1 à F-8 traités ; QS-2 tranchée par le PO, aux deux actes ; corrections mécaniques N-1 à N-8 ; constats non bloquants F-9 à F-12) ; les 11 stories à « Agent IA Ready, attend le pilotage » ; suite : le superviseur valide le passage au pilotage.
 - 2026-12-20 — Pilote : constats F-11 et F-12 du Validateur levés (arbitrages C-1, QS-1, QS-2 au registre ; codes `titre_deja_ouvert` et `organe_inadmis` ajoutés à l'architecture § 9.2) ; suite : pilotage (phase A bis).
+- 2026-12-20 — Pilotage : plan de la release OS d'entité, attend le choix du barreau (`docs/pilotage/plan-os-entite.md` : 11 stories, cinq vagues, barrières B0 à B5, 48 tours dont 43 sur le chemin critique, 58 avec la réserve ; palier B recommandé ; F-9 et F-10 proposés sans scission d'avance ; Scrum maintenu proposé). Rien poussé.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
