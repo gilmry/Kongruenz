@@ -12,7 +12,7 @@ signature_humaine:
   nom: —
   role: PO
   date: —
-statut: PROPOSÉ, attend la validation du PO (questions QP1 à QP6, § 15)
+statut: VALIDÉ par le PO le 2026-12-20, v0.2 (§ « Décisions du PO »)
 ---
 
 # PRD : l'OS d'entité de Kongruenz (v0.1)
@@ -27,6 +27,17 @@ architecture, ni découpage fin : c'est le travail de l'architecte et du Scrum M
 *Aucune règle de droit n'est codée dans cette release (Q2). Les numéros d'exigence ont un préfixe
 propre (`FR-E`, `NFR-E`) : ils ne recouvrent aucune exigence du PRD de la tranche
 (`docs/conception/02-prd.md`, FR-001 à FR-034), qu'ils ne contredisent pas.*
+
+## Décisions du PO (2026-12-20)
+
+Les options recommandées sont retenues :
+
+- **QP1** : constitution par consentement de tous les fondateurs cités ; l'entité n'existe qu'au dernier consentement ; aucun nombre minimal codé.
+- **QP2** : admission, retrait, ouverture et clôture de mandat, durcissement de plafond citent chacun une décision d'organe adoptée et close ; l'OS ne vérifie pas la compétence de l'organe.
+- **QP3** : votent à l'assemblée générale les membres dont la qualité est ouverte, sans mandat séparé.
+- **QP4** : une décision adoptée réécrit la forme dans une nouvelle version (toujours « Belgique / ASBL »).
+- **QP5** : la première voix est définitive.
+- **QP6** : le module est lié au binaire et livré dans la grappe (arbitrage V5 posé par l'Architecte) ; flux de l'entité et journaux propres rejoués contre l'OS livré.
 
 ## 1. Résumé exécutif
 
