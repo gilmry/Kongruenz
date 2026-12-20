@@ -18,7 +18,7 @@ signature_humaine:
   nom: —
   role: PO
   date: —
-statut: PROPOSÉ, v0.1 ; attend la validation du PO (rien n'est décidé par ce brief)
+statut: VALIDÉ par le PO le 2026-12-20, v0.2 (décisions ci-dessous, § « Décisions du PO »)
 ---
 
 # Product Brief : l'OS d'entité de Kongruenz (v0.1)
@@ -29,6 +29,21 @@ est **nommée, sourcée et non codée** ; son statut reprend celui de la note de
 (`docs/domaine/cadrage-structure-juridique.md`) sans le relever : « vérifié » (lu sur la page
 officielle citée par la note), « à confirmer », « non trouvé ». Les numéros `[n]` renvoient à la
 section 6 de cette note. Rien ici n'est un avis juridique.*
+
+## Décisions du PO (2026-12-20)
+
+Toutes les options recommandées sont retenues :
+
+- **Q1** : la tranche est close (16 stories acceptées), une porte `release` s'ouvre au tag de clôture.
+- **Q2** : la contradiction avec la RFC (« Ordre de construction » point 6, « Règle de décision ») est levée **pour la structure seule** ; les règles de droit restent nommées, sourcées et non codées.
+- **Q3** : un seul OS d'entité ; le « conseil » de la RFC est l'organe d'administration de l'ASBL.
+- **Q4** : la désignation de l'organe qui tranche le silence est enregistrée ; dans cette release, le silence ne tranche rien.
+- **Q5** : une personne mandatée nommée constate le résultat d'une décision et la clôt.
+- **Q6** : l'entité est le parent, ses organes sont les filles, sur le plafond d'habilitation existant (ADR-012).
+- **Q7** : « associé » reste le rôle de l'OS livré ; « membre » et « administrateur » sont des qualités dans l'entité ; le contrat livré ne change pas.
+- **Q8** : l'identité stable de l'entité entre au MVP ; la transformation de forme n'y entre pas.
+- **Q9** : les personnes sont désignées par un identifiant opaque, sur des données fictives.
+- **Q10** : seule la forme « Belgique / ASBL » est portée ; la décision du 2026-12-12 « établissement en France » est remplacée.
 
 ## 0. Statut du cadrage et contradictions à lever
 
