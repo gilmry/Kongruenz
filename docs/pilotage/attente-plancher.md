@@ -159,6 +159,58 @@ Décisions pour le PO :
   lèverait aussi les cinq constats Debian du 2026-12-12. **Option 2** : attendre une base
   `debian:bookworm-slim` reconstruite.
 
+### C-7 · Signal du 2026-12-20 : BusyBox, expat et Go ; fin de gosu
+
+Mainteneur sécurité, `correctif-securite`, branche `correctif/images-2026-12-20` (depuis `main`
+`82af51d`). Gate `plancher` rejoué par le pilote le 2026-12-20 : rouge sur la seule partie images.
+Hautes seulement, aucune critique nouvelle : CVE-2026-124747 et CVE-2026-38754 (BusyBox : busybox,
+busybox-binsh, ssl_client), CVE-2026-113351, 115506, 117610, 118370, 137992 (libexpat1 de Carnet),
+CVE-2026-97050 (Go stdlib d'OpenBao 2.7.3). Sources officielles vérifiées le 2026-12-20 : publications
+GitHub, empreintes des tags aux registres (`docker buildx imagetools inspect`), Trivy 0.77.0 avec la
+même commande que le plancher.
+
+- **Gosu retiré (décision du PO du 2026-12-20, « Retirer gosu »).** L'exception critique
+  CVE-2025-68121 échoyait le 2026-12-26 sans prolongation possible, et le tag `18.7-alpine`
+  (`sha256:8b91ad9f…`, construit le 2026-12-16) porte toujours gosu 1.20 sur Go stdlib v1.24.6. Le
+  gate migrations rejoue désormais sur une image dérivée : `deploiement/images/plancher-pg/Containerfile`,
+  construite par `harness/image-plancher-pg.sh` depuis `PLANCHER_PG_BASE` (empreinte suivie sur le tag
+  courant), sans `/usr/local/bin/gosu`, paquets Alpine mis à niveau (busybox 1.38.0-r13), `USER
+  postgres`, étiquette locale `PLANCHER_PG_IMAGE` jamais tirée (`--pull never`). Le plancher la
+  construit et l'analyse à la place de l'image officielle ; Trivy du 2026-12-20 : aucune faille
+  critique ou haute corrigeable. Les 31 constats gosu sont retirés, sans objet.
+- **Montée faite.** Site de Taginy reconstruit au même commit `0e856aec` (son Containerfile met les
+  paquets à niveau ; Alpine 3.24 publie busybox 1.37.0-r35) : `sha256:8709c84b…` → `sha256:dbf8d54f…`,
+  aucune faille critique ou haute corrigeable. Elle n'existe que dans le magasin Docker du poste, sous
+  l'étiquette `0e856aec-correctif-2026-12-20` ; l'étiquette du commit reste sur l'empreinte livrée.
+- **Constats datés (échéance 2027-01-19).** `alpine:3.25` (constructeur de l'OS, absent de l'image
+  livrée ; le tag reconstruit, `sha256:deacde40…`, porte encore busybox 1.38.0-r9) ; Flux (trois
+  contrôleurs, dernières publications, tags inchangés) ; Redis 7.4.12 de Taginy (dernière de la branche
+  7.4, tag inchangé) ; OpenBao 2.7.3 (C-7b) ; Carnet (C-7c). 17 entrées, une par identifiant et par image.
+- **k3s.** v1.37.4+k3s1, épinglée le 2026-12-17 comme préversion, est la publication stable depuis le
+  2026-12-16T18:11Z (GitHub, `prerelease: false`) et le tag pointe la même empreinte
+  (`sha256:df13d70f…`) : la règle « publication stable seulement » est tenue sans relivraison.
+
+Décisions pour le PO :
+
+- **C-7a · Site de Taginy sur la grappe livrée.** Comme C-6a : la nouvelle empreinte n'est ni publiée
+  ni livrée, et n'a tourné ni en `terrain` ni en grappe. Avant de relivrer depuis ce correctif :
+  `docker tag kongruenz-applications/taginy-site@sha256:dbf8d54f…
+  kongruenz-applications/taginy-site:0e856aec5fdb…` ; une reconstruction donnerait une autre empreinte.
+  **Option 1 (recommandée)** : une demande de relivraison à part, après fusion. **Option 2** : attendre
+  la prochaine relivraison prévue.
+- **C-7b · OpenBao 2.7.4.** Publiée le 2026-12-17 (chart 0.30.9, même jour) ; Trivy du 2026-12-20 n'y
+  voit plus que CVE-2026-124747 (busybox 1.38.0-r9, Alpine 3.25.1) : elle lève CVE-2026-97050,
+  CVE-2026-38754 et les constats OpenBao des 12 et 16 décembre. La montée change une brique livrée
+  (OpenBao restauré depuis son instantané à la reconstruction). **Option 1 (recommandée)** : une montée
+  sur sa propre branche (`OPENBAO_IMAGE` et chart par empreinte), gates `terrain` et `reconstruction`
+  rejoués, puis relivraison sur accord. **Option 2** : rester en 2.7.3 jusqu'à la plus proche échéance de
+  ses constats (2027-01-11), puis monter.
+- **C-7c · Carnet.** Les cinq failles libexpat1 s'ajoutent au constat shadow de C-6c, même cause : le
+  Dockerfile de Carnet (dépôt `rmm`) ne met pas les paquets à niveau. **Option 1 (recommandée)** : la
+  correction de C-6c dans le dépôt de Carnet (mise à niveau des paquets dans `docker/Dockerfile`), puis
+  reconstruction et réépinglage ; elle lèverait les deux séries. **Option 2** : attendre une base
+  `debian:bookworm-slim` reconstruite.
+
 ## Propositions (fichiers qu'un agent ne modifie pas)
 
 - **P-1 · Registre, tableau des gates.** Ligne `plancher` : « secrets · deny · SBOM · images ·
