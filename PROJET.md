@@ -135,6 +135,17 @@ kit-origine: —
 | M.4 Marches 4 et 5 : grappe K3s | ouverte à la croissance | — | — | idem | — | — | — |
 | S.3 Journaux hors de portée, ancre externe de la chaîne d'audit (#15) | ouverte le 2026-12-16 par l'audit journaux et sauvegardes ; avec M.2 (deuxième machine) ; priorité 2 au planning 2027 | — | — | feuille de route S.3, ADR-020 | — | — | — |
 | D12 Sauvegardes verrouillées et restauration probante (#16) | ouverte le 2026-12-16 par le même audit ; verrou objet sur la cible de sauvegarde, test de restauration qui prouve un contenu et pas seulement un code de sortie ; priorité 2, après le palier 1 ; la modalité du verrou (Compliance ou Governance) et la rétention attendent l'arbitrage du PO (A11 du planning) | — | — | ADR-020, feuille de route S.8 | — | — | — |
+| E0.1 OS d'entité : squelette du module d'entité lié au binaire, règle V5 élargie (estimé S, 2 cycles) | conçue, attend validation | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E0.2 OS d'entité : contrat 0.5.0 en ajout seul, noms figés (A-2), test de non-rupture contre 0.4.0 (estimé L, 5 cycles) | conçue, attend validation | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E1.1 OS d'entité : constituer une entité fictive « Belgique / ASBL », ses deux organes et l'organe désigné (estimé L, 5 cycles) | conçue, attend validation | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E3.1 OS d'entité : proposer une décision et voter sous son titre (estimé L, 5 cycles) | conçue, attend validation | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E3.2 OS d'entité : constater le résultat et clore, sans calcul ; le silence ne tranche rien (estimé M, 3 cycles) | conçue, attend validation | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E2.1 OS d'entité : enregistrer une décision adoptée : admettre, retirer, ouvrir et clore un mandat (estimé L, 5 cycles) | conçue, attend validation | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E1.2 OS d'entité : réécrire la forme par décision adoptée, identité stable (estimé S, 2 cycles) | conçue, attend validation | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E4.1 OS d'entité : plafond de la chaîne, durcir le plafond d'un organe, jamais l'affaiblir (estimé M, 3 cycles) | conçue, attend validation | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E5.1 OS d'entité : vue de l'entité reconstruite au redémarrage, vérification de sa chaîne (estimé L, 4 cycles) | conçue, attend validation | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E6.1 OS d'entité : liste versionnée des règles nommées, sans effet sur le code (estimé S, 2 cycles) | conçue, attend validation | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E5.2 OS d'entité : livraison de l'OS d'entité dans la grappe, flux et journaux propres (estimé L, 5 cycles) | conçue, attend validation | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
 
 <!-- Télémétrie : relevée à la clôture de chaque story. Sans elle, le CSI n'a rien à recaler et les
      priors [caler] de l'abaque ne se resserrent jamais (gilmry/foyer#10). -->
@@ -346,6 +357,7 @@ parts d'OpenBao chiffrées dans `deploiement/poste-k3d/local/livre/` (ignoré pa
 - 2026-12-20 — PO : PRD de l'OS d'entité validé (v0.2), options recommandées de QP1 à QP6 ; suite : Architecte.
 - 2026-12-20 — Architecte : architecture de l'OS d'entité v0.1, attend validation du PO.
 - 2026-12-20 — Porte `release` « OS d'entité » ouverte (tranche close au tag `tranche-1`), phase A. PO : architecture validée (v0.2), ADR-022 accepté, A-2, A-3, A-5 acceptés, options recommandées de QA-1 à QA-5 ; suite : Scrum Master.
+- 2026-12-20 — Scrum Master : stories de l'OS d'entité v0.1, attend le Validateur.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
