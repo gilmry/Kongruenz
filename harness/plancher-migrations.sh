@@ -9,8 +9,9 @@
 #             première. Témoin d'abord : deux dumps d'une base inchangée doivent être identiques.
 # Sans migration au dépôt, la règle passe à vide et le dit. Le rejeu attend le verrou commun.
 # harness/migrations-prealable.sql, s'il existe, est joué une fois avant (ex. rôles du cluster,
-# qu'un pg_dump de base ne voit pas). Image : PLANCHER_PG_IMAGE de deploiement/versions.env
-# (KZ_PG_IMAGE la remplace). Codes : 0 vert ; 1 rouge.
+# qu'un pg_dump de base ne voit pas). Image : PLANCHER_PG_IMAGE de deploiement/versions.env, la base
+# dérivée sans gosu que construit harness/image-plancher-pg.sh, jamais tirée (KZ_PG_IMAGE la
+# remplace). Codes : 0 vert ; 1 rouge.
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/commun.sh"
 rouge() { echo "migrations: 🔴 $*"; exit 1; }
@@ -43,8 +44,11 @@ command -v docker >/dev/null || rouge "docker absent."
 
 PG="kz-plancher-pg-$$"
 trap 'docker rm -f "$PG" >/dev/null 2>&1' EXIT
-# --user postgres : l'entrée de l'image n'appelle gosu que sous root (motif des exceptions d'image).
-docker run -d --rm --name "$PG" --network none --user postgres -e POSTGRES_HOST_AUTH_METHOD=trust "$KZ_PG_IMAGE" >/dev/null || rouge "conteneur PostgreSQL non lancé ($KZ_PG_IMAGE)."
+# --user postgres : l'entrée de l'image n'appelle gosu que sous root ; l'image du plancher n'a plus de
+# gosu (décision du PO du 2026-12-20, harness/image-plancher-pg.sh). --pull never : une image absente du
+# poste est un rouge, jamais un tirage (l'étiquette locale n'est publiée nulle part).
+docker image inspect "$KZ_PG_IMAGE" >/dev/null 2>&1 || rouge "image PostgreSQL absente du poste ($KZ_PG_IMAGE) ; bash harness/run-plancher.sh la construit."
+docker run -d --rm --pull never --name "$PG" --network none --user postgres -e POSTGRES_HOST_AUTH_METHOD=trust "$KZ_PG_IMAGE" >/dev/null || rouge "conteneur PostgreSQL non lancé ($KZ_PG_IMAGE)."
 # Le serveur d'initialisation répond sur le socket puis redémarre : attendre le TCP local, borné.
 pret=0
 for _ in $(seq 1 60); do

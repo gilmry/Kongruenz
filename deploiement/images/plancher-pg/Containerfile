@@ -1,0 +1,17 @@
+# Base PostgreSQL du seul gate migrations (harness/plancher-migrations.sh), dérivée de l'image
+# officielle épinglée par empreinte (PLANCHER_PG_BASE de deploiement/versions.env), construite par
+# harness/image-plancher-pg.sh sous l'étiquette locale PLANCHER_PG_IMAGE, et analysée par le plancher
+# (harness/run-plancher.sh) à la place de l'image officielle, qui n'est plus analysée elle-même.
+# Décision du PO du 2026-12-20 (« Retirer gosu », PROJET.md, Arbitrages) : gosu (Go stdlib v1.24.6,
+# CVE-2025-68121 critique et ses hautes) n'est jamais exécuté par le gate, qui lance le conteneur en
+# `--user postgres` (docker-entrypoint.sh n'appelle gosu que sous l'uid 0) ; il est retiré. Les
+# paquets Alpine sont mis à niveau (busybox, CVE-2026-124747), sur le modèle de Taginy : PAQUETS_DU
+# (la date du jour) renouvelle la couche une fois par jour au plus.
+ARG PLANCHER_PG_BASE
+FROM ${PLANCHER_PG_BASE}
+ARG PAQUETS_DU
+RUN echo "paquets du ${PAQUETS_DU}" && apk upgrade --no-cache \
+ && rm -f /usr/local/bin/gosu \
+ && test ! -e /usr/local/bin/gosu && ! command -v gosu
+# Sans gosu, l'entrée de l'image ne peut plus quitter l'uid 0 : elle tourne sous postgres d'office.
+USER postgres

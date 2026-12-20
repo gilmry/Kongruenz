@@ -367,6 +367,16 @@ avant = "    if ! cmp -s \"$T/avant\" \"$T/descendu\"; then\n"
 apres = "    if false; then\n"
 tests = ["script:harness/autotest-plancher.sh"]
 
+# Base du gate migrations dérivée, locale (décision du PO du 2026-12-20, « Retirer gosu ») : absente du
+# poste, elle rougit sans être tirée d'un registre.
+[[mutant]]
+id = "M-03b-gosu-1"
+protege = "R-03b-gosu"
+fichier = "harness/plancher-migrations.sh"
+avant = "docker image inspect \"$KZ_PG_IMAGE\" >/dev/null 2>&1 || rouge"
+apres = "docker image inspect \"$KZ_PG_IMAGE\" >/dev/null 2>&1 || true"
+tests = ["script:harness/autotest-plancher.sh"]
+
 # Story 1.8 : vérificateur de jetons Keycloak (kongruenz-keycloak).
 [[mutant]]
 id = "M-FR-006-3"

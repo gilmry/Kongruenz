@@ -6,7 +6,8 @@
 #               binaire, sans image, échue, sans raison, sans échéance, plus de 30 jours après le
 #               constat, critique couverte au-delà de 7 jours → rouge ; rapport absent ou vide →
 #               rouge ; image sans composant reconnu → signalée, ni saine ni rouge ;
-#   migrations  aucune → vert à vide ; montée sans descente, .sql sans suffixe → rouge ; rejeu sur base jetable : paire
+#   migrations  aucune → vert à vide ; montée sans descente, .sql sans suffixe, image absente du poste
+#               (jamais tirée) → rouge ; rejeu sur base jetable : paire
 #               juste → vert, descente incomplète → rouge (Docker, image déjà présente, jamais tirée).
 set -uo pipefail
 H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -89,10 +90,14 @@ if [ "$c" -ne 0 ] && grep -q "sans descente" <<<"$s"; then ok "migrations : mont
 printf 'SELECT 1;\n' > "$M/crates/x/migrations/0002_sans_sens.sql"; printf 'SELECT 1;\n' > "$M/crates/x/migrations/0001_t.down.sql"
 s="$(mig)"; c=$?
 if [ "$c" -ne 0 ] && grep -q "sens inconnu" <<<"$s"; then ok "migrations : .sql sans suffixe → rouge"; else ko "migrations : .sql sans suffixe non vu (code $c)"; fi
-rm "$M/crates/x/migrations/0002_sans_sens.sql" "$M/crates/x/migrations/0001_t.down.sql"
+rm "$M/crates/x/migrations/0002_sans_sens.sql"
+# Image absente du poste : rouge, jamais tirée (base dérivée locale, décision du PO du 2026-12-20).
+s="$(KZ_PG_IMAGE=kongruenz/plancher-pg:absente-autotest mig)"; c=$?
+if [ "$c" -ne 0 ] && grep -q "absente du poste" <<<"$s"; then ok "migrations : image absente du poste → rouge, sans tirage"; else ko "migrations : image absente non vue (code $c)"; fi
+rm "$M/crates/x/migrations/0001_t.down.sql"
 img="$(sed -n 's/^PLANCHER_PG_IMAGE=//p' "$M/deploiement/versions.env" 2>/dev/null)"
 if [ -z "$img" ] || ! docker image inspect "$img" >/dev/null 2>&1; then
-  ko "migrations : image PostgreSQL du plancher absente du poste (${img:-non épinglée}) ; la tirer une fois, l'autotest ne tire rien"
+  ko "migrations : image PostgreSQL du plancher absente du poste (${img:-non épinglée}) ; bash harness/run-plancher.sh la construit, l'autotest ne tire rien"
 else
   printf 'DROP TABLE b;\nDROP TABLE a;\n' > "$M/crates/x/migrations/0001_t.down.sql"
   s="$(mig)"; c=$?

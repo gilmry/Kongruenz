@@ -10,6 +10,8 @@
 #             exception datée (deploiement/exceptions-images.yaml : raison et échéance, délai du
 #             plan 03b). L'image de l'OS (Containerfile de la racine, story 4.5) est construite par
 #             harness/image-os.sh, analysée comme les autres, et sa nomenclature CycloneDX écrite ;
+#             la base du gate migrations (deploiement/images/plancher-pg) est construite par
+#             harness/image-plancher-pg.sh et analysée de même (PLANCHER_PG_IMAGE) ;
 #             tout autre Containerfile ou Dockerfile, non analysé, rougit.
 #   migrations  chaque montée a sa descente, rejouées montée, descente, montée sur une base
 #             jetable, schéma identique (harness/plancher-migrations.sh) ; à vide s'il n'y en a pas.
@@ -52,11 +54,14 @@ fi
 VERSIONS="$KZ_RACINE/deploiement/versions.env"
 images=()
 [ -f "$VERSIONS" ] && mapfile -t images < <(sed -n -E 's/^[A-Z0-9_]+_IMAGES?=//p' "$VERSIONS" | tr -d "\"'" | tr ' ' '\n' | sed '/^$/d' | sort -u)
+PG_CF=deploiement/images/plancher-pg/Containerfile
 # Seul le Containerfile de la racine (image de l'OS, story 4.5) est construit et analysé ; tout autre
 # Containerfile ou Dockerfile rougit tant qu'il n'est pas branché ici.
 for f in Containerfile Dockerfile; do
   while IFS= read -r c; do
     [ "$c" = ./Containerfile ] && continue
+    # Base du gate migrations (décision du PO du 2026-12-20) : construite et analysée plus bas.
+    [ "$c" = "./$PG_CF" ] && continue
     # Story D.1 : un Containerfile qui déclare en première ligne `# plancher: <VARIABLE>` est accepté
     # si cette variable de versions.env épingle son image par empreinte : elle est analysée plus bas
     # comme les autres. Sinon, ou si la variable manque, rouge.
@@ -72,6 +77,14 @@ if [ -f Containerfile ]; then
     || rouge "images : construction de l'image de l'OS (harness/rapports/plancher/image-os.log)."
   images+=("$IMAGE_OS")
   echo "  ✓ image de l'OS construite : $(tail -1 "$RAPPORTS/image-os.id")"
+fi
+# Base PostgreSQL du gate migrations (décision du PO du 2026-12-20, « Retirer gosu ») : l'image officielle
+# PLANCHER_PG_BASE sans gosu, paquets mis à niveau, construite sous PLANCHER_PG_IMAGE, qui est déjà dans
+# la liste (motif *_IMAGE) : c'est elle, et non l'officielle, qu'analyse Trivy et que rejoue le gate.
+if [ -f "$PG_CF" ]; then
+  KZ_IMAGE_JOURNAL="$RAPPORTS/image-plancher-pg.log" lourd bash "$KZ_RACINE/harness/image-plancher-pg.sh" > "$RAPPORTS/image-plancher-pg.id" \
+    || rouge "images : construction de la base du gate migrations (harness/rapports/plancher/image-plancher-pg.log)."
+  echo "  ✓ base du gate migrations construite, sans gosu : $(tail -1 "$RAPPORTS/image-plancher-pg.id")"
 fi
 if [ "${#images[@]}" -gt 0 ]; then
   command -v trivy >/dev/null || rouge "images : trivy absent (deploiement/versions.env : TRIVY_VERSION)."
