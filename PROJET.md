@@ -342,6 +342,7 @@ parts d'OpenBao chiffrées dans `deploiement/poste-k3d/local/livre/` (ignoré pa
 - 2026-12-20 — Clôture de la tranche : fusion de `correctif/images-2026-12-20` sous A2, `bash harness/ci.sh` 🟢 sur `main` (`2191b8e`, services non joué) ; tag `tranche-1` posé sur ce commit de registre et poussé avec `main` à la demande du PO. Suite : porte `release` « OS d'entité » (branche `cadrage/os-entite`).
 - 2026-12-20 — Analyste : brief de l'OS d'entité v0.1, attend validation du PO.
 - 2026-12-20 — PO : brief de l'OS d'entité validé (v0.2), options recommandées de Q1 à Q10 ; suite : Product Manager.
+- 2026-12-20 — Product Manager : PRD de l'OS d'entité v0.1, attend validation du PO.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
