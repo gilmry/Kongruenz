@@ -18,7 +18,7 @@ signature_humaine:
   nom: —
   role: PO
   date: —
-statut: PROPOSÉ, attend la validation du PO
+statut: VALIDÉ par le PO le 2026-12-20, v0.2 (§ « Décisions du PO »)
 ---
 
 # Architecture technique : l'OS d'entité de Kongruenz (v0.1)
@@ -28,6 +28,16 @@ statut: PROPOSÉ, attend la validation du PO
 qui n'est pas redit ici est inchangé. Il ne code aucune règle de droit (Q2) ; les règles nommées du
 brief (§ 10ter) restent hors du code. Les points irréversibles sont **listés en arbitrage** (§ 14),
 aucun n'est tranché ici. L'ADR-022 est **proposé**, pas accepté.*
+
+## Décisions du PO (2026-12-20)
+
+- **ADR-022 accepté** tel quel (A-1 : un agrégat `Entite` en event sourcing sur l'audit chaîné).
+- **A-2, A-3, A-5 acceptés** : noms des 22 types et du flux `entite.entite` figés à la story E0.2 ; seuls les trois crates `entite-*` s'ajoutent au binaire (V5) ; données fictives seulement pendant cette release. A-4 et A-6 : rien à trancher (aucune rupture ni migration prévue ; un test de non-rupture rouge reste un arrêt).
+- **QA-1** : l'entité est constituée au dernier `ConstitutionConsentie` (état dérivé ; FR-E01 se prouve par la chaîne de faits).
+- **QA-2** : toute personne ayant voix dans l'organe qui a décidé enregistre l'exécution d'une décision adoptée.
+- **QA-3** : administrateurs initiaux pris parmi les fondateurs cités, liste vide admise.
+- **QA-4** : le plafond d'un organe ne fait que descendre, borné en bas pour que l'organe ne se verrouille pas.
+- **QA-5** : rattachement ADCON pour les 22 types.
 
 ## 0. Archétype et vue d'ensemble
 

@@ -37,8 +37,8 @@
      Les dates en AAAA-MM-JJ. -->
 
 ```foyer-etat
-portes: nouveau
-phase: D
+portes: release
+phase: A
 gates-rouges: aucun
 rouge-depuis: —
 version: —
@@ -70,7 +70,7 @@ kit-origine: —
 
 ## Position courante
 
-- **Phase / étape** : D close le 2026-12-20 (tag `tranche-1`). Historique : D (clôture de la tranche) ouverte le 2026-12-20 : les 16 stories acceptées par le PO ; le tag de clôture attend `bash harness/ci.sh` 🟢 sur `main`, donc la fusion du correctif des images (`correctif/images-2026-12-20`, gosu retiré). Avant : C · stories 0.1 à 0.3, épopées 1 et 2 (en partie), 3.1, 3.2, T.1 à T.3, 4.1 à 4.7, 4.5b et D.1 sur `main` ; 4.6 close le 2026-12-14 (reconstruction depuis un poste sans grappe prouvée, gate `reconstruction`)
+- **Phase / étape** : porte `release` « OS d'entité », phase A (conception BMAD : brief, PRD, architecture validés le 2026-12-20 ; Scrum Master puis Validateur). Porte `nouveau` : D close le 2026-12-20 (tag `tranche-1`). Historique : D (clôture de la tranche) ouverte le 2026-12-20 : les 16 stories acceptées par le PO ; le tag de clôture attend `bash harness/ci.sh` 🟢 sur `main`, donc la fusion du correctif des images (`correctif/images-2026-12-20`, gosu retiré). Avant : C · stories 0.1 à 0.3, épopées 1 et 2 (en partie), 3.1, 3.2, T.1 à T.3, 4.1 à 4.7, 4.5b et D.1 sur `main` ; 4.6 close le 2026-12-14 (reconstruction depuis un poste sans grappe prouvée, gate `reconstruction`)
 - **Mandat** : `/goal` du PO (2026-12-11) « terminer le projet, options par défaut les plus proches de la vision » ; fusion sur `main` en bloc sur CI verte (A2) ; `main` poussé le 2026-12-14 à la demande du PO.
 - **Branches** : au 2026-12-14, toutes les branches de Kongruenz fusionnées sur `main` et poussées ; côté Sluis, L.4 et L.4b sur leurs branches poussées, non fusionnées. Le 2026-12-16 : `story/L5-bout-en-bout` (Kongruenz, depuis `main` `c90dbdd`) et `story/L5-jeton-renouvele` (Sluis, depuis `main` `69872b0`), locales, ni poussées ni fusionnées.
 - **Prochaine action attendue** : fusionner sous A2 la branche `correctif/images-2026-12-20` (signal du 2026-12-20, `cb6ec7f` et le registre ; CI complète verte, rien poussé) : gosu retiré du gate migrations par l'image dérivée (décision du PO du 2026-12-20), l'échéance du 2026-12-26 tombe ; première échéance des constats datés : 2027-01-11. Décisions C-7a (relivraison du site de Taginy reconstruit), C-7b (OpenBao 2.7.4) et C-7c (Carnet, dépôt `rmm`) dans `docs/pilotage/attente-plancher.md`. k3s v1.37.4+k3s1 est la publication stable depuis le 2026-12-16 (même empreinte) : rien à relivrer pour elle. Restent de C-6 : CNPG PostgreSQL (C-6b), Dockerfile de Carnet (C-6c, avec C-7c). L5-3 (`kubectl`, geste root du PO) ; puis M.2.
@@ -345,6 +345,7 @@ parts d'OpenBao chiffrées dans `deploiement/poste-k3d/local/livre/` (ignoré pa
 - 2026-12-20 — Product Manager : PRD de l'OS d'entité v0.1, attend validation du PO.
 - 2026-12-20 — PO : PRD de l'OS d'entité validé (v0.2), options recommandées de QP1 à QP6 ; suite : Architecte.
 - 2026-12-20 — Architecte : architecture de l'OS d'entité v0.1, attend validation du PO.
+- 2026-12-20 — Porte `release` « OS d'entité » ouverte (tranche close au tag `tranche-1`), phase A. PO : architecture validée (v0.2), ADR-022 accepté, A-2, A-3, A-5 acceptés, options recommandées de QA-1 à QA-5 ; suite : Scrum Master.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 

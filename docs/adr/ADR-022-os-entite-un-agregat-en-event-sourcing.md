@@ -2,10 +2,7 @@
 
 ## Statut
 
-**Proposé** le 2026-12-20 par l'agent (rôle conception-bmad, persona 03-architecte), avec
-l'architecture de l'OS d'entité v0.1 (`docs/conception/os-entite/03-architecture.md`). **Non
-accepté** : il porte trois points irréversibles (architecture § 14, A-1 à A-3) que seul le PO
-tranche.
+**Accepté** par le PO le 2026-12-20, tel quel, avec les points irréversibles A-1 (un agrégat en event sourcing), A-2 (noms des types et du flux figés à la story E0.2), A-3 (seuls `entite-domain`, `entite-application`, `entite-http` s'ajoutent au binaire, règle V5) et A-5 (aucun fait réel dans la chaîne pendant cette release). La signature est celle du PO, consignée par l'agent. Proposé le même jour par l'agent (persona 03-architecte).
 
 ## Date
 
