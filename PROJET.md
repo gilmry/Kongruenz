@@ -13,7 +13,7 @@
 - **Substrat d'exécution** : runtime local (cargo, docker, k3d, kubectl, helm, flux présents, sonde du 2026-12-10). Mémoire visible du poste de sonde : 7 Go, inférieure à la machine de 16 Go visée — à confirmer sur les deux machines d'associé
 - **Kit d'origine** : aucun kit copié ; squelette Kongruenz `43db7e7` gardé, harnais taillé sur les noms de gates de kit-actix @ `2644700` (B0, défaut retenu le 2026-12-12 sous le mandat du 2026-12-11)
 - **Démarré le** : 2026-12-10
-- **Dernière mise à jour** : 2026-12-20 (par : mainteneur sécurité, agent, porte `exploitation` · E1bis)
+- **Dernière mise à jour** : 2026-12-20 (par : validateur, agent, porte `release` « OS d'entité » · phase A)
 
 ## En-tête machine
 
@@ -135,17 +135,17 @@ kit-origine: —
 | M.4 Marches 4 et 5 : grappe K3s | ouverte à la croissance | — | — | idem | — | — | — |
 | S.3 Journaux hors de portée, ancre externe de la chaîne d'audit (#15) | ouverte le 2026-12-16 par l'audit journaux et sauvegardes ; avec M.2 (deuxième machine) ; priorité 2 au planning 2027 | — | — | feuille de route S.3, ADR-020 | — | — | — |
 | D12 Sauvegardes verrouillées et restauration probante (#16) | ouverte le 2026-12-16 par le même audit ; verrou objet sur la cible de sauvegarde, test de restauration qui prouve un contenu et pas seulement un code de sortie ; priorité 2, après le palier 1 ; la modalité du verrou (Compliance ou Governance) et la rétention attendent l'arbitrage du PO (A11 du planning) | — | — | ADR-020, feuille de route S.8 | — | — | — |
-| E0.1 OS d'entité : squelette du module d'entité lié au binaire, règle V5 élargie (estimé S, 2 cycles) | conçue, attend validation | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
-| E0.2 OS d'entité : contrat 0.5.0 en ajout seul, noms figés (A-2), test de non-rupture contre 0.4.0 (estimé L, 5 cycles) | conçue, attend validation | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
-| E1.1 OS d'entité : constituer une entité fictive « Belgique / ASBL », ses deux organes et l'organe désigné (estimé L, 5 cycles) | conçue, attend validation | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
-| E3.1 OS d'entité : proposer une décision et voter sous son titre (estimé L, 5 cycles) | conçue, attend validation | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
-| E3.2 OS d'entité : constater le résultat et clore, sans calcul ; le silence ne tranche rien (estimé M, 3 cycles) | conçue, attend validation | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
-| E2.1 OS d'entité : enregistrer une décision adoptée : admettre, retirer, ouvrir et clore un mandat (estimé L, 5 cycles) | conçue, attend validation | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
-| E1.2 OS d'entité : réécrire la forme par décision adoptée, identité stable (estimé S, 2 cycles) | conçue, attend validation | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
-| E4.1 OS d'entité : plafond de la chaîne, durcir le plafond d'un organe, jamais l'affaiblir (estimé M, 3 cycles) | conçue, attend validation | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
-| E5.1 OS d'entité : vue de l'entité reconstruite au redémarrage, vérification de sa chaîne (estimé L, 4 cycles) | conçue, attend validation | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
-| E6.1 OS d'entité : liste versionnée des règles nommées, sans effet sur le code (estimé S, 2 cycles) | conçue, attend validation | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
-| E5.2 OS d'entité : livraison de l'OS d'entité dans la grappe, flux et journaux propres (estimé L, 5 cycles) | conçue, attend validation | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E0.1 OS d'entité : squelette du module d'entité lié au binaire, règle V5 élargie (estimé M, 3 cycles) | Agent IA Ready, attend le pilotage (revalidation v0.2 du 2026-12-20 : PASS) | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E0.2 OS d'entité : contrat 0.5.0 en ajout seul, noms figés (A-2), test de non-rupture contre 0.4.0 (estimé L, 6 cycles) | Agent IA Ready, attend le pilotage (revalidation v0.2 du 2026-12-20 : PASS) | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E1.1 OS d'entité : constituer une entité fictive « Belgique / ASBL », ses deux organes et l'organe désigné (estimé L, 5 cycles) | Agent IA Ready, attend le pilotage (revalidation v0.2 du 2026-12-20 : PASS) | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E3.1 OS d'entité : proposer une décision et voter sous son titre (estimé L, 6 cycles) | Agent IA Ready, attend le pilotage (revalidation v0.2 du 2026-12-20 : PASS) | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E3.2 OS d'entité : constater le résultat et clore, sans calcul ; le silence ne tranche rien (estimé M, 4 cycles) | Agent IA Ready, attend le pilotage (revalidation v0.2 du 2026-12-20 : PASS) | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E2.1 OS d'entité : enregistrer une décision adoptée : admettre, retirer, ouvrir et clore un mandat (estimé L, 6 cycles) | Agent IA Ready, attend le pilotage (revalidation v0.2 du 2026-12-20 : PASS) | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E1.2 OS d'entité : réécrire la forme par décision adoptée, identité stable (estimé S, 2 cycles) | Agent IA Ready, attend le pilotage (revalidation v0.2 du 2026-12-20 : PASS) | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E4.1 OS d'entité : plafond de la chaîne, durcir le plafond d'un organe, jamais l'affaiblir (estimé M, 3 cycles) | Agent IA Ready, attend le pilotage (revalidation v0.2 du 2026-12-20 : PASS) | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E5.1 OS d'entité : vue de l'entité reconstruite au redémarrage, vérification de sa chaîne (estimé L, 5 cycles) | Agent IA Ready, attend le pilotage (revalidation v0.2 du 2026-12-20 : PASS) | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E6.1 OS d'entité : liste versionnée des règles nommées, sans effet sur le code (estimé M, 3 cycles) | Agent IA Ready, attend le pilotage (revalidation v0.2 du 2026-12-20 : PASS) | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| E5.2 OS d'entité : livraison de l'OS d'entité dans la grappe, flux et journaux propres (estimé L, 5 cycles) | Agent IA Ready, attend le pilotage (revalidation v0.2 du 2026-12-20 : PASS) | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
 
 <!-- Télémétrie : relevée à la clôture de chaque story. Sans elle, le CSI n'a rien à recaler et les
      priors [caler] de l'abaque ne se resserrent jamais (gilmry/foyer#10). -->
@@ -361,6 +361,7 @@ parts d'OpenBao chiffrées dans `deploiement/poste-k3d/local/livre/` (ignoré pa
 - 2026-12-20 — Scrum Master : stories de l'OS d'entité v0.1, attend le Validateur.
 - 2026-12-20 — Validateur : verdict PASS sous conditions sur les stories de l'OS d'entité (`docs/conception/os-entite/05-validation.md`, fidélité 100/100 ; conditions C-1 à C-7, dont C-2 au PO ; QS-1 tranchée par le PO ; corrections mécaniques M-1 à M-7) ; suite : Scrum Master v0.2.
 - 2026-12-20 — Scrum Master : stories v0.2 (conditions C-1 à C-7 levées ; C-1 et C-2 tranchés par le PO), attend la revalidation.
+- 2026-12-20 — Validateur : revalidation v0.2, verdict PASS (`docs/conception/os-entite/05-validation.md`, « Revalidation v0.2 » ; fidélité 100/100 ; C-1 à C-7 levées, F-1 à F-8 traités ; QS-2 tranchée par le PO, aux deux actes ; corrections mécaniques N-1 à N-8 ; constats non bloquants F-9 à F-12) ; les 11 stories à « Agent IA Ready, attend le pilotage » ; suite : le superviseur valide le passage au pilotage.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 

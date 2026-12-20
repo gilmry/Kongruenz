@@ -17,7 +17,7 @@ signature_humaine:
   nom: —
   role: PO
   date: —
-statut: PROPOSÉ (v0.2, conditions du Validateur levées), attend la revalidation (persona 05) puis la validation du PO
+statut: VALIDÉ par le Validateur (revalidation v0.2 du 2026-12-20 : PASS, corrections mécaniques N-1 à N-8) ; attend le passage au pilotage
 ---
 
 # Épopées et stories : l'OS d'entité de Kongruenz (v0.2)
@@ -35,6 +35,16 @@ Faites par le persona 05 au rapport `05-validation.md`, constats M-1 à M-7 : `M
 la matrice) ; nombre d'exemples du contrat mis à jour ; exclusivité des charges étendue à celles de
 0.4.0 (architecture § 9.2) ; bornes de QS-1 reportées dans E0.2 (tranchée par le PO le 2026-12-20) ;
 phrase de l'estimation rectifiée (11 stories, une de plus que la fourchette du brief).
+
+## Corrections du Validateur à la revalidation (2026-12-20, mécaniques, sans décision)
+
+Faites par le persona 05 (`05-validation.md`, « Revalidation v0.2 », N-1 à N-8) : cas `entite-postgres`
+ajouté à `harness/autotest-tranche.sh` en E0.1 (sinon `M-ADR-022-1` survit) ; fichier et sélection
+de `M-SEC-019-1`, `M-SEC-020-1` et `M-SEC-021-1` nommés (forme autonome `Commande.1.json`) ;
+`RACINES` de `contrat-schemas.py` et registre du test de contrat cités en E0.2 ; test SEC-010 de E3.2
+aligné sur `M-SEC-010-3` ; R-14 jugée aussi à l'enregistrement, comme le dit la règle d'acte ;
+jeton « autre royaume » de E5.2 remplacé par un jeton signé d'une clé étrangère (un seul royaume en
+grappe) ; phrase sur les sélections rectifiée ; QS-2 marquée tranchée par le PO.
 
 ## Levée des conditions du Validateur (v0.2, 2026-12-20)
 
@@ -57,7 +67,7 @@ Rebouclage du Scrum Master sur `05-validation.md`. C-1 et C-2 tranchées par le 
 | F-5 | Tests de E6.1 nommés : `harness/regles-nommees.py`, joué par le gate `a-confirmer` ; son `@negative` dans `harness/autotest.sh` (gate `harnais`) | E6.1 |
 | F-6 | Chaque règle nommée porte sur sa ligne le marquage que relève le gate `a-confirmer` ; `regles-nommees.py` rougit sur une règle qui ne le porte pas | E6.1 |
 | F-7 | Mutants d'absence `M-FR-E05-2` (dernier membre) et `M-FR-E06-3` (un administrateur seul) | E2.1 |
-| F-8 | « Jeton d'un autre royaume » : tenu par le vérificateur de la tranche (`kongruenz-keycloak`), en amont de l'aiguillage vers le module ; renvoi écrit, rejoué en grappe par E5.2 | E1.1, E5.2 |
+| F-8 | « Jeton d'un autre royaume » : tenu par le vérificateur de la tranche (`kongruenz-keycloak`), en amont de l'aiguillage vers le module ; renvoi écrit ; en grappe, E5.2 rejoue un jeton signé par une clé étrangère (correction du Validateur à la revalidation) | E1.1, E5.2 |
 
 ## Dérogation : contrat écrit en conception (C-2, décision du PO du 2026-12-20)
 
@@ -101,8 +111,10 @@ l'écrit**. Le PO accepte cette dérogation, tracée au registre (`PROJET.md`, �
 - **Clé `protege`** : un mutant `M-FR-E01-n` porte `protege = "FR-E01"`, un `M-NFR-E05-n`
   `protege = "NFR-E05"` (identifiants du PRD, tels quels). Le gate ne les admet qu'une fois le motif
   `PROTEGE` élargi par E0.1 (C-1) : aucun mutant `M-FR-E*` ni `M-NFR-E*` n'entre au catalogue avant.
-  Sélection : un crate, un filtre (`crate::test`) ou `script:harness/<script>` ; chaque mutant de
-  ce document nomme la sienne, et une seule quand un « ou » laisserait le choix.
+  Sélection : un crate, un filtre (`crate::test`) ou `script:harness/<script>` ; un mutant de ce
+  document la nomme quand elle n'est pas le crate du fichier muté (script, filtre, autre crate),
+  et une seule quand un « ou » laisserait le choix ; sinon, le gate juge la sélection écrite au
+  catalogue (rouge si elle ne tue pas).
 - **Idempotence** (NFR-E04) : pour chaque commande, un test `@edge` rejoue le même message 100 fois
   en concurrence (magasin en mémoire) et constate un fait, une entrée d'audit.
 - **Codes de refus** : ceux du contrat 0.5.0 écrits par E0.2 (existants d'abord, puis six nouveaux :
@@ -152,7 +164,7 @@ sont jugées aux deux actes de même.
 | R-11 | Même cas sous un titre **clos** (qualité close par `MembreRetire`, mandat clos par `MandatClos`) | `ProposerDecision`, `Voter`, `ConstaterResultat` | `sans_titre` | **E2.1** (garde « titre ouvert » ajoutée à la résolution du titre de E3.1) | **E2.1** (premier fait qui clôt un titre, C-5) |
 | R-12 | Enregistrer sans voix dans l'organe qui a décidé, ou sous le titre d'autrui (QA-2, SEC-015) | les six enregistrements | `sans_titre` | E2.1 | E2.1, E1.2, E4.1 |
 | R-13 | Organe de la décision inconnu de l'entité ; décision inconnue (voix, constat, enregistrement) ; `corrige` qui ne désigne aucune décision de l'entité | `ProposerDecision`, `Voter`, `ConstaterResultat`, enregistrements | `objet_inconnu` | E3.1 | E3.1, E3.2, E2.1 |
-| R-14 | `decision_id` déjà pris dans l'entité ; `qualite_id` (admettre) ou `mandat_id` (ouvrir) déjà utilisé dans l'entité | `ProposerDecision` | `conflit_de_version` | E3.1 | E3.1 |
+| R-14 | `decision_id` déjà pris dans l'entité ; `qualite_id` (admettre) ou `mandat_id` (ouvrir) déjà utilisé dans l'entité | `ProposerDecision` ; pour `qualite_id` et `mandat_id`, aussi `AdmettreMembre` / `OuvrirMandat` (garde de forme, règle d'acte) | `conflit_de_version` | E3.1 ; E2.1 (enregistrement) | E3.1 ; E2.1 (identifiant pris entre la proposition et l'enregistrement) |
 | R-15 | Objet qui cite une qualité, un mandat ou un organe inconnus de l'entité (`retirer_membre`, `clore_mandat`, `ouvrir_mandat`, `durcir_plafond`) | `ProposerDecision` ; et l'enregistrement | `objet_inconnu` | E3.1 ; E2.1, E4.1 | E3.1, E2.1, E4.1 |
 | R-16 | Objet qui cite une qualité **déjà close** (`retirer_membre`) ou un mandat **déjà clos** (`clore_mandat`) | `ProposerDecision` et `RetirerMembre` / `CloreMandat` | `objet_clos` | **E2.1** (proposition et enregistrement) | **E2.1** (une qualité ou un mandat clos n'existe qu'à partir de E2.1) |
 | R-17 | **I-7** : `admettre_membre` pour une personne qui tient déjà une qualité ouverte | `ProposerDecision` et `AdmettreMembre` | `titre_deja_ouvert` *(nouveau)* | E3.1 (proposition), E2.1 (enregistrement) | E3.1 (fondateur), E2.1 (admis entre la proposition et l'enregistrement) |
@@ -188,7 +200,7 @@ sont jugées aux deux actes de même.
 - **Mutants déclarés** :
   - `M-ADR-022-1` (ajoute le crate `entite-postgres` à la liste V5 de `harness/verify.sh`, le nom même du `@edge` ; tué par `script:harness/autotest-tranche.sh`).
   - `M-R-mutants-protege-1` (`protege = "R-mutants-protege"` ; dans `harness/mutants.py`, le motif `PROTEGE` élargi remplacé par `re.compile(r"^.+$")` ; tué par `script:harness/autotest-protege.sh`). La convention du dépôt déclare un mutant pour chaque règle du harnais qui sait rougir (`R-LETTRE-5`, `R-03b-gosu`) : celle-ci en a un.
-- **Couches** : CI (harnais : `verify.sh`, `mutants.py`, nouveau `harness/autotest-protege.sh` sur le mini-dépôt de `harness/mini-depot.sh`, appelé par `harness/autotest.sh` comme les autres autotests ; `AGENTS.md`) → assemblage (`apps/kongruenz-monolith/Cargo.toml`). Aucun domaine. **Aucune modification de `harness/mutants.py` en conception** : elle vient en fabrication, dans cette story.
+- **Couches** : CI (harnais : `verify.sh`, `mutants.py`, nouveau `harness/autotest-protege.sh` sur le mini-dépôt de `harness/mini-depot.sh`, appelé par `harness/autotest.sh` comme les autres autotests ; `harness/autotest-tranche.sh` reçoit deux cas, les trois crates `entite-*` nommés passent et `entite-postgres` lié rougit « V5 », sans quoi `M-ADR-022-1` survivrait ; `AGENTS.md`) → assemblage (`apps/kongruenz-monolith/Cargo.toml`). Aucun domaine. **Aucune modification de `harness/mutants.py` en conception** : elle vient en fabrication, dans cette story.
 - **Gates** : `verify`, `lint`, `unit`, `harnais`, `mutants`.
 - **Dépendances** : aucune (première story de la release). Toutes les stories qui déclarent un `M-FR-E*` ou un `M-NFR-E*` en dépendent.
 - **Points d'arrêt** : aucun prévu (V5 décidée par le PO, A-3 ; motif décidé par le PO, C-1).
@@ -218,11 +230,12 @@ sont jugées aux deux actes de même.
   - `@security` — SEC-019 : un champ `survenu_le`, `date` ou `acteur` glissé dans chaque charge est refusé ; SEC-021 : exclusivité deux à deux prouvée, et le test qui parcourt les types de charge échoue sur un champ texte non contraint ; SEC-020 : chaque tableau a un `maxItems` (contre-exemple par tableau) ; NFR-E07 : aucun exemple ne porte de nom de personne.
 - **Mutants déclarés** :
   - `M-NFR-E05-1` à `M-NFR-E05-5` (`protege = "NFR-E05"`, admis par E0.1 ; dans `docs/contrat/openapi.yaml`, sur la copie du gate : retire un chemin ; retire une valeur d'énumération de 0.4.0 ; change un `additionalProperties` ; ajoute un champ requis à un schéma de 0.4.0 ; change une borne d'une propriété de 0.4.0) ; chacun **tué par `script:harness/contrat-non-rupture.py` seul**, jamais par le gate `contrat` entier : la règle « sans dérive » de `contrat-schemas.py` ne peut donc pas les tuer à sa place (C-7).
-  - `M-SEC-021-1` (retire un champ requis d'une charge pour qu'elle recouvre une autre ; tué par le test d'exclusivité ; `cwe = "CWE-20"`).
-  - `M-SEC-019-1` (ajoute une propriété facultative `survenu_le` à `ChargeAdmettreMembre` ; tué par son contre-exemple ; `cwe = "CWE-345"`).
-  - `M-SEC-020-1` (retire le `maxItems` de `fondateurs` ; tué par son contre-exemple ; `cwe = "CWE-770"`).
+  - `M-SEC-021-1` (dans `docs/contrat/schemas/Commande.1.json`, retire un champ requis d'une charge pour qu'elle recouvre une autre ; tué par le test d'exclusivité, sélection `kongruenz-contrat` ; `cwe = "CWE-20"`).
+  - `M-SEC-019-1` (dans `docs/contrat/schemas/Commande.1.json`, ajoute une propriété facultative `survenu_le` à `ChargeAdmettreMembre` ; tué par son contre-exemple, sélection `kongruenz-contrat::exemples_et_contre_exemples` ; `cwe = "CWE-345"`).
+  - `M-SEC-020-1` (dans `docs/contrat/schemas/Commande.1.json`, retire le `maxItems` de `fondateurs` ; tué par son contre-exemple, sélection `kongruenz-contrat::exemples_et_contre_exemples` ; `cwe = "CWE-770"`).
+  - *(Validateur, revalidation : ces trois mutants visent la forme autonome que lisent les tests Rust, comme `M-ADR-019-1` à `-3` et `M-SEC-003-3` ; posés sur `openapi.yaml`, ils ne seraient vus que par la règle « sans dérive », hors de leur sélection, et survivraient.)*
   - `M-SEC-021-3` (retire `deny_unknown_fields` du type Rust `ChargeVoter` ; tué par les tests de `kongruenz-contrat` ; `cwe = "CWE-20"`). *(Validateur : renuméroté depuis `M-ADR-013-6`, ADR-013 tenant déjà cinq mutants au catalogue.)*
-- **Couches** : contrat (`docs/contrat/`, schémas, exemples, copie figée ; `harness/contrat-non-rupture.py`, appelé par `harness/run-contrat.sh`) → types de transport (`crates/kongruenz-contrat`, `table_vocabulaires_entite`) → bras sans effet de `associe-application` et `deploiement-application`. Aucun domaine d'entité (il vient après, A-2).
+- **Couches** : contrat (`docs/contrat/`, schémas, exemples, copie figée ; `harness/contrat-non-rupture.py`, appelé par `harness/run-contrat.sh`) → forme autonome des schémas (`harness/contrat-schemas.py` : `Entite` et `DecisionOrgane` ajoutés à `RACINES`) → types de transport (`crates/kongruenz-contrat`, `table_vocabulaires_entite` ; `registre()` du test `tests/contrat.rs` reçoit les deux types de lecture) → bras sans effet de `associe-application` et `deploiement-application`. Aucun domaine d'entité (il vient après, A-2).
 - **Gates** : `contrat`, `unit`, `lint`, `verify`, `mutants`, `doc-vivante` et `a-confirmer` (non-régression).
 - **Dépendances** : E0.1.
 - **Points d'arrêt** : **le test de non-rupture rouge sur un type de 0.4.0 est un arrêt** (A-4). À l'acceptation de E0.2, les 22 noms et le flux `entite.entite` sont figés (A-2) : les changer ensuite est un arrêt. Les bornes figées par 0.5.0 sont celles de QS-1, tranchée par le PO le 2026-12-20 : au plus 16 fondateurs, 0 à 16 administrateurs initiaux, 200 éléments par liste de la vue, 200 versions de forme.
@@ -246,7 +259,7 @@ sont jugées aux deux actes de même.
   - `@happy` — deux fondateurs, deux consentements, une entité, deux organes, deux qualités, un mandat initial, chaîne intacte (flux 1 du PRD § 9).
   - `@negative` — consentement sur une entité inconnue → `objet_inconnu` (R-8) ; consentement d'une personne non citée → `sans_titre` (R-9) ; administrateur initial qui n'est pas un fondateur cité (QA-3), nombre de `qualites` différent du nombre de fondateurs, identifiant d'organe, de qualité ou de mandat répété dans la charge → `schema_invalide` (R-7) ; proposition rejouée sous un autre `message_id` sur une entité qui existe → `conflit_de_version` (R-6, précédent de l'objet existant) ; charge d'un autre type sous `ProposerConstitution` → `schema_invalide` (R-5, concordance). Rien d'écrit dans chaque cas.
   - `@edge` — **un seul fondateur cité, qui consent seul : entité constituée** (asbl-deux-membres non codée) ; `administrateurs_initiaux` vide accepté ; second consentement du même fondateur sans effet (I-4) ; même message 100 fois en concurrence, un fait ; deux consentements concurrents : l'un reçoit `conflit_de_version`, renvoyé, l'entité est constituée ; deux constitutions concurrentes de deux `entite_id` : deux entités distinctes.
-  - `@security` — SEC-014 : jetons `Agent` et `Service` porteurs de `entite:constituer` refusés sur les deux commandes → `acteur_non_humain` (R-4), rien d'écrit ; jeton sans la portée, et jeton porteur d'une autre portée `entite:*` seulement (`entite:voter`) → `hors_portee` sur les deux commandes (R-2, C-4) ; NFR-E02 : jeton expiré, de niveau insuffisant, révoqué → refus typé, journalisé sans le jeton ; jeton signé par un autre royaume : refusé `jeton_invalide` par le vérificateur de la tranche avant tout aiguillage vers le module (`kongruenz-keycloak`, tests existants `algorithmes_refuses_et_autre_royaume` et `jeton_d_un_autre_royaume_refuse`), donc sans test propre au module ici ; rejoué contre l'OS livré par E5.2 (F-8) ; SEC-019 : aucun champ de la charge ne fixe date ni acteur ; SEC-021 : la concordance type ↔ charge est vérifiée par le cas d'usage ; NFR-E03 : signataire indisponible → refus, aucune entrée partielle ; I-2 : le repli refuse un fait dont l'`entite_id` diffère de celui du flux.
+  - `@security` — SEC-014 : jetons `Agent` et `Service` porteurs de `entite:constituer` refusés sur les deux commandes → `acteur_non_humain` (R-4), rien d'écrit ; jeton sans la portée, et jeton porteur d'une autre portée `entite:*` seulement (`entite:voter`) → `hors_portee` sur les deux commandes (R-2, C-4) ; NFR-E02 : jeton expiré, de niveau insuffisant, révoqué → refus typé, journalisé sans le jeton ; jeton signé par un autre royaume : refusé `jeton_invalide` par le vérificateur de la tranche avant tout aiguillage vers le module (`kongruenz-keycloak`, tests existants `algorithmes_refuses_et_autre_royaume` et `jeton_d_un_autre_royaume_refuse`), donc sans test propre au module ici ; en grappe, E5.2 rejoue un jeton signé par une clé étrangère au royaume (F-8) ; SEC-019 : aucun champ de la charge ne fixe date ni acteur ; SEC-021 : la concordance type ↔ charge est vérifiée par le cas d'usage ; NFR-E03 : signataire indisponible → refus, aucune entrée partielle ; I-2 : le repli refuse un fait dont l'`entite_id` diffère de celui du flux.
 - **Mutants déclarés** :
   - `M-SEC-014-1` (l'exigence `personne_seulement` n'est plus tirée de la table des actes, forcée à faux ; `cwe = "CWE-862"`).
   - `M-FR-E01-1` (`Agent` ajouté à la ligne `ProposerConstitution` ; `cwe = "CWE-862"`), `M-FR-E01-2` (idem `ConsentirConstitution` ; `cwe = "CWE-862"`).
@@ -323,7 +336,7 @@ sont jugées aux deux actes de même.
   - `@happy` — deux voix pour, constat `adoptee`, décision close, chaîne intacte (flux 2) ; partage un contre un clos `sans_suite` (flux 6).
   - `@negative` — constat sans titre dans l'organe → `sans_titre` (R-10) ; voix ou second constat sur une décision close → `objet_clos` (R-20) ; décision inconnue → `objet_inconnu` (R-13).
   - `@edge` — constat sans aucune voix exprimée, accepté ; **constat `adoptee` avec une voix pour sur deux titulaires, accepté** (asbl-quorum, asbl-majorites non codées) ; deux constats concurrents : un gagne, l'autre `conflit_de_version` puis `objet_clos` ; correction par une nouvelle décision citant la première.
-  - `@security` — SEC-014 : jetons `Agent` et `Service` porteurs de `entite:constater` refusés → `acteur_non_humain` (flux 3, avec la proposition et la voix de E3.1) ; jeton porteur de `entite:voter` seul sur `ConstaterResultat` → `hors_portee` (C-4) ; SEC-015 : **constater sous le titre d'une autre personne** → `sans_titre` (C-4) ; SEC-016 : voix après clôture refusée (flux 4, avec la voix sans titre et la voix en double) ; SEC-010 étendu : un test affirme qu'aucun abonné du processus ne produit de commande ni de `ResultatConstate`, et qu'aucun fait de résultat ne vient d'une nature autre que `Personne`.
+  - `@security` — SEC-014 : jetons `Agent` et `Service` porteurs de `entite:constater` refusés → `acteur_non_humain` (flux 3, avec la proposition et la voix de E3.1) ; jeton porteur de `entite:voter` seul sur `ConstaterResultat` → `hors_portee` (C-4) ; SEC-015 : **constater sous le titre d'une autre personne** → `sans_titre` (C-4) ; SEC-016 : voix après clôture refusée (flux 4, avec la voix sans titre et la voix en double) ; SEC-010 étendu : un test affirme qu'aucun abonné du processus ne produit de commande ni de `ResultatConstate`, que seule `ConstaterResultat` produit `ResultatConstate` dans la table commande → fait (ce qui tue `M-SEC-010-3`), et qu'aucun fait de résultat ne vient d'une nature autre que `Personne`.
 - **Mutants déclarés** :
   - `M-FR-E12-1` (`Agent` ajouté à la ligne `ConstaterResultat` ; `cwe = "CWE-862"`).
   - `M-SEC-016-2` (voix acceptée en situation `close` ; `cwe = "CWE-863"`), `M-SEC-016-3` (second constat accepté ; `cwe = "CWE-362"`).
@@ -342,8 +355,8 @@ sont jugées aux deux actes de même.
   l'exécution d'une décision adoptée **afin que** la composition de l'entité et ses mandats soient
   tracés, datés et rattachés à la décision qui les fonde.
 - **Exigences couvertes** : FR-E04, FR-E05, FR-E06, FR-E07 ; NFR-E01, NFR-E04 ; SEC-014, SEC-015,
-  SEC-018 ; I-7, I-8, I-9, I-13, I-15 ; QP2, QP3, QA-2 ; table des refus R-2, R-4, R-8, R-11 à R-13,
-  R-15 à R-19, R-22, R-23 ; C-5 (titre clos, `M-SEC-015-2`).
+  SEC-018 ; I-7, I-8, I-9, I-13, I-15 ; QP2, QP3, QA-2 ; table des refus R-2, R-4, R-8, R-11 à R-19,
+  R-22, R-23 ; C-5 (titre clos, `M-SEC-015-2`).
 - **Critères (Gherkin)** :
   - `Étant donné une décision de l'entité close au résultat adoptee, d'objet admettre_membre (personne P, qualité q), quand une personne qui a voix dans l'organe qui a décidé enregistre AdmettreMembre (P, q) en la citant, alors MembreAdmis ouvre la qualité q de P et cite la décision, qui est désormais exécutée.`
   - `Étant donné un enregistrement dont un champ diffère de l'objet décidé, alors cible_differente et rien n'est écrit ; étant donné une décision non close, rejetee, sans_suite ou déjà exécutée, alors decision_non_adoptee.`
@@ -352,7 +365,7 @@ sont jugées aux deux actes de même.
   - `Étant donné une qualité close par MembreRetire ou un mandat clos par MandatClos, alors proposer, voter ou constater sous ce titre est refusé sans_titre (C-5).`
 - **Classes de tests** :
   - `@happy` — admettre, retirer, ouvrir, clore, chacun citant sa décision adoptée ; historique relu, chaîne intacte.
-  - `@negative` — décision inconnue → `objet_inconnu` (R-13) ; non close, rejetée, sans suite, déjà exécutée → `decision_non_adoptee` (R-22) ; d'un autre objet → `cible_differente` (R-23) ; à l'enregistrement : personne déjà membre → `titre_deja_ouvert` (R-17, I-7) ; mandat déjà ouvert pour cette personne dans cet organe → `titre_deja_ouvert` (R-18, I-8) ; mandat dans l'assemblée générale → `organe_inadmis` (R-19, I-8, QP3) ; qualité ou mandat inconnus → `objet_inconnu` (R-15) ; qualité déjà close, mandat déjà clos → `objet_clos` (R-16) ; à la proposition (`ProposerDecision`, garde ajoutée ici) : `retirer_membre` d'une qualité close, `clore_mandat` d'un mandat clos → `objet_clos` (R-16).
+  - `@negative` — décision inconnue → `objet_inconnu` (R-13) ; non close, rejetée, sans suite, déjà exécutée → `decision_non_adoptee` (R-22) ; d'un autre objet → `cible_differente` (R-23) ; à l'enregistrement : personne déjà membre → `titre_deja_ouvert` (R-17, I-7) ; mandat déjà ouvert pour cette personne dans cet organe → `titre_deja_ouvert` (R-18, I-8) ; mandat dans l'assemblée générale → `organe_inadmis` (R-19, I-8, QP3) ; qualité ou mandat inconnus → `objet_inconnu` (R-15) ; `qualite_id` ou `mandat_id` pris par une autre décision exécutée entre la proposition et l'enregistrement → `conflit_de_version` (R-14) ; qualité déjà close, mandat déjà clos → `objet_clos` (R-16) ; à la proposition (`ProposerDecision`, garde ajoutée ici) : `retirer_membre` d'une qualité close, `clore_mandat` d'un mandat clos → `objet_clos` (R-16).
   - `@edge` — **retrait du dernier membre accepté** ; **ouverture d'un seul mandat dans un organe d'administration vide, acceptée** (asbl-deux-administrateurs non codée) ; clôture du dernier mandat acceptée, une décision en cours de cet organe reste `proposee` ; le retrait ne clôt aucun mandat (I-15) ; personne retirée puis réadmise : deux qualités distinctes ; enregistrement rejoué 100 fois en concurrence, un fait ; deux enregistrements concurrents de la même décision : un seul (une exécution) ; voix concurrente à la clôture du mandat : jugée avant ou après, jamais entre ; voix après la clôture du mandat → `sans_titre`.
   - `@security` — SEC-014 : jeton `Agent` porteur de `entite:enregistrer` refusé sur les quatre commandes → `acteur_non_humain` ; jeton porteur d'une autre portée `entite:*` seulement (`entite:voter`) → `hors_portee` sur les quatre (C-4) ; SEC-018 : une décision d'une autre entité ne peut pas être citée (`objet_inconnu`, R-23) ; double exécution refusée ; SEC-015 (QA-2) : enregistrant sans voix dans l'organe qui a décidé, ou sous le titre d'une autre personne → `sans_titre` (R-12) ; **SEC-015, titre clos (déplacé de E3.1, C-5)** : proposer, voter ou constater sous une qualité close par `MembreRetire` ou un mandat clos par `MandatClos` → `sans_titre` (R-11) ; une clôture de mandat ne réécrit aucune voix exprimée ; aucun montant n'est exprimable (asbl-mandat-gratuit non codée).
 - **Mutants déclarés** :
@@ -433,7 +446,7 @@ sont jugées aux deux actes de même.
   - `Le chart, la plomberie (flux.yaml) et les secrets sont inchangés : le gate rendu juge à l'identique ; la latence au 95e centile d'une commande de l'entité et la mémoire sont mesurées et consignées au registre (mesure, pas gate).`
 - **Classes de tests** :
   - `@happy` — livraison, flux de l'entité contre l'OS livré.
-  - `@negative` — jeton d'une personne fictive sans portée `entite:*` → `hors_portee` ; jeton du client d'agent → refusé ; jeton signé par l'autre royaume fictif → `jeton_invalide` sur une commande d'entité (R-1, F-8).
+  - `@negative` — jeton d'une personne fictive sans portée `entite:*` → `hors_portee` ; jeton du client d'agent → refusé ; jeton signé par une clé étrangère au royaume (forgé par `harness/flux-os.py`, comme au flux 4 de la tranche) → `jeton_invalide` sur une commande d'entité (R-1) ; la grappe n'importe qu'un royaume et le chart, la plomberie et les secrets restent inchangés : l'autre royaume reste prouvé par les tests de `kongruenz-keycloak` (`algorithmes_refuses_et_autre_royaume`, `jeton_d_un_autre_royaume_refuse`, gate `services`), F-8.
   - `@edge` — rejeu de la livraison (le pod roule) : la vue de l'entité est reconstruite depuis l'audit, identique ; vérification de chaîne intacte après rejeu.
   - `@security` — aucune portée `entite:*` accordée au client d'agent ni de service dans le modèle du royaume (`harness/autotest-royaume.py`, nouveau, appelé par `harness/autotest.sh` : une ligne « ✓ » par client jugé, rouge si un client d'agent ou de service porte une portée `entite:*`, ou si une personne fictive n'a pas les cinq) ; journaux propres (SEC-020, NFR-E08) ; gate `plancher` vert (NFR-E07, image analysée) ; aucun flux réseau ni secret nouveau.
 - **Mutants déclarés** : `M-SEC-014-2` (le modèle du royaume `harness/keycloak/royaume.json.modele` accorde `entite:voter` au client d'agent ; tué par `script:harness/autotest-royaume.py` ; `cwe = "CWE-862"`, F-1), `M-SEC-020-3` (`entite-http` journalise la charge d'une commande d'entité refusée ; tué par `entite-http::refus_journalise_sans_charge` seul, le test de journal de l'adaptateur qui sème une valeur marquée dans la charge et la cherche dans le journal capturé ; `cwe = "CWE-532"`, F-2).
@@ -576,7 +589,7 @@ Seulement ce que les livrables validés ne tranchent pas. Option recommandée en
 | # | Question | Option recommandée | Alternative |
 |---|---|---|---|
 | QS-1 *(tranchée par le PO le 2026-12-20 : option recommandée, 16, 16, 200, et 200 versions de forme)* | Les bornes de taille entrent dans le contrat 0.5.0 et deviennent irréversibles à l'acceptation de E0.2 (le test de non-rupture rougit sur tout changement de borne). L'architecture les écrit `[hypothèse à valider : valeur]` : 1 à 16 fondateurs, 0 à 16 administrateurs initiaux, 200 par liste de la vue ; elle ne chiffre pas la borne des versions de forme. | **Retenir les valeurs de l'architecture (16, 16, 200) et 200 pour les versions de forme**, comme les autres listes de la vue | d'autres valeurs fixées par le PO avant E0.2 |
-| QS-2 *(v0.2, non bloquante : appliquée par défaut, réversible, ne fige aucun nom)* | Une garde d'état (I-7, I-8, qualité ou mandat clos, plafond affaibli) est-elle jugée à la proposition, à l'enregistrement, ou aux deux ? L'architecture ne le dit pas (C-3) | **Aux deux** (table des refus, « règle d'acte ») : aucune décision qu'on sait déjà inexécutable n'est mise aux voix, et l'état est rejugé à l'exécution ; une décision adoptée devenue inexécutable reste adoptée et non exécutée | à l'enregistrement seulement : on peut proposer et adopter une décision inexécutable (par exemple réadmettre une personne avant que son retrait soit enregistré), refusée à l'exécution |
+| QS-2 *(tranchée par le PO le 2026-12-20 : option recommandée, aux deux actes)* | Une garde d'état (I-7, I-8, qualité ou mandat clos, plafond affaibli) est-elle jugée à la proposition, à l'enregistrement, ou aux deux ? L'architecture ne le dit pas (C-3) | **Aux deux** (table des refus, « règle d'acte ») : aucune décision qu'on sait déjà inexécutable n'est mise aux voix, et l'état est rejugé à l'exécution ; une décision adoptée devenue inexécutable reste adoptée et non exécutée | à l'enregistrement seulement : on peut proposer et adopter une décision inexécutable (par exemple réadmettre une personne avant que son retrait soit enregistré), refusée à l'exécution |
 
 Les deux codes ajoutés par la v0.2 (`titre_deja_ouvert`, `organe_inadmis`) le sont au titre de la
 consigne du PO du 2026-12-20 (« tout code manquant entre dans la liste des codes de 0.5.0, ajout

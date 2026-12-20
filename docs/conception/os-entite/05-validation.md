@@ -2,7 +2,7 @@
 livrable: validation
 projet: Kongruenz, OS d'entité (l'entité et ses organes), au-dessus de l'OS d'associé
 persona: 05-validateur (BMAD, TOGAF phase F)
-version: 0.1
+version: 0.2
 date: 2026-12-20
 redige_par: agent (rôle conception-bmad, persona 05-validateur)
 entree:
@@ -12,12 +12,13 @@ entree:
   - docs/adr/ADR-022-os-entite-un-agregat-en-event-sourcing.md (accepté)
   - docs/conception/os-entite/04-epics-stories.md v0.1 (Scrum Master), jugé
   - harness/mutants.py et tests/mutants/catalogue.toml (gate `mutants` réel)
+  - docs/conception/os-entite/04-epics-stories.md v0.2 (commit 1e97c39), revalidée
 porte: release « OS d'entité », phase A
 signature_humaine:
   nom: —
   role: PO
   date: —
-statut: PROPOSÉ, attend le rebouclage du Scrum Master (v0.2) et la décision du PO sur C-2
+statut: PASS à la revalidation v0.2 (2026-12-20) ; le passage au pilotage attend le superviseur
 ---
 
 # Rapport de validation croisée : stories de l'OS d'entité (v0.1)
@@ -176,5 +177,106 @@ Scrum à deux : ☑ · Nexus, SAFe : sans objet · ITIL : livraison locale et re
 ---
 **PASS sous conditions** : rebouclage vers le Scrum Master (C-1, C-3 à C-7) et décision du PO (C-2).
 Le passage au pilotage attend le PASS.
+
+---
+
+# Revalidation v0.2 (2026-12-20)
+
+*Revalidation courte, adversariale, des seules conditions et constats de la v0.1, contre le code
+réel des gates à la tête de `cadrage/os-entite` : `harness/mutants.py` (motif `PROTEGE`,
+`SELECTION`, plafond `MAX_PAR_EXIGENCE = 5`, existence des scripts désignés, code 4),
+`harness/run-mutants.sh`, `harness/run-contrat.sh`, `harness/contrat-schemas.py`,
+`crates/kongruenz-contrat/tests/contrat.rs`, `harness/autotest-tranche.sh`, `harness/mini-depot.sh`,
+`harness/autotest.sh`, `harness/run-a-confirmer.sh`, `tests/mutants/catalogue.toml` (119 mutants,
+tous attendus tués) et `Refus.code` de `docs/contrat/openapi.yaml` 0.4.0.*
+
+## Verdict global : **PASS**
+
+**Fidelity score : 100/100** (inchangé : 6/6 capacités, 16/16 FR → couches, 16/16 FR → stories,
+44/44 classes). Les conditions C-1 à C-7 sont levées ; F-1 à F-8 sont traités. Huit défauts
+nouveaux, tous mécaniques, ont été corrigés dans `04-epics-stories.md` (N-1 à N-8, ci-dessous) :
+sans eux, trois mutants auraient survécu et un test n'aurait pas pu tourner en grappe. Aucun
+constat restant ne bloque. **QS-2 est tranchée par le PO le 2026-12-20** (« aux deux actes », option
+déjà appliquée dans la v0.2, table des refus, règle d'acte) : aucune question ouverte. Les 11
+stories passent à « Agent IA Ready, attend le pilotage » ; le passage au pilotage reste une
+décision du superviseur.
+
+## Levée des conditions, vérifiée contre le code
+
+| # | Levée | Vérification | Verdict |
+|---|---|---|---|
+| C-1 | E0.1 élargit `PROTEGE` à `FR-E\d{2}` et `NFR-E\d{2}`, autotest `harness/autotest-protege.sh`, mutant `M-R-mutants-protege-1` | Le motif proposé admet `FR-E01` à `FR-E40` et `NFR-E05`, `NFR-E13` ; il refuse `FR-E1`, `NFR-E5`, `NFR-05`, `FR-EX01` (aucune autre branche ne les prend : `R-[\w.-]+` est ancré au début, `FR-\d+` exige un chiffre) ; `R-mutants-protege` entre dans `R-[\w.-]+`. Le mutant (`^.+$`) n'est tué que si l'autotest attend le code 4 sur une forme fausse : c'est son `@negative`. Joué par `script:`, le script s'exécute dans la copie (`KZ_RACINE`) et prend donc le `mutants.py` muté ; il compte ses cas par lignes « ✓ » (convention de `autotest.sh`). Aucun autotest existant ne lit le message d'erreur qui change. Les 119 mutants existants n'utilisent aucune forme touchée | levée |
+| C-2 | Dérogation tracée, E0.2 tient lieu de contrat écrit en conception | § « Dérogation » des stories et ligne d'arbitrage du registre (« Dérogation contrat en conception (C-2) », PO, 2026-12-20). E0.2 précède tout code du domaine (E1.1 en dépend). Rien n'est renvoyé au code (ADR-013) | levée (dérogation du PO) |
+| C-3 | Table des refus R-1 à R-26, règle d'acte, deux codes ajoutés | Chaque code cité existe dans `Refus.code` 0.4.0 (`jeton_*`, `hors_portee`, `niveau_insuffisant`, `acteur_non_humain`, `nature_non_admise`, `schema_invalide`, `type_inconnu`, `vocabulaire_incompatible`, `objet_inconnu`, `objet_clos`, `conflit_de_version`, `cible_differente`, `signataire_indisponible`) ou parmi les six nouveaux de E0.2 (quatre de l'architecture § 9.2, plus `titre_deja_ouvert` et `organe_inadmis`, consigne du PO « tout code manquant entre dans 0.5.0, ajout seul »). Les précédents invoqués (`ObjetExistant` → `conflit_de_version`, `RevisionHorsForme` → `schema_invalide`) sont ceux du déploiement. Un défaut : R-14 n'était jugée qu'à la proposition alors que la règle d'acte place les gardes d'identifiant neuf aux deux actes (N-5) | levée après N-5 |
+| C-4 | `hors_portee` par portée étrangère dans les six stories d'acte ; `M-SEC-014-3` ; SEC-015 pour proposer, constater, enregistrer | E1.1, E1.2, E3.1, E3.2, E2.1, E4.1 portent le cas ; `M-SEC-014-3` est tué par le cas « `entite:proposer` seul sur `Voter` » de E3.1 | levée |
+| C-5 | Titre clos et `M-SEC-015-2` déplacés en E2.1 | E2.1 produit `MembreRetire` et `MandatClos` et ajoute la garde « titre ouvert » ; R-11 et R-16 y sont testées ; E3.1 dit pourquoi elle ne le teste pas | levée |
+| C-6 | E5.1 projette les onze faits, dépend de E2.1, E1.2, E4.1 | Onze faits comptés (2 de constitution, 4 de composition, `FormeReecrite`, `PlafondDurci`, 3 de décision), plus `executee_a` par tout enregistrement ; champs alignés sur le schéma `Entite` de l'architecture § 9.2 ; chemin critique E0.1 → E0.2 → E1.1 → E3.1 → E3.2 → E2.1 → E4.1 (ou E1.2) → E5.1 → E5.2 : 9 stories, juste | levée |
+| C-7 | `harness/contrat-non-rupture.py` seul ; `M-NFR-E05-1` à `-5` le désignent | `SELECTION` admet `script:harness/<nom>.py` ; `mutants.py` refuse un script absent (code 4), et le script est créé par E0.2 dans la même story que ses mutants. Les cinq mutants touchent `openapi.yaml`, que le script compare à la copie figée : ils ne peuvent être tués que par lui. L'empreinte SHA-256 de `openapi.yaml` au tag `tranche-1` égale celle de la tête (0.4.0, `a44e6c70…`). Les cinq mutations couvrent chacune des trois familles de règles du § 9.4 (chemin ; propriété, borne, requis ; énumération, `additionalProperties`) | levée |
+
+| # | Traitement | Verdict |
+|---|---|---|
+| F-1 | `script:harness/autotest-royaume.py`, créé par E5.2 | traité |
+| F-2 | `entite-http::refus_journalise_sans_charge` seul | traité |
+| F-3 | `entite-postgres` nommé ; mais le cas manquait à `autotest-tranche.sh` (N-1) | traité après N-1 |
+| F-4 | `M-SEC-010-3` ajouté ; mais le test décrit ne pouvait pas le tuer (N-4) | traité après N-4 |
+| F-5, F-6 | `harness/regles-nommees.py` joué par `run-a-confirmer.sh`, marquage exigé par règle, `@negative` dans le gate `harnais` | traité |
+| F-7 | `M-FR-E05-2`, `M-FR-E06-3` | traité |
+| F-8 | Renvoi au vérificateur de la tranche (tests existants vérifiés : `crates/kongruenz-keycloak/src/essais.rs`, `tests/services.rs`) ; le rejeu en grappe était impossible tel qu'écrit (N-6) | traité après N-6 |
+
+## Vérifications demandées
+
+| Point | Résultat |
+|---|---|
+| Catalogue final sous le gate | ☑ après E0.1. 58 mutants nouveaux recomptés story par story (E0.1 2, E0.2 9, E1.1 7, E1.2 3, E3.1 8, E3.2 5, E2.1 14, E4.1 5, E5.1 3, E5.2 2, E6.1 0), soit 177. Identifiants nouveaux sans collision avec les 119 (`M-SEC-010-1`, `-2`, `M-SEC-012-1` existent ; les nouveaux prennent `-3` et `-2`). Chaque clé `protege` suit le motif élargi. Aucun mutant `M-FR-E*` ni `M-NFR-E*` avant E0.1 |
+| Aucune clé au-delà de cinq | ☑ Maxima : FR-E01 5, NFR-E05 5, SEC-018 5 ; SEC-010 3 (2 existants + 1), SEC-012 2 (1 + 1) ; toutes les autres clés nouvelles à 3 ou moins ; aucune clé existante touchée hors SEC-010 et SEC-012 |
+| Scripts tueurs | ☑ `autotest-tranche.sh` existe (cas à ajouter, N-1) ; `autotest-protege.sh` (E0.1), `contrat-non-rupture.py` (E0.2), `autotest-royaume.py` (E5.2) sont créés par la story qui déclare leurs mutants ; `regles-nommees.py` (E6.1) ne tue aucun mutant |
+| Sélections Rust | ☑ après N-2 : le test de contrat lit `docs/contrat/schemas/`, pas `openapi.yaml` ; les mutants de schéma visent donc la forme autonome, comme le catalogue le fait déjà |
+| Table des refus / codes 0.5.0 | ☑ (C-3 ci-dessus) ; l'architecture § 9.2 ne liste encore que quatre codes nouveaux : son amendement (deux lignes) est annoncé par les stories, à faire avant l'acceptation de E0.2, sans autre changement |
+| E5.1 et dépendances | ☑ (C-6) |
+| Estimation | ☑ juste : 9,50 j et 48 tours (Σ par couche recalculée), réserve 1,90 j et 10 tours, ≈ 11,4 j et ≈ 58 ; écart à la v0.1 de + 0,5 j et + 7 tours, ventilé exactement ; 48 tours, trois au-dessus de la fourchette du brief, écrit |
+| QS-2 | **tranchée par le PO le 2026-12-20** : aux deux actes ; déjà appliquée dans la v0.2 |
+| Aucune rupture de 0.4.0 | ☑ par construction et par le script C-7 |
+
+## Verdict par story
+
+| Story | Verdict | Note |
+|---|---|---|
+| E0.1 | PASS | après N-1 |
+| E0.2 | PASS | après N-2, N-3 ; tendue à 6 tours (F-10) |
+| E1.1 | PASS | — |
+| E1.2 | PASS | — |
+| E3.1 | PASS | — |
+| E3.2 | PASS | après N-4 |
+| E2.1 | PASS | après N-5 ; la plus lourde (F-9) |
+| E4.1 | PASS | — |
+| E5.1 | PASS | — |
+| E5.2 | PASS | après N-6 |
+| E6.1 | PASS | — |
+
+## Corrections mécaniques faites dans `04-epics-stories.md` (revalidation)
+
+| # | Correction | Pourquoi |
+|---|---|---|
+| N-1 | E0.1, couches : `harness/autotest-tranche.sh` reçoit deux cas (les trois crates `entite-*` passent ; `entite-postgres` lié rougit « V5 ») | `M-ADR-022-1` désigne ce script ; aucun de ses cas actuels (`intrus-domain`, `associe-intrus`, `deploiement-intrus`) ne lie `entite-postgres` : le mutant survivait, gate rouge (code 1) |
+| N-2 | E0.2 : `M-SEC-019-1`, `M-SEC-020-1`, `M-SEC-021-1` portent le fichier `docs/contrat/schemas/Commande.1.json` et leur sélection `kongruenz-contrat` (`::exemples_et_contre_exemples` pour les deux premiers) | Les tests Rust ne lisent que la forme autonome ; une mutation d'`openapi.yaml` n'est vue que par la règle « sans dérive », hors sélection : survivant. Précédent : `M-ADR-019-1` à `-3`, `M-SEC-003-3` |
+| N-3 | E0.2, couches : `Entite` et `DecisionOrgane` ajoutés à `RACINES` de `harness/contrat-schemas.py` et au `registre()` de `tests/contrat.rs` | Sans eux, les deux types de lecture n'ont pas de forme autonome et `chaque_schema_a_son_type_et_reciproquement` rougit ; l'agent l'aurait découvert en tâtonnant |
+| N-4 | E3.2, `@security` SEC-010 : « seule `ConstaterResultat` produit `ResultatConstate` dans la table commande → fait » | Le test décrit (aucun abonné, aucune nature non humaine) ne voit pas une `Voter` humaine qui produirait `ResultatConstate` : `M-SEC-010-3` survivait |
+| N-5 | R-14 : `qualite_id` et `mandat_id` jugés aussi à `AdmettreMembre` / `OuvrirMandat` ; cas ajouté au `@negative` de E2.1 et à ses renvois | La règle d'acte écrite (« gardes de forme, identifiant neuf, jugées aux deux actes ») le dit ; la table et E2.1 ne le portaient pas : deux propositions adoptées réclamant le même identifiant laissaient le code à deviner |
+| N-6 | E5.2, `@negative` : jeton signé par une clé étrangère au royaume (forgé par `flux-os.py`, comme au flux 4) au lieu d'un jeton de « l'autre royaume » ; renvois de F-8 alignés (E1.1, levée) | La grappe n'importe qu'un royaume (`royaume-essai.yaml`, `flux-os.sh` : `kongruenz-tranche`) ; en importer un second changerait les secrets, ce que le critère de E5.2 exclut. L'autre royaume reste prouvé par `kongruenz-keycloak` (gate `services`), comme le dit F-8. Réversible ; le PO peut préférer un second royaume en grappe |
+| N-7 | Convention « Clé `protege` » : la phrase « chaque mutant nomme sa sélection » rectifiée (nommée quand elle n'est pas le crate du fichier muté) | Elle était fausse : la plupart des mutants de domaine ne la nomment pas, ce qui est admis (le gate rougit sur une sélection qui ne tue pas) |
+| N-8 | QS-2 marquée tranchée par le PO le 2026-12-20 ; statut du livrable et section « Corrections du Validateur à la revalidation » | Information du pilote |
+
+## Constats restants (aucun ne bloque)
+
+| # | Story | Constat | Suite |
+|---|---|---|---|
+| F-9 | E2.1 | 14 mutants, quatre commandes, onze cas de refus en L·6 : la plus lourde. Rien n'y est à deviner | Au pilotage : la scinder (admettre/retirer, ouvrir/clore) si elle dépasse 6 tours |
+| F-10 | E0.2 | 6 tours restent tendus (22 noms, 11 charges, 2 lectures, 6 codes, exclusivité, script de non-rupture) ; les cinq mutants ne prouvent qu'une règle par famille du § 9.4 (plafond de cinq) | Recommandé : un cas « ✓ » par règle du § 9.4 dans le script lui-même ; à surveiller au pilotage |
+| F-11 | registre | La décision du PO sur C-1 (motif élargi) n'a pas de ligne aux « Arbitrages », celle sur C-2 en a une ; QS-2 non plus | Au pilote : deux lignes d'arbitrage, datées du 2026-12-20 |
+| F-12 | architecture | § 9.2 liste quatre codes nouveaux ; les stories en ajoutent deux (consigne du PO) | Amendement de deux lignes avant l'acceptation de E0.2 (A-2) |
+
+---
+**PASS** : les 11 stories sont « Agent IA Ready, attend le pilotage ». La sortie de BMAD est une
+décision engageante : le superviseur valide le passage à la phase de pilotage.
 
 *Dérivé du Manifeste Maury (CC BY-SA 4.0). Source : [`github.com/gilmry/manifest`](https://github.com/gilmry/manifest).*
