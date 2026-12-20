@@ -27,6 +27,14 @@ sans rien y ajouter : chaque garde citée est un invariant I-n de l'architecture
 exigence de sécurité un `SEC-0xx` de son modèle de menaces (§ 13). Ce que les livrables validés ne
 tranchent pas est renvoyé au § « Questions pour le PO ».*
 
+## Corrections du Validateur (2026-12-20, mécaniques, sans décision)
+
+Faites par le persona 05 au rapport `05-validation.md`, constats M-1 à M-7 : `M-ADR-013-6` renuméroté
+`M-SEC-021-3` (plafond de cinq) ; NFR-E01 et NFR-E04 ajoutées à E1.2, NFR-E11 à E4.1 (alignement sur
+la matrice) ; nombre d'exemples du contrat mis à jour ; exclusivité des charges étendue à celles de
+0.4.0 (architecture § 9.2) ; bornes de QS-1 reportées dans E0.2 (tranchée par le PO le 2026-12-20) ;
+phrase de l'estimation rectifiée (11 stories, une de plus que la fourchette du brief).
+
 ## Conventions communes à toutes les stories
 
 - **Tailles** (abaque, `skills/abaque-cout-capacite.md`) : S = 0,5 j, M = 0,75 j, L = 1 j d'horloge,
@@ -94,23 +102,23 @@ tranchent pas est renvoyé au § « Questions pour le PO ».*
   - `Étant donné docs/contrat/openapi.yaml en version 0.5.0, alors il ajoute les 22 valeurs entite.entite.<Nom> de TypeMessage (rattachées à ADCON), la valeur entite.entite de FluxType, les 11 charges fermées de l'architecture § 9.2, les types Entite et DecisionOrgane, les routes GET /v1/entites/{entite_id} et GET /v1/entites/{entite_id}/decisions/{decision_id}, et les quatre codes de refus nouveaux ; chaque nouveau schéma a additionalProperties: false, ses exemples et ses contre-exemples.`
   - `Étant donné la copie figée docs/contrat/reference/openapi-0.4.0.yaml dont l'empreinte SHA-256 égale celle du fichier au tag tranche-1, quand le gate contrat compare 0.5.0 à cette copie, alors il est vert ; tout retrait ou changement listé à l'architecture § 9.4 le rend rouge.`
   - `Étant donné les types Rust de kongruenz-contrat (deny_unknown_fields), alors chaque exemple est accepté et chaque contre-exemple refusé par le schéma et par serde, à l'identique.`
-  - `Étant donné l'exemple de chaque charge, alors il est refusé par chacun des autres schémas de charge (exclusivité deux à deux, Charge untagged).`
+  - `Étant donné l'exemple de chaque charge, alors il est refusé par chacun des autres schémas de charge, ceux de 0.4.0 compris (exclusivité deux à deux, Charge untagged).`
   - `Les match exhaustifs de associe-application et de deploiement-application reçoivent les nouvelles variantes dans leur bras sans effet ; leurs tests et mutants restent verts.`
 - **Classes de tests** :
-  - `@happy` — un exemple par charge et par type de lecture, accepté des deux côtés ; les 56 exemples et contre-exemples existants passent inchangés ; non-rupture verte.
+  - `@happy` — un exemple par charge et par type de lecture, accepté des deux côtés ; tous les exemples et contre-exemples existants (108 fichiers de `docs/contrat/exemples/` au 2026-12-20) passent inchangés ; non-rupture verte.
   - `@negative` — champ en trop, forme hors liste (`fr`, `sas`), voix ou résultat hors liste, objet de décision hors des sept types, titre de type inconnu, `Personne` hors motif, UUID mal formé → refusés des deux côtés.
-  - `@edge` — `fondateurs` à 1 et à la borne haute acceptés, à 0 et au-delà refusés, doublon refusé ; `administrateurs_initiaux` vide accepté ; `plafond` à 1 et 3 acceptés, 0 et 4 refusés ; listes de la vue à leur `maxItems` acceptées, au-delà refusées ; `corrige` présent ou absent.
+  - `@edge` — `fondateurs` à 1 et à 16 acceptés, à 0 et à 17 refusés, doublon refusé ; `administrateurs_initiaux` vide et à 16 acceptés, à 17 refusé ; `plafond` à 1 et 3 acceptés, 0 et 4 refusés ; listes de la vue à 200 éléments acceptées, à 201 refusées ; versions de forme à 200 acceptées, à 201 refusées ; `corrige` présent ou absent (bornes : QS-1, tranchée par le PO le 2026-12-20).
   - `@security` — SEC-019 : un champ `survenu_le`, `date` ou `acteur` glissé dans chaque charge est refusé ; SEC-021 : exclusivité deux à deux prouvée, et le test qui parcourt les types de charge échoue sur un champ texte non contraint ; SEC-020 : chaque tableau a un `maxItems` (contre-exemple par tableau) ; NFR-E07 : aucun exemple ne porte de nom de personne.
 - **Mutants déclarés** :
   - `M-NFR-E05-1` à `M-NFR-E05-5` (sur une copie de 0.5.0 : retire un chemin ; retire une valeur d'énumération de 0.4.0 ; change un `additionalProperties` ; ajoute un champ requis à un schéma de 0.4.0 ; change une borne d'une propriété de 0.4.0) ; tués par le test de non-rupture du gate `contrat`.
   - `M-SEC-021-1` (retire un champ requis d'une charge pour qu'elle recouvre une autre ; tué par le test d'exclusivité ; `cwe = "CWE-20"`).
   - `M-SEC-019-1` (ajoute une propriété facultative `survenu_le` à `ChargeAdmettreMembre` ; tué par son contre-exemple ; `cwe = "CWE-345"`).
   - `M-SEC-020-1` (retire le `maxItems` de `fondateurs` ; tué par son contre-exemple ; `cwe = "CWE-770"`).
-  - `M-ADR-013-6` (retire `deny_unknown_fields` du type Rust `ChargeVoter` ; tué par les tests de `kongruenz-contrat`).
+  - `M-SEC-021-3` (retire `deny_unknown_fields` du type Rust `ChargeVoter` ; tué par les tests de `kongruenz-contrat` ; `cwe = "CWE-20"`). *(Validateur : renuméroté depuis `M-ADR-013-6`, ADR-013 tenant déjà cinq mutants au catalogue.)*
 - **Couches** : contrat (`docs/contrat/`, schémas, exemples, copie figée) → types de transport (`crates/kongruenz-contrat`, `table_vocabulaires_entite`) → bras sans effet de `associe-application` et `deploiement-application`. Aucun domaine d'entité (il vient après, A-2).
 - **Gates** : `contrat`, `unit`, `lint`, `verify`, `mutants`, `doc-vivante` et `a-confirmer` (non-régression).
 - **Dépendances** : E0.1.
-- **Points d'arrêt** : **le test de non-rupture rouge sur un type de 0.4.0 est un arrêt** (A-4). À l'acceptation de E0.2, les 22 noms et le flux `entite.entite` sont figés (A-2) : les changer ensuite est un arrêt. Les bornes figées par 0.5.0 font l'objet de la question QS-1.
+- **Points d'arrêt** : **le test de non-rupture rouge sur un type de 0.4.0 est un arrêt** (A-4). À l'acceptation de E0.2, les 22 noms et le flux `entite.entite` sont figés (A-2) : les changer ensuite est un arrêt. Les bornes figées par 0.5.0 sont celles de QS-1, tranchée par le PO le 2026-12-20 : au plus 16 fondateurs, 0 à 16 administrateurs initiaux, 200 éléments par liste de la vue, 200 versions de forme.
 - **Estimation** : **L** (1 j) · **5 tours**.
 
 ## Épopée E1 — L'entité et ses organes · Must
@@ -147,7 +155,7 @@ tranchent pas est renvoyé au § « Questions pour le PO ».*
 - **En tant que** associé, **je veux** que la forme soit réécrite dans une nouvelle version par une
   décision adoptée, l'identifiant restant le même, **afin que** l'entité survive plus tard à une
   transformation sans perdre son histoire.
-- **Exigences couvertes** : FR-E02 ; SEC-014, SEC-018 ; I-2, I-13 ; QP4 ; S7.
+- **Exigences couvertes** : FR-E02 ; NFR-E01, NFR-E04 ; SEC-014, SEC-018 ; I-2, I-13 ; QP4 ; S7.
 - **Critères (Gherkin)** :
   - `Étant donné une décision de l'assemblée générale close au résultat adoptee, d'objet reecrire_forme (be/asbl), quand une personne qui a voix dans cet organe enregistre ReecrireForme en la citant, alors FormeReecrite porte la version 2, l'identifiant de l'entité est inchangé, et la version 1 se relit dans l'agrégat replié et dans la chaîne.`
 - **Classes de tests** :
@@ -247,7 +255,7 @@ tranchent pas est renvoyé au § « Questions pour le PO ».*
 - **En tant que** personne qui a voix dans un organe, **je veux** fixer pour cet organe, par une
   décision adoptée, un plafond plus strict que celui de l'entité **afin qu'**une fille durcisse la
   règle de son parent sans jamais l'affaiblir.
-- **Exigences couvertes** : FR-E20, FR-E21 ; NFR-E01, NFR-E04 ; SEC-014, SEC-017, SEC-018 ; I-13,
+- **Exigences couvertes** : FR-E20, FR-E21 ; NFR-E01, NFR-E04, NFR-E11 ; SEC-014, SEC-017, SEC-018 ; I-13,
   I-14 ; Q6, QA-4 ; S4.
 - **Critères (Gherkin)** :
   - `Étant donné une entité au plafond 3 et une décision adoptee d'objet durcir_plafond (organe d'administration, 2), quand elle est enregistrée, alors PlafondDurci est écrit, et le plafond effectif d'une commande de cet organe est le plus strict du rôle, de l'entité et de l'organe.`
@@ -380,8 +388,8 @@ numéros (E3 avant E2, E1.2 après E2.1), et chaque story déclare ses dépendan
   dominant ; il comprend la relecture des revues des gardiens et l'acceptation de chaque story.
 - **Coût modèle** = Σ cycles × coût d'un cycle ; négligeable devant le précédent.
 - **Comparaison au brief (§ 18)** : 6 à 10 stories et 25 à 45 cycles annoncés. Ce découpage donne
-  11 stories (14 candidates du PRD regroupées) et 41 cycles hors réserve, dans la fourchette ;
-  49 avec la réserve, au-dessus. Le brief comptait 2 à 4 jours de relecture et d'arbitrage ; les
+  11 stories (14 candidates du PRD regroupées), une de plus que la fourchette, et 41 cycles hors
+  réserve, dans la fourchette ; 49 avec la réserve, au-dessus. Le brief comptait 2 à 4 jours de relecture et d'arbitrage ; les
   jours d'horloge ci-dessus ne s'y comparent pas directement (ce sont des jours par story, pas de la
   seule relecture) : le pilotage convertit l'un en l'autre. Seed : la tranche (27 stories,
   ≈ 26 j, ≈ 115 cycles) ; l'OS d'entité réutilise noyau, contrat, audit, jetons et harnais.
@@ -428,7 +436,7 @@ Seulement ce que les livrables validés ne tranchent pas. Option recommandée en
 
 | # | Question | Option recommandée | Alternative |
 |---|---|---|---|
-| QS-1 | Les bornes de taille entrent dans le contrat 0.5.0 et deviennent irréversibles à l'acceptation de E0.2 (le test de non-rupture rougit sur tout changement de borne). L'architecture les écrit `[hypothèse à valider : valeur]` : 1 à 16 fondateurs, 0 à 16 administrateurs initiaux, 200 par liste de la vue ; elle ne chiffre pas la borne des versions de forme. | **Retenir les valeurs de l'architecture (16, 16, 200) et 200 pour les versions de forme**, comme les autres listes de la vue | d'autres valeurs fixées par le PO avant E0.2 |
+| QS-1 *(tranchée par le PO le 2026-12-20 : option recommandée, 16, 16, 200, et 200 versions de forme)* | Les bornes de taille entrent dans le contrat 0.5.0 et deviennent irréversibles à l'acceptation de E0.2 (le test de non-rupture rougit sur tout changement de borne). L'architecture les écrit `[hypothèse à valider : valeur]` : 1 à 16 fondateurs, 0 à 16 administrateurs initiaux, 200 par liste de la vue ; elle ne chiffre pas la borne des versions de forme. | **Retenir les valeurs de l'architecture (16, 16, 200) et 200 pour les versions de forme**, comme les autres listes de la vue | d'autres valeurs fixées par le PO avant E0.2 |
 
 Le niveau requis des portées `entite:*` (`Niveau(1)`, architecture § 3) reste une hypothèse de
 l'architecture ; le relever est un changement de politique réversible : la fabrication l'applique

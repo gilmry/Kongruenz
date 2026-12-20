@@ -358,6 +358,7 @@ parts d'OpenBao chiffrées dans `deploiement/poste-k3d/local/livre/` (ignoré pa
 - 2026-12-20 — Architecte : architecture de l'OS d'entité v0.1, attend validation du PO.
 - 2026-12-20 — Porte `release` « OS d'entité » ouverte (tranche close au tag `tranche-1`), phase A. PO : architecture validée (v0.2), ADR-022 accepté, A-2, A-3, A-5 acceptés, options recommandées de QA-1 à QA-5 ; suite : Scrum Master.
 - 2026-12-20 — Scrum Master : stories de l'OS d'entité v0.1, attend le Validateur.
+- 2026-12-20 — Validateur : verdict PASS sous conditions sur les stories de l'OS d'entité (`docs/conception/os-entite/05-validation.md`, fidélité 100/100 ; conditions C-1 à C-7, dont C-2 au PO ; QS-1 tranchée par le PO ; corrections mécaniques M-1 à M-7) ; suite : Scrum Master v0.2.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
