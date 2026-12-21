@@ -22,6 +22,11 @@ members = [
     "modules/deploiement/deploiement-application",
     "modules/deploiement/deploiement-http",
 
+    # OS d'entité (ADR-022, story E0.1) : trois crates nommés, liés au binaire (V5, A-3).
+    "modules/entite/entite-domain",
+    "modules/entite/entite-application",
+    "modules/entite/entite-http",
+
     # Assemblages déployables
     "apps/kongruenz-monolith",
 ]
@@ -47,6 +52,9 @@ associe-postgres = { path = "modules/associe/associe-postgres" }
 deploiement-domain = { path = "modules/deploiement/deploiement-domain" }
 deploiement-application = { path = "modules/deploiement/deploiement-application" }
 deploiement-http = { path = "modules/deploiement/deploiement-http" }
+entite-domain = { path = "modules/entite/entite-domain" }
+entite-application = { path = "modules/entite/entite-application" }
+entite-http = { path = "modules/entite/entite-http" }
 kongruenz-test-support = { path = "crates/kongruenz-test-support" }
 kongruenz-memoire = { path = "crates/kongruenz-memoire" }
 kongruenz-postgres = { path = "crates/kongruenz-postgres" }

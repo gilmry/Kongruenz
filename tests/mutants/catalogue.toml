@@ -1035,3 +1035,25 @@ fichier = "harness/juge-images.py"
 avant = "        facteur = 2 if str(e.get(\"arbitrage\") or \"\").strip() else 1\n"
 apres = "        facteur = 2\n"
 tests = ["script:harness/autotest-plancher.sh"]
+
+# Story E0.1 — squelette de l'OS d'entité (ADR-022, A-3 ; décision du PO du 2026-12-20, C-1).
+# Règle V5 : le binaire n'admet que les trois crates nommés de l'entité, rien d'autre (pas de
+# entite-postgres, ADR-022). Juge : harness/autotest-tranche.sh (cas entite-postgres, N-1).
+[[mutant]]
+id = "M-ADR-022-1"
+protege = "ADR-022"
+fichier = "harness/verify.sh"
+avant = '"entite-domain", "entite-application", "entite-http"}'
+apres = '"entite-domain", "entite-application", "entite-http", "entite-postgres"}'
+tests = ["script:harness/autotest-tranche.sh"]
+
+# Règle R-mutants-protege : la clé `protege` n'admet que les formes nommées, FR-E<nn> et NFR-E<nn>
+# comprises ; une forme voisine rougit en code 4. Juge : harness/autotest-protege.sh, joué dans la
+# copie, donc sur le mutants.py muté.
+[[mutant]]
+id = "M-R-mutants-protege-1"
+protege = "R-mutants-protege"
+fichier = "harness/mutants.py"
+avant = 'PROTEGE = re.compile(r"^(SEC-\d{3}|R-[\w.-]+|FR-\d+[\w.-]*|FR-E\d{2}|NFR-E\d{2}|ADR-\d+|DoD-\d)$")'
+apres = 'PROTEGE = re.compile(r"^.+$")'
+tests = ["script:harness/autotest-protege.sh"]

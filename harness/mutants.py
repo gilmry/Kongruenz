@@ -30,7 +30,9 @@ import time
 import tomllib
 from pathlib import Path
 
-PROTEGE = re.compile(r"^(SEC-\d{3}|R-[\w.-]+|FR-\d+[\w.-]*|ADR-\d+|DoD-\d)$")
+# Story E0.1 (décision du PO du 2026-12-20, C-1) : les identifiants du PRD de l'OS d'entité,
+# FR-E<nn> et NFR-E<nn>, tels quels ; rien d'autre (harness/autotest-protege.sh).
+PROTEGE = re.compile(r"^(SEC-\d{3}|R-[\w.-]+|FR-\d+[\w.-]*|FR-E\d{2}|NFR-E\d{2}|ADR-\d+|DoD-\d)$")
 IDENT = re.compile(r"^M-[\w.-]+$")
 SELECTION = re.compile(r"^([A-Za-z0-9_-]+(::[A-Za-z0-9_:]+)?|script:harness/[\w.-]+\.(sh|py))$")
 CAS_VERT = re.compile(r"^\s*✓", re.M)
@@ -60,7 +62,7 @@ def lire_catalogue(chemin: Path, racine: Path) -> tuple[list[dict], list[str]]:
             erreurs.append(f"{ou} : identifiant en double")
         vus.add(m["id"])
         if not PROTEGE.match(m["protege"]):
-            erreurs.append(f"{ou} : `protege` nomme SEC-xxx, R-…, FR-…, ADR-… ou DoD-n")
+            erreurs.append(f"{ou} : `protege` nomme SEC-xxx, R-…, FR-…, FR-E<nn>, NFR-E<nn>, ADR-… ou DoD-n")
         par_exigence[m["protege"]] = par_exigence.get(m["protege"], 0) + 1
         if m["avant"] == m["apres"]:
             erreurs.append(f"{ou} : `avant` et `apres` identiques")

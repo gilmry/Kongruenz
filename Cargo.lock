@@ -792,6 +792,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "entite-application"
+version = "0.1.0"
+dependencies = [
+ "entite-domain",
+ "kongruenz-contrat",
+ "kongruenz-kernel",
+]
+
+[[package]]
+name = "entite-domain"
+version = "0.1.0"
+dependencies = [
+ "kongruenz-kernel",
+ "thiserror",
+]
+
+[[package]]
+name = "entite-http"
+version = "0.1.0"
+dependencies = [
+ "entite-application",
+ "kongruenz-contrat",
+ "kongruenz-kernel",
+]
+
+[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1568,6 +1594,8 @@ dependencies = [
  "chrono",
  "deploiement-application",
  "deploiement-http",
+ "entite-application",
+ "entite-http",
  "kongruenz-contrat",
  "kongruenz-event-bus-inmemory",
  "kongruenz-kernel",
