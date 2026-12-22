@@ -325,8 +325,9 @@ fn juger(
     acte: Acte,
     nature: NatureActeur,
     situation: Situation,
-    garde: impl FnMut(&Garde) -> Result<(), ErreurDomaine>,
+    garde: impl Fn(&Garde) -> Result<(), ErreurDomaine>,
 ) -> Result<(), ErreurDomaine> {
-    let (_, gardes) = regles::juger(acte, nature, situation)?;
-    gardes.iter().try_for_each(garde)
+    regles::juger(acte, nature, situation)?
+        .iter()
+        .try_for_each(garde)
 }

@@ -104,8 +104,8 @@ fn regle(acte: Acte) -> Option<&'static Regle> {
     TABLE_DES_ACTES.iter().find(|r| r.acte == acte)
 }
 
-/// Juge un acte par la table : nature, puis situation. Rend l'effet admis et les gardes que
-/// l'agrégat doit encore vérifier.
+/// Juge un acte par la table : nature, puis situation. Rend les gardes que l'agrégat doit encore
+/// vérifier ; c'est lui qui distingue ensuite un nouveau fait d'un acte déjà tenu.
 ///
 /// # Errors
 /// [`ErreurDomaine::NatureNonAdmise`], aussi pour un acte absent de la table : on refuse plutôt que
@@ -114,13 +114,13 @@ pub fn juger(
     acte: Acte,
     nature: NatureActeur,
     situation: Situation,
-) -> Result<(Effet, &'static [Garde]), ErreurDomaine> {
+) -> Result<&'static [Garde], ErreurDomaine> {
     let regle = regle(acte)
         .filter(|r| r.natures.contains(&nature))
         .ok_or(ErreurDomaine::NatureNonAdmise)?;
     match regle.effets.iter().find(|(s, _)| *s == situation) {
         Some((_, Effet::Refuser(e))) => Err(*e),
-        Some((_, effet)) => Ok((*effet, regle.gardes)),
+        Some((_, Effet::Enregistrer | Effet::SansEffet)) => Ok(regle.gardes),
         None => Err(ErreurDomaine::NatureNonAdmise),
     }
 }
