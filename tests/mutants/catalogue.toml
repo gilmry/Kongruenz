@@ -1284,13 +1284,25 @@ cwe = "CWE-862"
 id = "M-SEC-014-4"
 protege = "SEC-014"
 fichier = "modules/entite/entite-application/src/service.rs"
-avant = '        relire_et_verifier_revocations('
+avant = '''        let role = self.politique.plafond_role;
+        let du_role'''
 apres = '''        if let Some(a) = self.deja_traite(env.message_id()).await? {
             return Ok(a);
         }
-        relire_et_verifier_revocations('''
+        let role = self.politique.plafond_role;
+        let du_role'''
 tests = ["entite-application"]
 cwe = "CWE-862"
+
+# Droits non jugés avant la lecture : un porteur sans droit voit la panne d'un flux illisible.
+[[mutant]]
+id = "M-SEC-014-5"
+protege = "SEC-014"
+fichier = "modules/entite/entite-application/src/service.rs"
+avant = 'self.juger_droits(env, acte, du_role, maintenant).await?;'
+apres = 'let _ = self.juger_droits(env, acte, du_role, maintenant).await;'
+tests = ["entite-application"]
+cwe = "CWE-209"
 
 # Plafond de l'entité non relu de l'agrégat.
 [[mutant]]
@@ -1308,7 +1320,7 @@ id = "M-SEC-021-2"
 protege = "SEC-021"
 fichier = "modules/entite/entite-application/src/service.rs"
 avant = 'self.table.verifier_message(env, &c.charge)?;'
-apres = 'let _ = self.table.verifier_message(env, &c.charge);'
+apres = 'self.table.verifier(env.type_message(), env.vocabulaire())?;'
 tests = ["entite-application"]
 cwe = "CWE-20"
 

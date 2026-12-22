@@ -244,8 +244,9 @@ le **plafond de la chaîne** (§ 2.6), puis confrontée aux révocations ; idemp
 `message_id` ; repli de l'entité depuis le flux ; décision du domaine (table des actes, puis
 gardes) ; enveloppe du fait (`cause` = la commande) ; scellé (haché, signé, ADR-011) ; ajout au
 magasin d'audit avec le message traité, dans la même transaction ; puis remise aux abonnés du
-processus. Le plafond exige le repli avant l'habilitation : le repli précède donc la revérification
-du niveau, mais aucune écriture n'a lieu avant que tout soit jugé.
+processus. Les droits se jugent une première fois avant toute lecture du flux, sous le seul
+plafond du rôle, puis une seconde après le repli, sous le plafond de l'entité, et l'idempotence se
+lit ensuite ; aucune écriture n'a lieu avant que tout soit jugé.
 
 **Bus de commandes.** La route `POST /v1/commandes` existante est le bus de commandes de la
 tranche : elle aiguille sur le type (`ModuleCommandes::prend`), comme pour le déploiement. Aucun

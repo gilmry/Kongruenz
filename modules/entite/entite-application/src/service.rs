@@ -1,17 +1,18 @@
 //! Les cas d'usage de l'entité : proposer une constitution, y consentir (story E1.1).
 //!
 //! Ordre (architecture § 3) : forme (type servi, vocabulaire, version, concordance type ↔ charge) ;
-//! entrées du flux et repli de l'entité, dont le plafond entre dans l'habilitation ; habilitation
-//! relue par `jti`, avec la portée de la commande et la règle de nature tirée de la table des actes,
-//! puis révocations (ADR-012) ; idempotence par `message_id`, lue **après** les entrées pour qu'un
-//! message traité entre-temps ne revienne pas en refus ; décision du domaine ; enveloppe du fait
-//! (`cause` = la commande) ; scellé (ADR-011) ; ajout de l'entrée et du message traité, ensemble. Une
-//! commande → un fait, dont la charge est celle de la commande.
+//! droits, une première fois, sous le seul plafond du rôle : habilitation relue par `jti`, avec la
+//! portée de la commande et la règle de nature tirée de la table des actes, puis révocations
+//! (ADR-012) ; entrées du flux et repli de l'entité ; droits, une seconde fois, sous le plafond de
+//! l'entité ; idempotence par `message_id`, lue **après** les entrées pour qu'un message traité
+//! entre-temps ne revienne pas en refus ; décision du domaine ; enveloppe du fait (`cause` = la
+//! commande) ; scellé (ADR-011) ; ajout de l'entrée et du message traité, ensemble. Une commande → un
+//! fait, dont la charge est celle de la commande.
 
 use std::sync::Arc;
 
 use entite_domain::regles::exige_personne;
-use entite_domain::{Decision, Entite, EntiteId, ErreurDomaine};
+use entite_domain::{Acte, Decision, Entite, EntiteId, ErreurDomaine};
 use kongruenz_contrat as contrat;
 use kongruenz_contrat::vocabulaires::{
     ErreurTableTranche, VERSION_COURANTE, table_vocabulaires_entite,
@@ -194,10 +195,37 @@ impl ServiceEntite {
         if id != env.agregat_id() {
             return Err(ErreurCommande::SchemaInvalide);
         }
-        // Le plafond de l'entité vient de l'agrégat : le repli précède les droits, rien n'est encore
-        // jugé ni écrit.
+        // Avant toute lecture : un porteur sans droit n'apprend rien du flux, pas même qu'il est
+        // illisible.
+        let role = self.politique.plafond_role;
+        let du_role = Plafonds { role, entite: role };
+        self.juger_droits(env, acte, du_role, maintenant).await?;
         let entrees = self.magasin.charger(&flux(id)).await?;
         let existante = repli::entite(id, &entrees)?;
+        // Le plafond de l'entité vient de l'agrégat.
+        let de_l_entite = self.plafonds(existante.as_ref(), &c.charge);
+        self.juger_droits(env, acte, de_l_entite, maintenant)
+            .await?;
+        if let Some(a) = self.deja_traite(env.message_id()).await? {
+            return Ok(a);
+        }
+        match decider(&c, id, existante.as_ref())? {
+            Some(version) => self.sans_effet(&c, &entrees, version).await,
+            None => {
+                self.enregistrer(&c, &entrees, fait_de(acte), maintenant)
+                    .await
+            }
+        }
+    }
+
+    /// Juge les droits de l'émetteur pour `acte`, sous `plafonds`, puis ses révocations.
+    async fn juger_droits(
+        &self,
+        env: &Enveloppe,
+        acte: Acte,
+        plafonds: Plafonds,
+        maintenant: OccurredAt,
+    ) -> Result<(), ErreurCommande> {
         let exigence = Exigence {
             portee: Portee::try_from(portee_exigee(acte))
                 .map_err(|_| ErreurCommande::SchemaInvalide)?,
@@ -209,20 +237,11 @@ impl ServiceEntite {
             self.revocations.as_ref(),
             env,
             &exigence,
-            self.plafonds(existante.as_ref(), &c.charge),
+            plafonds,
             maintenant,
         )
         .await?;
-        if let Some(a) = self.deja_traite(env.message_id()).await? {
-            return Ok(a);
-        }
-        match decider(&c, id, existante.as_ref())? {
-            Some(version) => self.sans_effet(&c, &entrees, version).await,
-            None => {
-                self.enregistrer(&c, &entrees, fait_de(acte), maintenant)
-                    .await
-            }
-        }
+        Ok(())
     }
 
     /// Les plafonds de la chaîne (architecture § 2.6) : celui de l'entité est relu de l'agrégat ; tant

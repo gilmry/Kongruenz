@@ -71,14 +71,17 @@ pub struct Constitution {
 }
 
 impl Constitution {
-    /// Vrai si la structure ne se contredit pas : une qualité par fondateur ; des administrateurs
+    /// Vrai si la structure ne se contredit pas : des fondateurs cités
+    /// une seule fois, une qualité pour chacun ; des administrateurs
     /// initiaux pris parmi les fondateurs (I-5), chacun une fois (I-8) ; tous les identifiants
     /// distincts, celui de l'entité compris. Aucun nombre minimal n'est jugé.
     #[must_use]
     pub fn coherente(&self, entite_id: EntiteId) -> bool {
         let mut identifiants = HashSet::from([entite_id.as_uuid()]);
+        let mut fondateurs = HashSet::new();
         let mut administrateurs = HashSet::new();
         self.qualites.len() == self.fondateurs.len()
+            && self.fondateurs.iter().all(|f| fondateurs.insert(f))
             && self
                 .administrateurs_initiaux
                 .iter()

@@ -268,7 +268,7 @@ sont jugées aux deux actes de même.
   - `M-FR-E01-3` (constituée au premier consentement au lieu du dernier), `M-FR-E01-4` (consentement d'une personne non citée admis ; `cwe = "CWE-863"`), `M-FR-E01-5` (administrateur initial hors des fondateurs admis).
   - `M-SEC-021-2` (concordance type ↔ charge retirée du cas d'usage ; `cwe = "CWE-20"`).
   - `M-FR-E30-1` (la vue de l'associé applique les faits de l'entité), avancé de E5.1 : E1.1 écrit les premiers faits de l'entité (TE-E07, 2026-12-22).
-  - Ajoutés au vert (demande du coordinateur, 2026-12-22) : `M-SEC-014-4` (idempotence lue avant les droits ; `cwe = "CWE-862"`), `M-SEC-017-4` (plafond de l'entité non relu de l'agrégat ; `cwe = "CWE-863"`).
+  - Ajoutés au vert (demande du coordinateur, 2026-12-22) : `M-SEC-014-4` (idempotence lue avant les droits ; `cwe = "CWE-862"`), `M-SEC-017-4` (plafond de l'entité non relu de l'agrégat ; `cwe = "CWE-863"`), `M-SEC-014-5` (droits non jugés avant la lecture du flux ; `cwe = "CWE-209"`).
 - **Couches** : domaine (agrégat `Entite`, `Forme`, `Organe`, `Fondateur`, `TABLE_DES_ACTES` avec ses deux premières lignes, repli) → cas d'usage (traitement d'une commande sur le modèle du déploiement, table des portées `entite-application/src/portees.rs` avec sa ligne `entite:constituer`, idempotence, scellé) → adaptateurs (`entite-http` : `prend`/`executer` ; `PontEntite` au binaire, mêmes habilitations, révocations, signataire, horloge et magasin que l'associé) → contrat (relu, inchangé).
 - **Gates** : `unit`, `mutants`, `lint`, `verify`, `contrat`, `doc-vivante` (flux 1 dans `docs/vivante/os-entite.feature`).
 - **Dépendances** : E0.1, E0.2.
