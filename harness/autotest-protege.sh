@@ -42,6 +42,6 @@ for p in FR-E1 NFR-E5 NFR-05 FR-EX01; do
 done
 
 s="$(jouer FR-EX01)"
-if grep -q "FR-E<nn>" <<<"$s" && grep -q "NFR-E<nn>" <<<"$s"; then ok "mutants : le message de \`protege\` nomme FR-E<nn> et NFR-E<nn>"
+if grep -qF "FR-…, FR-E<nn>, NFR-E<nn>," <<<"$s"; then ok "mutants : le message de \`protege\` nomme FR-E<nn> et NFR-E<nn>"
 else ko "mutants : le message de \`protege\` ne nomme pas les deux formes ajoutées : $s"; fi
 exit "$echec"
