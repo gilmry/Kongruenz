@@ -377,6 +377,25 @@ fn r7_identifiant_repete_refuse() {
     }
 }
 
+// @negative — R-7, I-2 : l'identifiant de l'entité repris pour un organe, une qualité ou un mandat
+// (lecture stricte, en attente du PO dans `PROJET.md`).
+#[test]
+fn r7_identifiant_de_l_entite_repris_refuse() {
+    let repris = *e().as_uuid();
+    let mut cas = [(); 4].map(|()| constitution(2, &[1, 2]));
+    cas[0].assemblee_generale = OrganeId::from_uuid(repris);
+    cas[1].organe_administration = OrganeId::from_uuid(repris);
+    cas[2].qualites[1] = QualiteId::from_uuid(repris);
+    cas[3].administrateurs_initiaux[1].mandat_id = MandatId::from_uuid(repris);
+    for (rang, c) in cas.into_iter().enumerate() {
+        assert_eq!(
+            Entite::proposer_constitution(None, Personne, e(), c),
+            Err(ErreurDomaine::ConstitutionIncoherente),
+            "{rang}"
+        );
+    }
+}
+
 // @negative — I-8 (une personne a au plus un mandat ouvert par organe) dès la constitution : la
 // même personne citée deux fois parmi les administrateurs, sous deux mandats. Le code n'est pas
 // dans la table des refus pour ce cas ; lecture : une charge incohérente, comme R-7, et non

@@ -54,8 +54,9 @@ s="$(jouer FR-EX01)"
 if grep -qF "FR-…, FR-E<nn>, NFR-E<nn>," <<<"$s"; then ok "mutants : le message de \`protege\` nomme FR-E<nn> et NFR-E<nn>"
 else ko "mutants : le message de \`protege\` ne nomme pas les deux formes ajoutées : $s"; fi
 
-# TE-E01 : l'exigence doit exister, pas seulement en avoir la forme.
-for p in FR-E39 NFR-E99 FR-999 SEC-999 SEC-001 ADR-999 ADR-022; do
+# TE-E01 : l'exigence doit exister, pas seulement en avoir la forme. FR-E05 ne se lit pas dans
+# NFR-E05, que le document nomme ; SEC-001 ni ADR-022 dans SEC-0011 et ADR-0222.
+for p in FR-E05 FR-E39 NFR-E99 FR-999 SEC-999 SEC-001 ADR-999 ADR-022; do
   s="$(jouer "$p")"; c=$?
   if [ "$c" -eq 4 ] && grep -qF "nomme $p, absente de docs/" <<<"$s"; then ok "mutants : protege = \"$p\", dans aucun document → code 4"
   else ko "mutants : protege = \"$p\" admis sans document (code $c, attendu 4) $s"; fi

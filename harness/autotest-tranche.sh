@@ -11,7 +11,7 @@
 #   déploiement rougit « V2 » (les OS ne dépendent pas l'un de l'autre) ;
 #   TE-E01 : entite-domain qui dépend de serde rougit « V2 », un autre domaine non ; un crate
 #   -application, -http ou -postgres d'un OS qui atteint un autre OS rougit « V7 », dans les deux
-#   sens, même à travers un crate commun ; une dépendance de développement et un écart déclaré
+#   sens, même à travers un crate commun ou en dépendance de construction ; une dépendance de développement et un écart déclaré
 #   passent, un écart disparu rougit ; une dépendance git, que V5 ne voit pas, est refusée par
 #   `cargo deny` (gate `plancher`, deny.toml [sources]).
 set -uo pipefail
@@ -107,6 +107,10 @@ associe-postgres entite-application
 deploiement-application entite-application
 deploiement-http associe-http
 CAS
+mini; crates entite-application associe-domain
+printf '[build-dependencies]\nassocie-domain = { path = "../associe-domain" }\n' >> "$T/d/entite-application/Cargo.toml"
+s="$(verify)"; c=$?
+if [ "$c" -ne 0 ] && grep -q "V7 entite-application atteint associe-domain" <<<"$s"; then ok "verify : un autre OS en dépendance de construction → rouge « V7 »"; else ko "verify : dépendance de construction vers un autre OS non vue (code $c) $s"; fi
 mini; crates entite-application kongruenz-commun associe-domain
 dependre entite-application kongruenz-commun; dependre kongruenz-commun associe-domain
 s="$(verify)"; c=$?

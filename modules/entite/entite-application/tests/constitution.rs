@@ -9,15 +9,15 @@
 
 mod commun;
 
-use std::sync::Arc;
 use std::sync::atomic::Ordering;
+use std::sync::{Arc, Mutex};
 
 use chrono::Duration;
 use commun::{
-    Banc, CONSENTIR, CONSTITUER, PROPOSER, charge_consentir, charge_proposer, commande, consentir,
-    id, maintenant, personne, proposer,
+    Banc, CONSENTIR, CONSTITUER, PROPOSER, TRACE, charge_consentir, charge_proposer, commande,
+    consentir, id, maintenant, personne, proposer, recue_le,
 };
-use entite_application::ErreurCommande;
+use entite_application::{Emetteur, ErreurCommande, Politique};
 use entite_domain::{SituationEntite, TypeOrgane};
 use kongruenz_contrat as contrat;
 use kongruenz_contrat::CodeRefus;
@@ -167,6 +167,7 @@ async fn sec_019_date_du_serveur_et_acteur_du_jeton() {
             contrat::TypeMessage::depuis_noyau(env.type_message()),
             Some(*fait)
         );
+        assert_ne!(maintenant(), recue_le());
         assert_eq!(env.survenu_le(), maintenant());
         assert_eq!(env.acteur(), &emetteur.acteur);
         assert_eq!(env.nature_acteur(), Personne);
@@ -180,6 +181,46 @@ async fn sec_019_date_du_serveur_et_acteur_du_jeton() {
             serde_json::from_slice::<Value>(&entree.charge).unwrap(),
             c["charge"]
         );
+    }
+}
+
+// @edge — NFR-E03 : le `trace_id` fourni par la commande se relit sur le fait ; sans lui, le fait
+// porte la trace de la requête.
+#[tokio::test]
+async fn trace_de_la_commande_relue_sur_le_fait() {
+    let b = Banc::new();
+    let e = id();
+    let p1 = b.fondateur(1).await;
+    let fournie = "0af7651916cd43dd8448eb211c80319c";
+    assert_ne!(fournie, TRACE);
+    let mut c = proposer(e, &[1]);
+    c["trace_id"] = json!(fournie);
+    b.executer(&c, &p1).await.unwrap();
+    b.executer(&consentir(e), &p1).await.unwrap();
+    let traces: Vec<_> = b
+        .flux_de(e)
+        .await
+        .iter()
+        .map(|x| x.enveloppe.trace_id().to_string())
+        .collect();
+    assert_eq!(traces, [fournie, TRACE]);
+}
+
+// @happy — I-6, Q4 : l'assemblée générale proposée comme organe désigné se relit comme telle, en
+// constitution puis constituée ; les deux organes gardent leur type.
+#[tokio::test]
+async fn assemblee_generale_designee_relue() {
+    let b = Banc::new();
+    let e = id();
+    let p1 = b.fondateur(1).await;
+    let mut c = proposer(e, &[1]);
+    c["charge"]["organe_designe"] = json!("assemblee_generale");
+    b.executer(&c, &p1).await.unwrap();
+    for _ in 0..2 {
+        let entite = b.service.entite(e).await.unwrap().unwrap();
+        assert_eq!(entite.organe_designe(), TypeOrgane::AssembleeGenerale);
+        assert_eq!(entite.organes().len(), 2);
+        b.executer(&consentir(e), &p1).await.unwrap();
     }
 }
 
@@ -224,7 +265,7 @@ async fn second_consentement_du_meme_fondateur_sans_effet() {
 }
 
 /// Envoie 100 fois `commande` ensemble : un fait neuf, 99 doublons du même fait, une entrée de plus.
-async fn cent_envois(b: &Arc<Banc>, commande: &Value, e: &entite_application::Emetteur) {
+async fn cent_envois(b: &Arc<Banc>, commande: &Value, e: &Emetteur) {
     let avant = b.magasin.ecritures();
     let mut taches = tokio::task::JoinSet::new();
     for _ in 0..100 {
@@ -254,6 +295,93 @@ async fn nfr_e04_cent_envois_du_meme_message_un_fait() {
     cent_envois(&b, &consentir(e), &p1).await;
     assert_eq!(b.flux_de(e).await.len(), 2);
     assert_eq!(situation(&b, e).await, Some(SituationEntite::Constituee));
+}
+
+/// Joue `commande` pendant que le même message, envoyé en même temps, est traité en entier juste
+/// après la `rang`-ième lecture. Le premier envoi rend alors l'accusé du second, marqué doublon.
+async fn double_au_milieu(b: &Arc<Banc>, commande: &Value, e: &Emetteur, rang: usize) {
+    let (b2, c2, e2) = (b.clone(), commande.clone(), e.clone());
+    let rival = Arc::new(Mutex::new(None));
+    let recu = rival.clone();
+    b.magasin.intercaler(
+        rang,
+        Box::pin(async move {
+            let r = b2.executer(&c2, &e2).await;
+            *recu.lock().unwrap() = Some(r);
+        }),
+    );
+    let a = b.executer(commande, e).await;
+    assert!(!b.magasin.intercale_en_attente(), "lecture {rang} absente");
+    let r = rival.lock().unwrap().take().unwrap().unwrap();
+    assert!(a.is_ok(), "après la lecture {rang} : {a:?}");
+    let a = a.unwrap();
+    assert!(a.doublon);
+    assert_eq!((a.fait_id, a.version), (r.fait_id, r.version));
+}
+
+// @edge — NFR-E04, SEC-011 : le même message traité en entier au milieu de lui-même, après chacune
+// des deux premières lectures (entrées, messages traités), rend toujours l'accusé du fait, jamais un
+// refus ni une panne. Le registre des messages se lit donc après les entrées : lu avant, un message
+// que l'on vient d'accepter reviendrait `conflit_de_version`.
+#[tokio::test]
+async fn nfr_e04_meme_message_traite_entre_deux_lectures() {
+    for rang in [1, 2] {
+        let b = Arc::new(Banc::new());
+        let e = id();
+        let p1 = b.fondateur(1).await;
+        double_au_milieu(&b, &proposer(e, &[1, 2]), &p1, rang).await;
+        assert_eq!(b.magasin.ecritures(), (1, 1));
+        double_au_milieu(&b, &consentir(e), &p1, rang).await;
+        assert_eq!(b.magasin.ecritures(), (2, 2));
+    }
+}
+
+// @edge — I-4, NFR-E04 : la même course sur un consentement sans effet (le fondateur a déjà
+// consenti) : le message n'est marqué qu'une fois, et les deux envois rendent l'accusé du premier
+// consentement, pas une panne.
+#[tokio::test]
+async fn course_sur_un_consentement_sans_effet() {
+    for rang in [1, 2] {
+        let b = Arc::new(Banc::new());
+        let e = id();
+        let p1 = b.fondateur(1).await;
+        b.executer(&proposer(e, &[1, 2]), &p1).await.unwrap();
+        let premier = b.executer(&consentir(e), &p1).await.unwrap();
+        let redite = consentir(e);
+        double_au_milieu(&b, &redite, &p1, rang).await;
+        assert_eq!(b.magasin.ecritures(), (2, 3));
+        let rejouee = b.executer(&redite, &p1).await.unwrap();
+        assert_eq!(rejouee.fait_id, premier.fait_id);
+    }
+}
+
+// @edge — R-25 : deux propositions concurrentes du même identifiant, sous deux messages : une
+// seule entité ; l'autre reçoit `conflit_de_version` sans rien écrire, et encore si elle est
+// renvoyée (R-6).
+#[tokio::test]
+async fn r25_deux_propositions_concurrentes_du_meme_identifiant() {
+    let b = Banc::new();
+    let e = id();
+    let (p1, p2) = (b.fondateur(1).await, b.fondateur(2).await);
+    let (c1, c2) = (proposer(e, &[1]), proposer(e, &[2]));
+    let (r1, r2) = tokio::join!(b.executer(&c1, &p1), b.executer(&c2, &p2));
+    assert!(r1.is_ok() != r2.is_ok(), "{r1:?} {r2:?}");
+    assert_eq!(b.magasin.ecritures(), (1, 1));
+    let (refus, message, perdant, gagnant) = if r1.is_ok() {
+        (r2, &c2, &p2, 1)
+    } else {
+        (r1, &c1, &p1, 2)
+    };
+    assert_eq!(refus.unwrap_err().code(), Some(CodeRefus::ConflitDeVersion));
+    b.refusee(message, perdant, CodeRefus::ConflitDeVersion, "renvoyée")
+        .await;
+    let entite = b.service.entite(e).await.unwrap().unwrap();
+    let cites: Vec<_> = entite
+        .fondateurs()
+        .iter()
+        .map(|f| f.0.to_string())
+        .collect();
+    assert_eq!(cites, [personne(gagnant)]);
 }
 
 // @edge — R-25 : deux consentements concurrents lisent la même version ; l'un passe, l'autre reçoit
@@ -413,6 +541,23 @@ async fn r7_constitution_incoherente_refusee() {
         )
         .await;
     }
+    // `entite_id` repris pour un de ses objets (lecture stricte, en attente du PO dans `PROJET.md`).
+    for chemin in [
+        "/organes/assemblee_generale",
+        "/organes/organe_administration",
+        "/qualites/1",
+        "/administrateurs_initiaux/0/mandat_id",
+    ] {
+        let mut charge = base.clone();
+        *charge.pointer_mut(chemin).unwrap() = json!(e.to_string());
+        b.refusee(
+            &commande(PROPOSER, &charge),
+            &p1,
+            CodeRefus::SchemaInvalide,
+            chemin,
+        )
+        .await;
+    }
     // La même structure, cohérente, passe : chaque refus tient à sa seule faute.
     b.executer(&commande(PROPOSER, &base), &p1).await.unwrap();
 }
@@ -477,6 +622,67 @@ async fn r5_type_qui_n_est_pas_une_commande_servie_refuse() {
         "une commande pas encore servie",
     )
     .await;
+}
+
+// @negative — R-5 : une version de type que le vocabulaire ne connaît pas → `type_inconnu`.
+#[tokio::test]
+async fn r5_version_inconnue_refusee() {
+    let b = Banc::new();
+    let e = id();
+    let p1 = b.fondateur(1).await;
+    b.executer(&proposer(e, &[1]), &p1).await.unwrap();
+    for (mut c, cas) in [(proposer(id(), &[1]), PROPOSER), (consentir(e), CONSENTIR)] {
+        c["version"] = json!(2);
+        b.refusee(&c, &p1, CodeRefus::TypeInconnu, cas).await;
+        c["version"] = json!(1);
+        b.executer(&c, &p1).await.unwrap();
+    }
+}
+
+// @security — SEC-014, SEC-001 (architecture § 3 : droits, puis idempotence) : un message déjà
+// accepté, rejoué sous un jeton d'agent, sans la portée ou expiré, est refusé comme s'il était
+// neuf ; l'accusé d'origine ne se rend qu'à un jeton qui a les droits.
+#[tokio::test]
+async fn sec_014_message_deja_accepte_rejoue_sans_droits_refuse() {
+    let b = Banc::new();
+    let e = id();
+    let p1 = b.fondateur(1).await;
+    let agent = b.emetteur(1, Agent, &[CONSTITUER]).await;
+    let sans_portee = b.emetteur(1, Personne, &["entite:voter"]).await;
+    let expire = b
+        .emetteur_retouche(1, Personne, &[CONSTITUER], |h| h.expire_le = maintenant())
+        .await;
+    for c in [proposer(e, &[1]), consentir(e)] {
+        b.executer(&c, &p1).await.unwrap();
+        for (qui, code, cas) in [
+            (&agent, CodeRefus::ActeurNonHumain, "rejeu, agent"),
+            (&sans_portee, CodeRefus::HorsPortee, "rejeu, sans portée"),
+            (&expire, CodeRefus::JetonExpire, "rejeu, expiré"),
+        ] {
+            b.refusee(&c, qui, code, cas).await;
+        }
+        assert!(b.executer(&c, &p1).await.unwrap().doublon);
+    }
+}
+
+// @security — SEC-014 (architecture § 3 : droits, puis domaine) : sans la portée, une commande que
+// le domaine refuserait aussi rend `hors_portee` : le refus n'apprend ni si l'entité existe, ni qui
+// en est fondateur.
+#[tokio::test]
+async fn sec_014_sans_portee_le_refus_ne_dit_rien_de_l_entite() {
+    let b = Banc::new();
+    let e = id();
+    let p1 = b.fondateur(1).await;
+    b.executer(&proposer(e, &[1]), &p1).await.unwrap();
+    let cite = b.emetteur(1, Personne, &["entite:voter"]).await;
+    let tiers = b.emetteur(9, Personne, &["entite:voter"]).await;
+    for (qui, c, cas) in [
+        (&cite, consentir(id()), "entité inconnue"),
+        (&cite, proposer(e, &[1]), "entité existante"),
+        (&tiers, consentir(e), "non cité"),
+    ] {
+        b.refusee(&c, qui, CodeRefus::HorsPortee, cas).await;
+    }
 }
 
 // @security — SEC-014, NFR-E01, R-4 : un agent ou un service, porteur de la portée et sous
@@ -566,7 +772,7 @@ async fn nfr_e02_jeton_expire_revoque_ou_absent_refuse() {
     b.executer(&consentir(e), &p1).await.unwrap();
 }
 
-// @negative — R-3, NFR-E02 : un jeton de niveau inférieur au niveau requis.
+// @negative @security — SEC-017, R-3, NFR-E02 : un jeton de niveau inférieur au niveau requis.
 #[tokio::test]
 async fn r3_niveau_du_jeton_insuffisant_refuse() {
     let b = Banc::new();
@@ -623,6 +829,26 @@ async fn r3_plafond_de_l_entite_relu_de_l_agregat() {
     }
 }
 
+// @security — SEC-017, R-3, FR-E20 : le plafond du rôle compte aussi. Sous un rôle plafonné à 1 et
+// un niveau requis de 2, un jeton de niveau 2 ne suffit pas, même dans une entité au plafond 3.
+#[tokio::test]
+async fn r3_plafond_du_role_applique() {
+    let b = Banc::new();
+    let e = id();
+    let p1 = b.fondateur(1).await;
+    b.executer(&proposer(e, &[1]), &p1).await.unwrap();
+    let plafonne = b.service_sous(Politique {
+        niveau_requis: Niveau(2),
+        plafond_role: Niveau(1),
+    });
+    for (c, cas) in [(proposer(id(), &[1]), PROPOSER), (consentir(e), CONSENTIR)] {
+        b.refusee_par(&plafonne, &c, &p1, CodeRefus::NiveauInsuffisant, cas)
+            .await;
+    }
+    let strict = b.service_exigeant(2);
+    b.executer_par(&strict, &consentir(e), &p1).await.unwrap();
+}
+
 // @security — SEC-004, NFR-E03, R-26 : signataire coupé, chaque commande est refusée sans entrée partielle ni
 // message marqué ; rétabli, le même message passe et la chaîne est intacte.
 #[tokio::test]
@@ -668,6 +894,40 @@ async fn i2_fait_d_une_autre_entite_rend_le_flux_illisible() {
     );
     assert_eq!(ErreurCommande::ChaineIllisible.code(), None);
     assert_eq!(b.magasin.ecritures(), avant);
+}
+
+// @security — SEC-021 : au repli aussi, le type du fait et sa charge concordent. Un fait signé et
+// chaîné, de la bonne entité, dont la charge est celle de l'autre type, rend la chaîne illisible.
+#[tokio::test]
+async fn sec_021_fait_dont_la_charge_est_d_un_autre_type_illisible() {
+    use contrat::TypeMessage as T;
+    let (b, e, f) = (Banc::new(), id(), id());
+    b.pousser(
+        e,
+        T::EntiteConstitutionConsentie,
+        charge_proposer(e, &[1]),
+        1,
+    )
+    .await;
+    b.pousser(
+        f,
+        T::EntiteConstitutionProposee,
+        charge_proposer(f, &[1]),
+        1,
+    )
+    .await;
+    assert_eq!(
+        situation(&b, f).await,
+        Some(SituationEntite::EnConstitution)
+    );
+    b.pousser(f, T::EntiteConstitutionProposee, charge_consentir(f), 1)
+        .await;
+    for x in [e, f] {
+        assert_eq!(
+            b.service.entite(x).await,
+            Err(ErreurCommande::ChaineIllisible)
+        );
+    }
 }
 
 // @edge — table des refus : chaque refus du domaine a son code du contrat ; une panne n'en a pas.

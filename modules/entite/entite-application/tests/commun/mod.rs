@@ -5,6 +5,7 @@
     reason = "chaque fichier de test n'utilise qu'une partie du banc"
 )]
 
+use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -38,6 +39,12 @@ pub fn maintenant() -> OccurredAt {
     OccurredAt(Utc.with_ymd_and_hms(2026, 12, 22, 10, 0, 0).unwrap())
 }
 
+/// L'instant où l'entrée reçoit la commande : 60 s avant l'horloge du service. Une date prise de
+/// l'enveloppe de la commande se distingue ainsi de celle du serveur (SEC-019).
+pub fn recue_le() -> OccurredAt {
+    OccurredAt(maintenant().0 - Duration::seconds(60))
+}
+
 pub fn id() -> Uuid {
     Uuid::now_v7()
 }
@@ -46,11 +53,16 @@ pub fn personne(n: u32) -> String {
     format!("sujet-fictif-{n}")
 }
 
+/// Un travail joué au milieu d'une commande.
+pub type Intercale = Pin<Box<dyn Future<Output = ()> + Send>>;
+
 /// Le magasin du noyau en mémoire, qui compte toutes ses écritures (tous flux confondus : « rien
 /// d'écrit » se juge sur le magasin entier) et rend la main avant chaque opération. Des commandes
 /// envoyées ensemble avancent donc du même pas : toutes lisent avant que l'une n'écrive.
-#[derive(Debug, Default)]
+#[derive(Default)]
 pub struct Magasin {
+    /// Ce qui s'intercale juste après la énième lecture (entrées ou messages traités), et ce rang.
+    intercale: Mutex<Option<(usize, Intercale)>>,
     interne: MagasinAuditMemoire,
     entrees: Mutex<Vec<EntreeAudit>>,
     marques: Mutex<Vec<MessageId>>,
@@ -59,6 +71,34 @@ pub struct Magasin {
 impl Magasin {
     pub fn entrees(&self) -> Vec<EntreeAudit> {
         self.entrees.lock().unwrap().clone()
+    }
+
+    /// Joue `travail` juste après la `rang`-ième lecture à venir, avant de rendre ce qu'elle a lu :
+    /// une course, au point voulu, sans hasard.
+    pub fn intercaler(&self, rang: usize, travail: Intercale) {
+        *self.intercale.lock().unwrap() = Some((rang, travail));
+    }
+
+    /// Vrai si le travail intercalé attend encore.
+    pub fn intercale_en_attente(&self) -> bool {
+        self.intercale.lock().unwrap().is_some()
+    }
+
+    async fn apres_lecture(&self) {
+        let travail = {
+            let mut attente = self.intercale.lock().unwrap();
+            match attente.take() {
+                Some((1, travail)) => Some(travail),
+                Some((rang, travail)) => {
+                    *attente = Some((rang - 1, travail));
+                    None
+                }
+                None => None,
+            }
+        };
+        if let Some(travail) = travail {
+            travail.await;
+        }
     }
 
     /// Entrées ajoutées et messages marqués, tous flux confondus.
@@ -74,7 +114,9 @@ impl Magasin {
 impl LectureAudit for Magasin {
     async fn charger(&self, flux: &StreamId) -> Result<Vec<EntreeAudit>, ErreurMagasin> {
         tokio::task::yield_now().await;
-        self.interne.charger(flux).await
+        let lu = self.interne.charger(flux).await;
+        self.apres_lecture().await;
+        lu
     }
 }
 
@@ -82,7 +124,9 @@ impl LectureAudit for Magasin {
 impl MessagesTraites for Magasin {
     async fn deja_traite(&self, id: MessageId) -> Result<Option<Vec<u8>>, ErreurMagasin> {
         tokio::task::yield_now().await;
-        self.interne.deja_traite(id).await
+        let lu = self.interne.deja_traite(id).await;
+        self.apres_lecture().await;
+        lu
     }
 
     async fn marquer(&self, traite: MessageTraite) -> Result<(), ErreurMagasin> {
@@ -168,16 +212,21 @@ impl Banc {
     /// Les mêmes ports, sous un autre niveau requis : ce que voit le binaire si la politique d'un
     /// acte est relevée.
     pub fn service_exigeant(&self, niveau_requis: u8) -> ServiceEntite {
+        self.service_sous(Politique {
+            niveau_requis: Niveau(niveau_requis),
+            ..Politique::default()
+        })
+    }
+
+    /// Les mêmes ports, sous une autre politique.
+    pub fn service_sous(&self, politique: Politique) -> ServiceEntite {
         ServiceEntite::new(
             self.magasin.clone(),
             self.habilitations.clone(),
             self.revocations.clone(),
             self.signataire.clone(),
             Arc::new(FixedClock::new(maintenant())),
-            Politique {
-                niveau_requis: Niveau(niveau_requis),
-                ..Politique::default()
-            },
+            politique,
         )
         .unwrap()
     }
@@ -243,7 +292,7 @@ impl Banc {
         let recue = CommandeRecue::depuis_contrat(
             c,
             e.clone(),
-            maintenant(),
+            recue_le(),
             TraceId::try_from(TRACE).unwrap(),
         )?;
         service.executer(recue).await
