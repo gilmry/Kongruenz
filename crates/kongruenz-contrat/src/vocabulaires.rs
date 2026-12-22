@@ -601,7 +601,7 @@ mod tests {
             VERSION_COURANTE,
         );
         assert_eq!(TypeMessage::depuis_noyau(&deguise), None);
-        assert_eq!(TypeMessage::TOUS.len(), 18);
+        assert_eq!(TypeMessage::TOUS.len(), 40);
     }
 
     // @security — un fait de déploiement présenté comme ADCON est refusé ; la charge d'une

@@ -1,0 +1,88 @@
+{
+  "entite_id": "0193b8a0-0000-7000-8000-000000000100",
+  "situation": "constituee",
+  "version": 9,
+  "forme": {
+    "courante": {
+      "version": 2,
+      "pays": "be",
+      "type": "asbl"
+    },
+    "versions": [
+      {
+        "version": 1,
+        "pays": "be",
+        "type": "asbl"
+      }
+    ]
+  },
+  "plafond": 3,
+  "organes": [
+    {
+      "organe_id": "0193b8a0-0000-7000-8000-000000000102",
+      "type": "assemblee_generale",
+      "plafond": 3,
+      "designe": false
+    },
+    {
+      "organe_id": "0193b8a0-0000-7000-8000-000000000103",
+      "type": "organe_administration",
+      "plafond": 2,
+      "designe": true
+    }
+  ],
+  "fondateurs": [
+    {
+      "personne": "sujet-fictif-1",
+      "consenti": true
+    },
+    {
+      "personne": "sujet-fictif-2",
+      "consenti": true
+    }
+  ],
+  "qualites": [
+    {
+      "qualite_id": "0193b8a0-0000-7000-8000-000000000104",
+      "personne": "sujet-fictif-1",
+      "ouverte_le": "2026-12-22T10:01:00Z"
+    },
+    {
+      "qualite_id": "0193b8a0-0000-7000-8000-000000000105",
+      "personne": "sujet-fictif-2",
+      "ouverte_le": "2026-12-22T10:01:00Z",
+      "close_le": "2026-12-22T10:03:00Z"
+    }
+  ],
+  "mandats": [
+    {
+      "mandat_id": "0193b8a0-0000-7000-8000-000000000106",
+      "organe_id": "0193b8a0-0000-7000-8000-000000000103",
+      "personne": "sujet-fictif-1",
+      "ouvert_le": "2026-12-22T10:01:00Z",
+      "clos_le": null
+    },
+    {
+      "mandat_id": "0193b8a0-0000-7000-8000-000000000107",
+      "organe_id": "0193b8a0-0000-7000-8000-000000000103",
+      "personne": "sujet-fictif-1",
+      "ouvert_le": "2026-12-22T10:04:00Z"
+    }
+  ],
+  "decisions": [
+    {
+      "decision_id": "0193b8a0-0000-7000-8000-000000000101",
+      "organe_id": "0193b8a0-0000-7000-8000-000000000102",
+      "etat": "close"
+    },
+    {
+      "decision_id": "0193b8a0-0000-7000-8000-000000000120",
+      "organe_id": "0193b8a0-0000-7000-8000-000000000103",
+      "etat": "proposee"
+    }
+  ],
+  "chaine": {
+    "derniere_verification": "2026-12-22T10:05:00Z",
+    "resultat": "intacte"
+  }
+}

@@ -237,7 +237,7 @@ async fn chaque_route_du_contrat_existe_et_repond() {
     let p = id();
     b.executer(proposer(id(), p), &e).await.unwrap();
     let routes = routes_du_contrat();
-    assert_eq!(routes.len(), 8, "{routes:?}");
+    assert_eq!(routes.len(), 10, "{routes:?}");
     for r in &routes {
         assert!(!r.statuts.is_empty(), "{r:?}");
         let uri = r
@@ -245,6 +245,8 @@ async fn chaque_route_du_contrat_existe_et_repond() {
             .replace("{flux_type}", "associe.rfc")
             .replace("{flux_id}", &p.to_string())
             .replace("{demande_id}", &p.to_string())
+            .replace("{entite_id}", &p.to_string())
+            .replace("{decision_id}", &p.to_string())
             .replace("{type}", "associe.rfc.Proposer")
             .replace("{version}", "1");
         for avec_jeton in [false, true] {
@@ -270,4 +272,66 @@ async fn chaque_route_du_contrat_existe_et_repond() {
             }
         }
     }
+}
+
+// @negative et @security — les deux lectures de l'entité sont montées dès le contrat 0.5.0 (décision
+// du PO du 2026-12-22) : le jeton est vérifié d'abord ; tant qu'aucune entité n'existe, toute entité
+// et toute décision, d'un identifiant bien ou mal formé, sont inconnues, pour une personne comme pour
+// un agent. E5.1 y branche la vue.
+#[actix_web::test]
+async fn lectures_de_l_entite_montees_et_sous_jeton() {
+    let b = Banc::avec_vue();
+    let jetons = Arc::new(Jetons::default());
+    let a = assemblage(&b, jetons.clone());
+    let personne = jetons.emettre(&b.emetteur(1, NatureActeur::Personne).await);
+    let agent = jetons.emettre(&b.emetteur(2, NatureActeur::Agent).await);
+    let (e, d) = (id(), id());
+    for uri in [
+        format!("/v1/entites/{e}"),
+        format!("/v1/entites/{e}/decisions/{d}"),
+        "/v1/entites/entite-1".to_owned(),
+        format!("/v1/entites/{e}/decisions/decision-1"),
+        format!("/v1/entites/entite-1/decisions/{d}"),
+    ] {
+        for (jeton, statut, code) in [
+            (None, StatusCode::UNAUTHORIZED, "jeton_absent"),
+            (Some("inconnu"), StatusCode::UNAUTHORIZED, "jeton_invalide"),
+            (Some(&*personne), StatusCode::NOT_FOUND, "objet_inconnu"),
+            (Some(&*agent), StatusCode::NOT_FOUND, "objet_inconnu"),
+        ] {
+            let mut req = TestRequest::get().uri(&uri);
+            if let Some(j) = jeton {
+                req = req.insert_header(("Authorization", format!("Bearer {j}")));
+            }
+            let (s, corps) = envoyer(&a, req).await;
+            let vu = serde_json::from_slice::<Value>(&corps).unwrap_or(Value::Null);
+            assert_eq!(
+                (s, vu),
+                (statut, json!({ "code": code })),
+                "{uri}, attendu {code}"
+            );
+        }
+    }
+}
+
+// @negative — le statut HTTP des six codes de l'entité, par la règle de L3b-3 (attente-l3b) : l'acte
+// refusé à cet acteur, 403 ; un état ou une valeur qui ne le permet pas, 422.
+#[test]
+fn statut_des_codes_de_refus_de_l_entite() {
+    let mut fautes = Vec::new();
+    for (code, attendu) in [
+        ("sans_titre", 403),
+        ("voix_deja_exprimee", 422),
+        ("decision_non_adoptee", 422),
+        ("plafond_affaibli", 422),
+        ("titre_deja_ouvert", 422),
+        ("organe_inadmis", 422),
+    ] {
+        match serde_json::from_value::<CodeRefus>(json!(code)) {
+            Ok(c) if associe_http::statut(c).as_u16() == attendu => {}
+            Ok(c) => fautes.push(format!("{code} : {}", associe_http::statut(c))),
+            Err(_) => fautes.push(format!("{code} : absent du type Rust")),
+        }
+    }
+    assert!(fautes.is_empty(), "statuts :\n  {}", fautes.join("\n  "));
 }

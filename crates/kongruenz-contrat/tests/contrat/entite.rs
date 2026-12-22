@@ -17,85 +17,19 @@ use serde_json::{Value, json};
 
 use super::{json as lire_json, racine, registre, schemas, validateur};
 
-/// Commande, fait, champs requis de la charge `Charge<Commande>` (architecture § 2.5 et § 9.2).
-const ACTES: [(&str, &str, &[&str]); 11] = [
-    (
-        "ProposerConstitution",
-        "ConstitutionProposee",
-        &[
-            "entite_id",
-            "forme",
-            "plafond",
-            "fondateurs",
-            "organes",
-            "organe_designe",
-            "qualites",
-            "administrateurs_initiaux",
-        ],
-    ),
-    (
-        "ConsentirConstitution",
-        "ConstitutionConsentie",
-        &["entite_id", "consentement"],
-    ),
-    (
-        "AdmettreMembre",
-        "MembreAdmis",
-        &[
-            "entite_id",
-            "decision_id",
-            "titre",
-            "personne",
-            "qualite_id",
-        ],
-    ),
-    (
-        "RetirerMembre",
-        "MembreRetire",
-        &["entite_id", "decision_id", "titre", "qualite_id"],
-    ),
-    (
-        "OuvrirMandat",
-        "MandatOuvert",
-        &[
-            "entite_id",
-            "decision_id",
-            "titre",
-            "organe_id",
-            "personne",
-            "mandat_id",
-        ],
-    ),
-    (
-        "CloreMandat",
-        "MandatClos",
-        &["entite_id", "decision_id", "titre", "mandat_id"],
-    ),
-    (
-        "ReecrireForme",
-        "FormeReecrite",
-        &["entite_id", "decision_id", "titre", "forme"],
-    ),
-    (
-        "DurcirPlafond",
-        "PlafondDurci",
-        &["entite_id", "decision_id", "titre", "organe_id", "plafond"],
-    ),
-    (
-        "ProposerDecision",
-        "DecisionProposee",
-        &["entite_id", "decision_id", "organe_id", "titre", "objet"],
-    ),
-    (
-        "Voter",
-        "VoixExprimee",
-        &["entite_id", "decision_id", "titre", "voix"],
-    ),
-    (
-        "ConstaterResultat",
-        "ResultatConstate",
-        &["entite_id", "decision_id", "titre", "resultat"],
-    ),
+/// Commande, fait (architecture § 2.5) ; la charge d'une commande est `Charge<Commande>`.
+const ACTES: [(&str, &str); 11] = [
+    ("ProposerConstitution", "ConstitutionProposee"),
+    ("ConsentirConstitution", "ConstitutionConsentie"),
+    ("AdmettreMembre", "MembreAdmis"),
+    ("RetirerMembre", "MembreRetire"),
+    ("OuvrirMandat", "MandatOuvert"),
+    ("CloreMandat", "MandatClos"),
+    ("ReecrireForme", "FormeReecrite"),
+    ("DurcirPlafond", "PlafondDurci"),
+    ("ProposerDecision", "DecisionProposee"),
+    ("Voter", "VoixExprimee"),
+    ("ConstaterResultat", "ResultatConstate"),
 ];
 
 /// Les types de lecture ajoutés.
@@ -118,6 +52,179 @@ const OBJETS: [&str; 7] = [
     "reecrire_forme",
     "durcir_plafond",
     "reference",
+];
+
+/// Tout le contenu nouveau du contrat, au champ près (architecture § 2.4 et § 9.2) : un champ de
+/// plus ou de moins, requis au lieu de facultatif, une valeur ou une borne changée rougit.
+///
+/// Un champ s'écrit `nom:genre`, ou `nom=valeur|valeur` pour une liste fermée ; `nom?` est
+/// facultatif. Genre : une feuille de [`FEUILLES`], un objet de cette table, `Objet` (l'une des sept
+/// branches `Objet(…)`), ou un tableau `min..max*genre` (`min..max!genre` : éléments uniques).
+const CONTENU: [(&str, &str); 35] = [
+    ("Titre", "type=qualite_de_membre|mandat id:uuid"),
+    ("Forme", "pays=be type=asbl"),
+    ("VersionForme", "version:version pays=be type=asbl"),
+    (
+        "Organes",
+        "assemblee_generale:uuid organe_administration:uuid",
+    ),
+    ("AdministrateurInitial", "personne:personne mandat_id:uuid"),
+    (
+        "Reference",
+        "espace=doctrine|rfc|conflit|document identifiant:identifiant empreinte?:empreinte",
+    ),
+    (
+        "ChargeProposerConstitution",
+        "entite_id:uuid forme:Forme plafond:plafond fondateurs:1..16!personne organes:Organes \
+         organe_designe=assemblee_generale|organe_administration qualites:1..16*uuid \
+         administrateurs_initiaux:0..16*AdministrateurInitial",
+    ),
+    (
+        "ChargeConsentirConstitution",
+        "entite_id:uuid consentement=consentir_constitution",
+    ),
+    (
+        "ChargeAdmettreMembre",
+        "entite_id:uuid decision_id:uuid titre:Titre personne:personne qualite_id:uuid",
+    ),
+    (
+        "ChargeRetirerMembre",
+        "entite_id:uuid decision_id:uuid titre:Titre qualite_id:uuid",
+    ),
+    (
+        "ChargeOuvrirMandat",
+        "entite_id:uuid decision_id:uuid titre:Titre organe_id:uuid personne:personne \
+         mandat_id:uuid",
+    ),
+    (
+        "ChargeCloreMandat",
+        "entite_id:uuid decision_id:uuid titre:Titre mandat_id:uuid",
+    ),
+    (
+        "ChargeReecrireForme",
+        "entite_id:uuid decision_id:uuid titre:Titre forme:Forme",
+    ),
+    (
+        "ChargeDurcirPlafond",
+        "entite_id:uuid decision_id:uuid titre:Titre organe_id:uuid plafond:plafond",
+    ),
+    (
+        "ChargeProposerDecision",
+        "entite_id:uuid decision_id:uuid organe_id:uuid titre:Titre objet:Objet corrige?:uuid",
+    ),
+    (
+        "ChargeVoter",
+        "entite_id:uuid decision_id:uuid titre:Titre voix=pour|contre|abstention",
+    ),
+    (
+        "ChargeConstaterResultat",
+        "entite_id:uuid decision_id:uuid titre:Titre resultat=adoptee|rejetee|sans_suite",
+    ),
+    (
+        "Objet(admettre_membre)",
+        "type=admettre_membre personne:personne qualite_id:uuid",
+    ),
+    (
+        "Objet(retirer_membre)",
+        "type=retirer_membre qualite_id:uuid",
+    ),
+    (
+        "Objet(ouvrir_mandat)",
+        "type=ouvrir_mandat organe_id:uuid personne:personne mandat_id:uuid",
+    ),
+    ("Objet(clore_mandat)", "type=clore_mandat mandat_id:uuid"),
+    ("Objet(reecrire_forme)", "type=reecrire_forme forme:Forme"),
+    (
+        "Objet(durcir_plafond)",
+        "type=durcir_plafond organe_id:uuid plafond:plafond",
+    ),
+    ("Objet(reference)", "type=reference reference:Reference"),
+    (
+        "Entite",
+        "entite_id:uuid situation=en_constitution|constituee version:version \
+         forme:FormeDEntite plafond:plafond organes:0..200*OrganeVu fondateurs:0..200*FondateurVu \
+         qualites:0..200*QualiteVue mandats:0..200*MandatVu decisions:0..200*DecisionVue \
+         chaine:Chaine",
+    ),
+    (
+        "FormeDEntite",
+        "courante:VersionForme versions:0..200*VersionForme",
+    ),
+    (
+        "OrganeVu",
+        "organe_id:uuid type=assemblee_generale|organe_administration plafond:plafond \
+         designe:booleen",
+    ),
+    ("FondateurVu", "personne:personne consenti:booleen"),
+    (
+        "QualiteVue",
+        "qualite_id:uuid personne:personne ouverte_le:date close_le?:date",
+    ),
+    (
+        "MandatVu",
+        "mandat_id:uuid organe_id:uuid personne:personne ouvert_le:date clos_le?:date",
+    ),
+    (
+        "DecisionVue",
+        "decision_id:uuid organe_id:uuid etat=proposee|close",
+    ),
+    (
+        "Chaine",
+        "derniere_verification:date resultat=intacte|rompue",
+    ),
+    (
+        "DecisionOrgane",
+        "decision_id:uuid organe_id:uuid objet:Objet corrige?:uuid etat=proposee|close \
+         voix:0..200*VoixVue constat?:Constat executee_a?:version",
+    ),
+    (
+        "VoixVue",
+        "titre:Titre valeur=pour|contre|abstention version:version",
+    ),
+    (
+        "Constat",
+        "resultat=adoptee|rejetee|sans_suite titre:Titre version:version",
+    ),
+];
+
+/// Les feuilles de [`CONTENU`], à la lettre du schéma.
+const FEUILLES: [(&str, &str); 8] = [
+    ("uuid", r#"{"type":"string","format":"uuid"}"#),
+    ("date", r#"{"type":"string","format":"date-time"}"#),
+    ("booleen", r#"{"type":"boolean"}"#),
+    ("version", r#"{"type":"integer","minimum":1}"#),
+    ("plafond", r#"{"type":"integer","minimum":1,"maximum":3}"#),
+    (
+        "personne",
+        r#"{"type":"string","pattern":"^[A-Za-z0-9._:-]{1,128}$"}"#,
+    ),
+    (
+        "identifiant",
+        r#"{"type":"string","pattern":"^[a-z0-9][a-z0-9._-]{0,63}$"}"#,
+    ),
+    (
+        "empreinte",
+        r#"{"type":"string","pattern":"^[0-9a-f]{64}$"}"#,
+    ),
+];
+
+/// Les listes fermées de 0.4.0 que l'entité étend, et `Fait.role`, qui ne bouge pas (§ 9.3).
+const LISTES: [(&str, &str, &str); 3] = [
+    (
+        "Accuse",
+        "/$defs/FluxType",
+        "associe.rfc|associe.conflit|deploiement.demande|entite.entite",
+    ),
+    ("Fait", "/properties/role", "associe"),
+    (
+        "Refus",
+        "/properties/code",
+        "jeton_absent|jeton_invalide|jeton_expire|jeton_revoque|hors_portee|niveau_insuffisant|\
+         acteur_non_humain|schema_invalide|type_inconnu|vocabulaire_incompatible|objet_inconnu|\
+         objet_clos|conflit_non_escalade|conflit_de_version|signataire_indisponible|flux_inconnu|\
+         nature_non_admise|non_autorisee|cible_differente|meme_demandeur|sans_titre|\
+         voix_deja_exprimee|decision_non_adoptee|plafond_affaibli|titre_deja_ouvert|organe_inadmis",
+    ),
 ];
 
 /// Chaque tableau du contrat et sa borne (QS-1, tranchée par le PO le 2026-12-20).
@@ -301,11 +408,12 @@ fn contrat_050_et_ses_deux_lectures() {
     if !texte.contains("\n  version: 0.5.0\n") {
         fautes.push("info.version n'est pas 0.5.0".to_owned());
     }
-    for (chemin, ty) in [
-        ("/v1/entites/{entite_id}", "Entite"),
+    for (chemin, ty, parametres) in [
+        ("/v1/entites/{entite_id}", "Entite", vec!["entite_id"]),
         (
             "/v1/entites/{entite_id}/decisions/{decision_id}",
             "DecisionOrgane",
+            vec!["entite_id", "decision_id"],
         ),
     ] {
         let Some((_, suite)) = texte.split_once(&format!("\n  {chemin}:\n")) else {
@@ -329,6 +437,51 @@ fn contrat_050_et_ses_deux_lectures() {
             .collect();
         if statuts != ["200", "401", "404"] {
             fautes.push(format!("{chemin} : statuts {statuts:?}"));
+        }
+        // Chaque paramètre, mots triés (écrit sur une ligne ou plusieurs) : son nom, puis un UUID
+        // requis dans le chemin.
+        let mut vus: Vec<Vec<&str>> = Vec::new();
+        for l in bloc
+            .iter()
+            .skip_while(|l| l.trim() != "parameters:")
+            .skip(1)
+            .take_while(|l| l.trim() != "responses:")
+        {
+            if l.trim_start().starts_with("- ") {
+                vus.push(Vec::new());
+            }
+            if let Some(p) = vus.last_mut() {
+                p.extend(
+                    l.split([' ', '{', '}', ',', '\''])
+                        .filter(|m| !m.is_empty() && *m != "-"),
+                );
+                p.sort_unstable();
+            }
+        }
+        let attendus: Vec<Vec<&str>> = parametres
+            .iter()
+            .map(|p| {
+                let mut mots = vec![
+                    "name:",
+                    p,
+                    "in:",
+                    "path",
+                    "required:",
+                    "true",
+                    "schema:",
+                    "type:",
+                    "string",
+                    "format:",
+                    "uuid",
+                ];
+                mots.sort_unstable();
+                mots
+            })
+            .collect();
+        if vus != attendus {
+            fautes.push(format!(
+                "{chemin} : paramètres {vus:?}, attendus {attendus:?}"
+            ));
         }
         if !bloc
             .iter()
@@ -357,7 +510,7 @@ fn les_vingt_deux_types_de_l_entite_sont_adcon() {
         .collect();
     let attendus: Vec<(String, bool)> = ACTES
         .iter()
-        .flat_map(|(c, f, _)| [(nom(c), true), (nom(f), false)])
+        .flat_map(|(c, f)| [(nom(c), true), (nom(f), false)])
         .collect();
     let mut fautes = Vec::new();
     let noms: BTreeSet<&str> = attendus.iter().map(|(n, _)| n.as_str()).collect();
@@ -447,37 +600,161 @@ fn chaque_dossier_d_exemples_a_son_schema_et_son_type() {
     assert_eq!(dossiers, types, "exemples et types Rust diffèrent");
 }
 
-// @happy — chaque charge porte exactement les champs de l'architecture ; seul `corrige` est
-// facultatif.
-#[test]
-fn chaque_charge_porte_les_champs_de_l_architecture() {
-    let commande = schemas().remove("Commande").unwrap();
-    let mut fautes = Vec::new();
-    for (acte, _, champs) in ACTES {
-        let charge = &commande["$defs"][format!("Charge{acte}")];
-        if charge.is_null() {
-            fautes.push(format!("Charge{acte} absente"));
-            continue;
+/// Les valeurs d'une liste fermée (`enum` ou `const`), triées.
+fn valeurs(n: &Value) -> Option<BTreeSet<&str>> {
+    n.get("const").map_or_else(
+        || {
+            n.get("enum")?
+                .as_array()?
+                .iter()
+                .map(Value::as_str)
+                .collect()
+        },
+        |c| Some(BTreeSet::from([c.as_str()?])),
+    )
+}
+
+/// Compare un nœud de schéma à ce qu'en dit [`CONTENU`].
+fn comparer(schema: &Value, noeud: &Value, genre: &str, ou: &str, fautes: &mut Vec<String>) {
+    let mut n = resolu(schema, noeud).clone();
+    if let Some(o) = n.as_object_mut() {
+        o.retain(|k, _| !["description", "title", "$schema", "$id", "$defs"].contains(&k.as_str()));
+    }
+    let cles: BTreeSet<&str> = n.as_object().unwrap().keys().map(String::as_str).collect();
+    if let Some((_, f)) = FEUILLES.iter().find(|(nom, _)| *nom == genre) {
+        if n != serde_json::from_str::<Value>(f).unwrap() {
+            fautes.push(format!("{ou} : {n}, {f} attendu"));
         }
-        let attendus: BTreeSet<&str> = champs.iter().copied().collect();
-        let requis: BTreeSet<&str> = charge["required"]
-            .as_array()
-            .unwrap()
+    } else if let Some((bornes, element)) = genre.split_once(['*', '!']) {
+        let (min, max) = bornes.split_once("..").unwrap();
+        let mut attendu = json!({ "type": "array", "maxItems": max.parse::<u64>().unwrap() });
+        if min != "0" {
+            attendu["minItems"] = json!(min.parse::<u64>().unwrap());
+        }
+        if genre.contains('!') {
+            attendu["uniqueItems"] = json!(true);
+        }
+        let Some(items) = n.as_object_mut().unwrap().remove("items") else {
+            fautes.push(format!("{ou} : tableau attendu"));
+            return;
+        };
+        if n != attendu {
+            fautes.push(format!("{ou} : {n}, {attendu} attendu"));
+        }
+        comparer(schema, &items, element, &format!("{ou}[]"), fautes);
+    } else if genre == "Objet" {
+        let branches = n["oneOf"].as_array().cloned().unwrap_or_default();
+        if cles != BTreeSet::from(["oneOf"]) || branches.len() != OBJETS.len() {
+            fautes.push(format!("{ou} : oneOf de {} branches", branches.len()));
+        }
+        for objet in OBJETS {
+            let sienne = branches.iter().find(|b| {
+                valeurs(&resolu(schema, b)["properties"]["type"]) == Some(BTreeSet::from([objet]))
+            });
+            match sienne {
+                Some(b) => {
+                    let genre = format!("Objet({objet})");
+                    comparer(schema, b, &genre, &format!("{ou}({objet})"), fautes);
+                }
+                None => fautes.push(format!("{ou} : sans branche {objet}")),
+            }
+        }
+    } else {
+        let (_, champs) = CONTENU
             .iter()
-            .filter_map(Value::as_str)
-            .collect();
-        let mut admis: BTreeSet<&str> = charge["properties"]
+            .find(|(nom, _)| *nom == genre)
+            .unwrap_or_else(|| panic!("{genre} absent de CONTENU"));
+        if cles != BTreeSet::from(["additionalProperties", "properties", "required", "type"])
+            || n["type"] != "object"
+            || n["additionalProperties"] != false
+        {
+            fautes.push(format!("{ou} : objet fermé attendu"));
+            return;
+        }
+        let (mut requis, mut admis) = (BTreeSet::new(), BTreeSet::new());
+        for champ in champs.split(' ') {
+            let i = champ.find([':', '=']).unwrap();
+            let (nom, suite) = (champ[..i].trim_end_matches('?'), &champ[i + 1..]);
+            admis.insert(nom);
+            if !champ[..i].ends_with('?') {
+                requis.insert(nom);
+            }
+            let ou = format!("{ou}.{nom}");
+            let v = &n["properties"][nom];
+            if v.is_null() {
+                fautes.push(format!("{ou} : absent"));
+            } else if champ.as_bytes()[i] == b':' {
+                comparer(schema, v, suite, &ou, fautes);
+            } else if valeurs(resolu(schema, v)) != Some(suite.split('|').collect()) {
+                fautes.push(format!("{ou} : {}, {suite} attendu", resolu(schema, v)));
+            }
+        }
+        let vus: BTreeSet<&str> = n["properties"]
             .as_object()
             .unwrap()
             .keys()
             .map(String::as_str)
             .collect();
-        let facultatif = admis.remove("corrige");
-        if requis != attendus || admis != attendus || facultatif != (acte == "ProposerDecision") {
-            fautes.push(format!("Charge{acte} : requis {requis:?}, admis {admis:?}"));
+        let exiges: Option<BTreeSet<&str>> = n["required"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(Value::as_str)
+            .collect();
+        if vus != admis || exiges.as_ref() != Some(&requis) {
+            fautes.push(format!(
+                "{ou} : champs {vus:?} dont requis {exiges:?} ; attendus {admis:?} dont {requis:?}"
+            ));
         }
     }
-    verdict(&fautes, "charges de l'entité");
+}
+
+// @happy — les onze charges et les deux lectures portent, à toute profondeur, exactement les champs,
+// les listes fermées et les bornes de l'architecture. `absente` n'est pas une situation de la vue :
+// une entité inconnue rend 404.
+#[test]
+fn chaque_objet_porte_les_champs_de_l_architecture() {
+    let schemas = schemas();
+    let mut fautes = Vec::new();
+    for (acte, _) in ACTES {
+        let charge = format!("Charge{acte}");
+        let commande = &schemas["Commande"];
+        match commande["$defs"].get(&charge) {
+            Some(n) => comparer(commande, n, &charge, &charge, &mut fautes),
+            None => fautes.push(format!("{charge} absente")),
+        }
+    }
+    for ty in LECTURES {
+        match schemas.get(ty) {
+            Some(s) => comparer(s, s, ty, ty, &mut fautes),
+            None => fautes.push(format!("{ty} absente")),
+        }
+    }
+    verdict(&fautes, "contenu de l'entité au contrat");
+}
+
+// @negative — les listes fermées partagées portent exactement leurs valeurs ; `Fait.role` reste
+// `[associe]` (§ 9.3), un ajout que la non-rupture admettrait.
+#[test]
+fn les_listes_partagees_ont_exactement_leurs_valeurs() {
+    let schemas = schemas();
+    let mut fautes = Vec::new();
+    for (ty, chemin, attendues) in LISTES {
+        let vues = valeurs(schemas[ty].pointer(chemin).unwrap()).unwrap();
+        let attendues: BTreeSet<&str> = attendues.split('|').collect();
+        if vues != attendues {
+            fautes.push(format!(
+                "{ty}{chemin} : écart {:?}",
+                vues.symmetric_difference(&attendues).collect::<Vec<_>>()
+            ));
+        }
+    }
+    let types = &schemas["Commande"]["$defs"]["TypeMessage"]["enum"];
+    let n = types.as_array().unwrap().len();
+    if n != 40 {
+        fautes.push(format!("TypeMessage : {n} valeurs, 40 attendues"));
+    }
+    verdict(&fautes, "listes fermées");
 }
 
 // @happy — chacun des sept objets d'une décision a son exemple accepté (§ 2.4) : le `oneOf` n'en
@@ -561,7 +838,7 @@ fn l_associe_et_le_deploiement_ignorent_les_types_de_l_entite() {
         table_vocabulaires_deploiement().unwrap(),
     ];
     let mut fautes = Vec::new();
-    for n in ACTES.iter().flat_map(|(c, f, _)| [nom(c), nom(f)]) {
+    for n in ACTES.iter().flat_map(|(c, f)| [nom(c), nom(f)]) {
         let Ok(t) = serde_json::from_value::<TypeMessage>(json!(n)) else {
             fautes.push(format!("{n} : inconnu du type Rust"));
             continue;
@@ -814,7 +1091,7 @@ fn glisser(message: &Value, chemin: &str, champ: &str, v: &Value) -> Vec<(String
 fn ni_date_ni_acteur_glisses_dans_une_charge() {
     let juge = Juge::de("Commande");
     let valides = exemples("Commande", "valide-entite-");
-    for (acte, _, _) in ACTES {
+    for (acte, _) in ACTES {
         assert!(valides.values().any(|v| v["type"] == nom(acte)), "{acte}");
     }
     let mut fautes = Vec::new();
@@ -872,7 +1149,7 @@ fn ni_acteur_ni_jeton_glisses_dans_une_lecture() {
 fn charges_exclusives_deux_a_deux() {
     let charges = charges();
     let mut fautes = Vec::new();
-    for (acte, _, _) in ACTES {
+    for (acte, _) in ACTES {
         if !charges.contains_key(&format!("Charge{acte}")) {
             fautes.push(format!("Charge{acte} : absente du oneOf"));
         }
@@ -928,13 +1205,10 @@ fn chaque_charge_ne_convient_qu_a_sa_commande_et_a_son_fait() {
             .map(|t| t.nom_qualifie())
             .collect();
         let commande = v["type"].as_str().unwrap();
-        let bon = ACTES
-            .iter()
-            .find(|(a, _, _)| nom(a) == commande)
-            .map_or_else(
-                || convient.len() == 2 && convient.contains(commande),
-                |(a, f, _)| convient == BTreeSet::from([nom(a), nom(f)]),
-            );
+        let bon = ACTES.iter().find(|(a, _)| nom(a) == commande).map_or_else(
+            || convient.len() == 2 && convient.contains(commande),
+            |(a, f)| convient == BTreeSet::from([nom(a), nom(f)]),
+        );
         if !bon {
             fautes.push(format!("{n} : la charge convient à {convient:?}"));
         }
@@ -950,7 +1224,7 @@ fn aucun_champ_texte_non_contraint() {
     let charges = charges();
     let mut fautes: Vec<String> = ACTES
         .iter()
-        .map(|(a, _, _)| format!("Charge{a}"))
+        .map(|(a, _)| format!("Charge{a}"))
         .filter(|c| !charges.contains_key(c))
         .chain(
             LECTURES
@@ -1033,7 +1307,8 @@ fn le_parcours_des_schemas_sait_rougir() {
 
 /// Valeurs fautives des contre-exemples et identifiant de document : les seules chaînes des exemples
 /// de l'entité qui ne sont ni du contrat, ni un identifiant, ni un sujet fictif.
-const FAUTIVES: [&str; 26] = [
+const FAUTIVES: [&str; 27] = [
+    "absente",
     "2026-12-22",
     "Sans_titre",
     "ajournee",

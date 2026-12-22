@@ -139,7 +139,7 @@ c'est négligeable ; un instantané signé s'ajoutera le jour où la mesure (NFR
 |---|---|---|
 | `Entite` | `entite_id` (UUID fourni par le proposant, opaque) | situation (`absente`, `en_constitution`, `constituee`), forme courante et ses versions, plafond de l'entité, fondateurs cités et leurs consentements, deux organes, organe désigné |
 | `Forme` (value object) | — | `pays` ∈ {`be`}, `type` ∈ {`asbl`} (Q10) ; une `version` entière, 1 à la constitution, +1 à chaque réécriture |
-| `Organe` | `organe_id` (UUID) | `type` ∈ {`assemblee_generale`, `organe_administration`} (exactement un de chaque, FR-E03), plafond propre (absent = celui de l'entité) |
+| `Organe` | `organe_id` (UUID) | `type` ∈ {`assemblee_generale`, `organe_administration`} (exactement un de chaque, FR-E03), plafond propre dans l'agrégat (absent = celui de l'entité) ; la vue rend toujours la valeur effective (§ 9.2, décision du PO du 2026-12-22) |
 | `QualiteDeMembre` | `qualite_id` (UUID) | `personne`, ouverte à la version *v*, close à la version *w* ou ouverte |
 | `Mandat` | `mandat_id` (UUID) | `personne`, `organe_id` (organe d'administration seulement, QP3), ouvert à *v*, clos à *w* ou ouvert |
 | `DecisionOrgane` | `decision_id` (UUID) | `organe_id`, `objet` (liste fermée, § 2.4), `corrige` (décision antérieure, facultatif), état (`proposee`, `close`), voix, résultat constaté |
@@ -403,6 +403,9 @@ nouveau : l'ADR-013 couvre l'entité telle quelle.
   {`type` ∈ {`qualite_de_membre`, `mandat`}, `id` (UUID)}. `entite_id` est porté par toutes les
   charges : il désigne le flux sans lecture préalable. Les bornes (16 fondateurs) sont des limites
   de taille contre l'abus (CWE-770), pas une règle de droit `[hypothèse à valider : valeur]`.
+  `qualites` est une liste de 1 à 16 UUID qui **suit l'ordre de `fondateurs`** : la *n*-ième
+  qualité est celle du *n*-ième fondateur (précision du 2026-12-22, reprise en `description` au
+  contrat).
 - **Exclusivité des charges.** `Commande.charge` est un `oneOf` reconnu par sa forme (`Charge` est
   `#[serde(untagged)]`) : chaque nouvelle charge doit être **exclusive deux à deux** de toutes les
   autres (ensemble de champs requis distinct, champs inconnus refusés). Le gate `contrat` le prouve
@@ -416,6 +419,12 @@ nouveau : l'ADR-013 couvre l'entité telle quelle.
     `ouverte_le`, `close_le`?}], `mandats` [{`mandat_id`, `organe_id`, `personne`, `ouvert_le`,
     `clos_le`?}], `decisions` [{`decision_id`, `organe_id`, `etat`}], `chaine`
     {`derniere_verification`, `resultat`} ; listes à `maxItems` (200).
+    *Précisions du 2026-12-22 (renvoi du gardien de tags, E0.2), reprises en `description` au
+    contrat :* `organes[].plafond` est **requis** et porte la valeur effective, celle de l'organe
+    s'il est durci, sinon celle de l'entité (décision du PO) ; `forme.courante` et chaque élément de
+    `forme.versions` portent {`version`, `pays`, `type`}, et `forme.versions` ne porte que les
+    versions **anciennes**, jamais la courante ; `situation` vaut `en_constitution` ou
+    `constituee`, jamais `absente` (une entité inconnue rend 404).
   - `GET /v1/entites/{entite_id}/decisions/{decision_id}` → `DecisionOrgane` : `decision_id`,
     `organe_id`, `objet`, `corrige`?, `etat`, `voix` [{`titre`, `valeur`, `version`}], `constat`
     {`resultat`, `titre`, `version`}?, `executee_a`? (version de l'enregistrement).
