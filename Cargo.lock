@@ -795,9 +795,16 @@ dependencies = [
 name = "entite-application"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
+ "chrono",
  "entite-domain",
  "kongruenz-contrat",
  "kongruenz-kernel",
+ "kongruenz-memoire",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]
@@ -806,15 +813,24 @@ version = "0.1.0"
 dependencies = [
  "kongruenz-kernel",
  "thiserror",
+ "uuid",
 ]
 
 [[package]]
 name = "entite-http"
 version = "0.1.0"
 dependencies = [
+ "actix-web",
+ "associe-application",
+ "associe-http",
+ "async-trait",
+ "chrono",
  "entite-application",
  "kongruenz-contrat",
  "kongruenz-kernel",
+ "kongruenz-memoire",
+ "serde_json",
+ "uuid",
 ]
 
 [[package]]

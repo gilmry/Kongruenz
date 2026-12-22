@@ -13,7 +13,7 @@
 - **Substrat d'exécution** : runtime local (cargo, docker, k3d, kubectl, helm, flux présents, sonde du 2026-12-10). Mémoire visible du poste de sonde : 7 Go, inférieure à la machine de 16 Go visée — à confirmer sur les deux machines d'associé
 - **Kit d'origine** : aucun kit copié ; squelette Kongruenz `43db7e7` gardé, harnais taillé sur les noms de gates de kit-actix @ `2644700` (B0, défaut retenu le 2026-12-12 sous le mandat du 2026-12-11)
 - **Démarré le** : 2026-12-10
-- **Dernière mise à jour** : 2026-12-22 (par : extracteur-couche, agent, porte `release` « OS d'entité » · phase C, E0.2 close, noms signés ; E1.1 suit)
+- **Dernière mise à jour** : 2026-12-22 (par : extracteur-couche, agent, porte `release` « OS d'entité » · phase C, TE-E01 faite, E1.1 au rouge)
 
 ## En-tête machine
 
@@ -165,8 +165,8 @@ Plafond : 4 sous-agents simultanés sous le superviseur ; détail par story : `d
 | TE-E04 Statut HTTP des codes de refus : la règle de L3b-3 (`docs/pilotage/attente-l3b.md`), dont héritent les six codes de l'entité (`sans_titre` 403, les cinq autres 422) | tranché par le PO le 2026-12-22 (était [à confirmer], avec L3b-3) | — | — | revue du gardien du 2026-12-22 (E0.2) | — | — | — |
 | TE-E05 E5.1 : tester la valeur effective de `Entite.organes[].plafond` (organe non durci, puis durci) ; le contrat ne peut pas la prouver | à faire en E5.1 (ajouté à la story) | — | — | revue du gardien du 2026-12-22 (E0.2) | — | — | — |
 | TE-E06 Contrat : un champ facultatif ajouté à `Commande` ou à `Deploiement` passe les tests de contrat et la non-rupture (ajout admis) | à arbitrer ; en attendant, relire le diff du contrat à chaque version | — | — | revue du gardien du 2026-12-22 (E0.2) | — | — | — |
-| TE-E07 OS d'entité : la vue de l'associé n'écarte pas encore les faits de l'entité ; E1.1 en écrit avant E5.1, donc `/v1/faits` les compterait comme refus | à faire **en E1.1** : avancer le filtre et `M-FR-E30-1`, prévus en E5.1 | — | — | extracteur-couche, 2026-12-22 (E0.2) | — | — | — |
-| E1.1 OS d'entité : constituer une entité fictive « Belgique / ASBL », ses deux organes et l'organe désigné (estimé L, 5 cycles) | Agent IA Ready, planifiée en V1, tours 10–14 (`docs/pilotage/plan-os-entite.md`), attend la signature du Gantt | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
+| TE-E07 OS d'entité : la vue de l'associé n'écarte pas encore les faits de l'entité ; E1.1 en écrit avant E5.1, donc `/v1/faits` les compterait comme refus | **rouge écrit en E1.1** (`modules/associe/associe-application/tests/entite.rs`) ; le filtre et `M-FR-E30-1` viennent au vert | — | — | extracteur-couche, 2026-12-22 (E0.2) | — | — | — |
+| E1.1 OS d'entité : constituer une entité fictive « Belgique / ASBL », ses deux organes et l'organe désigné (estimé L, 5 cycles) | **rouge écrit** sur `story/E1.1-constituer`, attend la relecture du gardien de tags avant le vert : 50 tests nouveaux, 49 échouent faute de règle, 1 vert (non-régression : sans le module, toute commande d'entité est refusée `type_inconnu`) | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
 | E3.1 OS d'entité : proposer une décision et voter sous son titre (estimé L, 6 cycles) | Agent IA Ready, planifiée en V1, tours 15–20 (`docs/pilotage/plan-os-entite.md`), attend la signature du Gantt | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
 | E3.2 OS d'entité : constater le résultat et clore, sans calcul ; le silence ne tranche rien (estimé M, 4 cycles) | Agent IA Ready, planifiée en V1, tours 21–24 (`docs/pilotage/plan-os-entite.md`), attend la signature du Gantt | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
 | E2.1 OS d'entité : enregistrer une décision adoptée : admettre, retirer, ouvrir et clore un mandat (estimé L, 6 cycles) | Agent IA Ready, planifiée en V2, tours 25–30 (`docs/pilotage/plan-os-entite.md`), attend la signature du Gantt | — | — | `docs/conception/os-entite/04-epics-stories.md`, ADR-022 | — | — | — |
@@ -275,6 +275,7 @@ parts d'OpenBao chiffrées dans `deploiement/poste-k3d/local/livre/` (ignoré pa
 
 | Point | Décision (modalité) | Par | Le | ADR |
 |---|---|---|---|---|
+| **Monter l'entité au binaire (E1.1, avant le vert)** : le binaire annonce ses modules au démarrage, et le test existant `apps/kongruenz-monolith/tests/tranche.rs` fixe la ligne « modules montés : noyau, bus, associe, deploiement, http » | À trancher. (a) **Recommandée** : ajouter `entite` à l'annonce et étendre ce test, avec l'accord du PO de toucher un test existant : le binaire dit ce qu'il sert. (b) Monter l'entité sans l'annoncer : aucun test ne change, mais l'annonce devient incomplète. Ne bloque pas le domaine ni les cas d'usage au vert, seulement le branchement | — | — | — |
 | Routes de lecture de l'entité (E0.2, E5.1) | E0.2 monte `GET /v1/entites/{entite_id}` et `GET /v1/entites/{entite_id}/decisions/{decision_id}`, jeton vérifié, 404 `objet_inconnu` tant qu'aucune entité n'existe ; E5.1 y branche la vue (option recommandée) | PO | 2026-12-22 | — |
 | Plafond d'un organe dans la vue (`Entite.organes[].plafond`) | Requis, valeur effective : celle de l'organe s'il est durci, sinon celle de l'entité ; architecture § 2.2 et § 9.2 accordées | PO | 2026-12-22 | — |
 | Noms du contrat 0.5.0 (E0.2, A-2) | Signés, donc définitifs : flux `entite.entite`, 11 commandes, 11 faits, six codes de refus (`sans_titre`, `voix_deja_exprimee`, `decision_non_adoptee`, `plafond_affaibli`, `titre_deja_ouvert`, `organe_inadmis`), tels que dans `docs/contrat/openapi.yaml` | PO | 2026-12-22 | — |
@@ -415,6 +416,7 @@ parts d'OpenBao chiffrées dans `deploiement/poste-k3d/local/livre/` (ignoré pa
 - 2026-12-22 — `ci.sh` complet sur `d3946f9` : exit 0, tous les gates bloquants verts, mutants 133 joués, 133 tués ; `services` et `terrain` non joués (prévus en B4 et B5). Attend la signature du PO sur les noms de 0.5.0.
 - 2026-12-22 — PO : noms du contrat 0.5.0 signés, règle 403/422 confirmée. E0.2 close, reportée sur `cadrage/os-entite`. Suite : TE-E01 puis E1.1. Rien poussé.
 - 2026-12-22 — Extracteur-couche : TE-E01 traitée sur `story/E1.1-constituer` (isolement des OS V7, dépendance git refusée par `cargo deny`, `entite-domain` sans `serde`, existence des exigences citées par les mutants) ; cinq mutants nouveaux tués. Rien poussé.
+- 2026-12-22 — Extracteur-couche : E1.1 rouge sur `story/E1.1-constituer` : types et signatures posés sans règle dans les trois crates `entite-*`, 50 tests (domaine 19, cas d'usage 22, route 7, vue de l'associé 2), dont 49 rouges ; flux 1 dans `docs/vivante/os-entite.feature`. Contrat 0.5.0 et tests existants inchangés. Lectures à relire : identifiants tous distincts dans la charge, quel que soit leur genre ; la même personne citée deux fois administrateur initial → `schema_invalide`. Un arbitrage en attente (annonce des modules). Rien poussé.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 

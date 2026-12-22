@@ -16,5 +16,17 @@ entite-application = { workspace = true }
 kongruenz-contrat = { workspace = true }
 kongruenz-kernel = { workspace = true }
 
+[dev-dependencies]
+# Les tests passent par la vraie route de l'adaptateur HTTP de la tranche (`POST /v1/commandes`),
+# comme ceux du déploiement : lien de développement seulement (règles V5 et V7).
+associe-application = { workspace = true }
+associe-http = { workspace = true }
+actix-web = { workspace = true }
+async-trait = { workspace = true }
+chrono = { workspace = true }
+kongruenz-memoire = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+
 [lints]
 workspace = true
