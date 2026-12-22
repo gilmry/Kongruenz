@@ -5,6 +5,7 @@
 //! et fait échouer le test (`@edge`). Chaque exemple valide, augmenté d'un champ inconnu, doit être
 //! refusé des deux côtés (`@negative`). Un contrôle statique refuse un type de charge sans
 //! `deny_unknown_fields` ou avec un champ `String` non contraint (`@security`).
+//! L'OS d'entité (contrat 0.5.0) a ses tests propres dans `contrat/entite.rs`.
 
 #![allow(
     clippy::unwrap_used,
@@ -20,6 +21,9 @@ use std::path::{Path, PathBuf};
 use kongruenz_contrat::{Accuse, Commande, Deploiement, Fait, PageFaits, Refus, Verification};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
+
+#[path = "contrat/entite.rs"]
+mod entite;
 
 type Lecteur = fn(&Value) -> Result<Value, String>;
 

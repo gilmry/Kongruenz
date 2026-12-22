@@ -1,0 +1,39 @@
+{
+  "decision_id": "0193b8a0-0000-7000-8000-000000000101",
+  "organe_id": "0193b8a0-0000-7000-8000-000000000102",
+  "objet": {
+    "type": "admettre_membre",
+    "personne": "sujet-fictif-3",
+    "qualite_id": "0193b8a0-0000-7000-8000-000000000108"
+  },
+  "corrige": "0193b8a0-0000-7000-8000-000000000120",
+  "etat": "close",
+  "voix": [
+    {
+      "titre": {
+        "type": "qualite_de_membre",
+        "id": "0193b8a0-0000-7000-8000-000000000104"
+      },
+      "valeur": "pour",
+      "version": 5,
+      "acteur": "sujet-fictif-1"
+    },
+    {
+      "titre": {
+        "type": "qualite_de_membre",
+        "id": "0193b8a0-0000-7000-8000-000000000105"
+      },
+      "valeur": "abstention",
+      "version": 6
+    }
+  ],
+  "constat": {
+    "resultat": "adoptee",
+    "titre": {
+      "type": "qualite_de_membre",
+      "id": "0193b8a0-0000-7000-8000-000000000104"
+    },
+    "version": 7
+  },
+  "executee_a": 8
+}

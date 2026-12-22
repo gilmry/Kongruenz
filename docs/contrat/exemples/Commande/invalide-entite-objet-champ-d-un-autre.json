@@ -1,0 +1,19 @@
+{
+  "message_id": "0193b8a0-0000-7000-8000-000000000010",
+  "type": "entite.entite.ProposerDecision",
+  "version": 1,
+  "charge": {
+    "entite_id": "0193b8a0-0000-7000-8000-000000000100",
+    "decision_id": "0193b8a0-0000-7000-8000-000000000101",
+    "organe_id": "0193b8a0-0000-7000-8000-000000000102",
+    "titre": {
+      "type": "qualite_de_membre",
+      "id": "0193b8a0-0000-7000-8000-000000000104"
+    },
+    "objet": {
+      "type": "retirer_membre",
+      "qualite_id": "0193b8a0-0000-7000-8000-000000000105",
+      "mandat_id": "0193b8a0-0000-7000-8000-000000000106"
+    }
+  }
+}

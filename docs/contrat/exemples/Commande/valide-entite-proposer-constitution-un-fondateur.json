@@ -1,0 +1,30 @@
+{
+  "message_id": "0193b8a0-0000-7000-8000-000000000010",
+  "type": "entite.entite.ProposerConstitution",
+  "version": 1,
+  "charge": {
+    "entite_id": "0193b8a0-0000-7000-8000-000000000100",
+    "forme": {
+      "pays": "be",
+      "type": "asbl"
+    },
+    "plafond": 3,
+    "fondateurs": [
+      "sujet-fictif-1"
+    ],
+    "organes": {
+      "assemblee_generale": "0193b8a0-0000-7000-8000-000000000102",
+      "organe_administration": "0193b8a0-0000-7000-8000-000000000103"
+    },
+    "organe_designe": "organe_administration",
+    "qualites": [
+      "0193b8a0-0000-7000-8000-000000000104"
+    ],
+    "administrateurs_initiaux": [
+      {
+        "personne": "sujet-fictif-1",
+        "mandat_id": "0193b8a0-0000-7000-8000-000000000106"
+      }
+    ]
+  }
+}

@@ -22,6 +22,7 @@
 #   sauvegardes reconstruction (story 4.6) : archive vide refusée, amorce rendue : harness/autotest-sauvegardes.sh ;
 #   plancher les Containerfile non analysés → rouge : harness/autotest-containerfile.sh ;
 #   livraison étiquette par commit des artefacts OCI (story L.4c) : harness/autotest-etiquette.sh ;
+#   contrat   non-rupture contre 0.4.0, une altération par règle (story E0.2) : harness/autotest-non-rupture.py ;
 #   l5        constats du déploiement consenti sur les objets Flux (story L.5) : harness/autotest-l5.sh.
 set -uo pipefail
 H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -223,6 +224,8 @@ bash "$H/autotest-sauvegardes.sh" || echec=1
 bash "$H/autotest-containerfile.sh" || echec=1
 bash "$H/autotest-etiquette.sh" || echec=1
 bash "$H/autotest-l5.sh" || echec=1
+# --- contrat : la non-rupture contre 0.4.0 sait rougir (story E0.2) ---
+python3 "$H/autotest-non-rupture.py" || echec=1
 
 [ "$echec" -eq 0 ] && echo "harnais: 🟢 les gates savent rougir." || echo "harnais: 🔴 un gate passe au vert à tort."
 exit "$echec"

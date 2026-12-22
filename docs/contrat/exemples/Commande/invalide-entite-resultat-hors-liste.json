@@ -1,0 +1,14 @@
+{
+  "message_id": "0193b8a0-0000-7000-8000-000000000010",
+  "type": "entite.entite.ConstaterResultat",
+  "version": 1,
+  "charge": {
+    "entite_id": "0193b8a0-0000-7000-8000-000000000100",
+    "decision_id": "0193b8a0-0000-7000-8000-000000000101",
+    "titre": {
+      "type": "mandat",
+      "id": "0193b8a0-0000-7000-8000-000000000106"
+    },
+    "resultat": "ajournee"
+  }
+}

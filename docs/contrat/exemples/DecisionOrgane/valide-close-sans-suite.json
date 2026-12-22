@@ -1,0 +1,28 @@
+{
+  "decision_id": "0193b8a0-0000-7000-8000-000000000101",
+  "organe_id": "0193b8a0-0000-7000-8000-000000000103",
+  "objet": {
+    "type": "durcir_plafond",
+    "organe_id": "0193b8a0-0000-7000-8000-000000000103",
+    "plafond": 2
+  },
+  "etat": "close",
+  "voix": [
+    {
+      "titre": {
+        "type": "mandat",
+        "id": "0193b8a0-0000-7000-8000-000000000106"
+      },
+      "valeur": "contre",
+      "version": 5
+    }
+  ],
+  "constat": {
+    "resultat": "sans_suite",
+    "titre": {
+      "type": "mandat",
+      "id": "0193b8a0-0000-7000-8000-000000000106"
+    },
+    "version": 6
+  }
+}

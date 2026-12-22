@@ -1,0 +1,17 @@
+{
+  "message_id": "0193b8a0-0000-7000-8000-000000000010",
+  "type": "entite.entite.OuvrirMandat",
+  "version": 1,
+  "charge": {
+    "entite_id": "0193b8a0-0000-7000-8000-000000000100",
+    "decision_id": "0193b8a0-0000-7000-8000-000000000101",
+    "titre": {
+      "type": "qualite_de_membre",
+      "id": "0193b8a0-0000-7000-8000-000000000104"
+    },
+    "organe_id": "0193b8a0-0000-7000-8000-000000000103",
+    "personne": "sujet-fictif-2",
+    "mandat_id": "0193b8a0-0000-7000-8000-000000000107",
+    "date": "2026-12-22"
+  }
+}
