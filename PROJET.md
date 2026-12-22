@@ -275,7 +275,7 @@ parts d'OpenBao chiffrées dans `deploiement/poste-k3d/local/livre/` (ignoré pa
 
 | Point | Décision (modalité) | Par | Le | ADR |
 |---|---|---|---|---|
-| **Monter l'entité au binaire (E1.1, avant le vert)** : le binaire annonce ses modules au démarrage, et le test existant `apps/kongruenz-monolith/tests/tranche.rs` fixe la ligne « modules montés : noyau, bus, associe, deploiement, http » | À trancher. (a) **Recommandée** : ajouter `entite` à l'annonce et étendre ce test, avec l'accord du PO de toucher un test existant : le binaire dit ce qu'il sert. (b) Monter l'entité sans l'annoncer : aucun test ne change, mais l'annonce devient incomplète. Ne bloque pas le domaine ni les cas d'usage au vert, seulement le branchement | — | — | — |
+| Annonce de l'entité au démarrage du binaire (E1.1) | `entite` est ajouté à la ligne « modules montés » ; le test existant `apps/kongruenz-monolith/tests/tranche.rs` est étendu de ce seul mot (option recommandée) | PO | 2026-12-22 | — |
 | Routes de lecture de l'entité (E0.2, E5.1) | E0.2 monte `GET /v1/entites/{entite_id}` et `GET /v1/entites/{entite_id}/decisions/{decision_id}`, jeton vérifié, 404 `objet_inconnu` tant qu'aucune entité n'existe ; E5.1 y branche la vue (option recommandée) | PO | 2026-12-22 | — |
 | Plafond d'un organe dans la vue (`Entite.organes[].plafond`) | Requis, valeur effective : celle de l'organe s'il est durci, sinon celle de l'entité ; architecture § 2.2 et § 9.2 accordées | PO | 2026-12-22 | — |
 | Noms du contrat 0.5.0 (E0.2, A-2) | Signés, donc définitifs : flux `entite.entite`, 11 commandes, 11 faits, six codes de refus (`sans_titre`, `voix_deja_exprimee`, `decision_non_adoptee`, `plafond_affaibli`, `titre_deja_ouvert`, `organe_inadmis`), tels que dans `docs/contrat/openapi.yaml` | PO | 2026-12-22 | — |
@@ -417,6 +417,7 @@ parts d'OpenBao chiffrées dans `deploiement/poste-k3d/local/livre/` (ignoré pa
 - 2026-12-22 — PO : noms du contrat 0.5.0 signés, règle 403/422 confirmée. E0.2 close, reportée sur `cadrage/os-entite`. Suite : TE-E01 puis E1.1. Rien poussé.
 - 2026-12-22 — Extracteur-couche : TE-E01 traitée sur `story/E1.1-constituer` (isolement des OS V7, dépendance git refusée par `cargo deny`, `entite-domain` sans `serde`, existence des exigences citées par les mutants) ; cinq mutants nouveaux tués. Rien poussé.
 - 2026-12-22 — Extracteur-couche : E1.1 rouge sur `story/E1.1-constituer` : types et signatures posés sans règle dans les trois crates `entite-*`, 50 tests (domaine 19, cas d'usage 22, route 7, vue de l'associé 2), dont 49 rouges ; flux 1 dans `docs/vivante/os-entite.feature`. Contrat 0.5.0 et tests existants inchangés. Lectures à relire : identifiants tous distincts dans la charge, quel que soit leur genre ; la même personne citée deux fois administrateur initial → `schema_invalide`. Un arbitrage en attente (annonce des modules). Rien poussé.
+- 2026-12-22 — PO : l'entité est annoncée au démarrage du binaire ; le test de la ligne « modules montés » peut être étendu au vert de E1.1.
 
 ## Points « à confirmer » (lettre de mission, critère 9)
 
