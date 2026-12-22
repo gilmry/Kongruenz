@@ -410,6 +410,18 @@ fn i8_personne_deux_fois_administrateur_refusee() {
     );
 }
 
+// @negative — I-3, I-4, R-7 : un fondateur cité deux fois. Il ne consent qu'une fois : l'entité ne
+// serait jamais constituée. Le contrat le refuse déjà ; le domaine ne s'y fie pas.
+#[test]
+fn r7_fondateur_cite_deux_fois_refuse() {
+    let mut c = constitution(2, &[1]);
+    c.fondateurs[1] = personne(1);
+    assert_eq!(
+        Entite::proposer_constitution(None, Personne, e(), c),
+        Err(ErreurDomaine::ConstitutionIncoherente)
+    );
+}
+
 // @negative — R-8 : consentir à une entité inconnue.
 #[test]
 fn r8_consentement_a_une_entite_inconnue_refuse() {

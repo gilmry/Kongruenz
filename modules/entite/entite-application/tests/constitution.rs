@@ -896,6 +896,78 @@ async fn i2_fait_d_une_autre_entite_rend_le_flux_illisible() {
     assert_eq!(b.magasin.ecritures(), avant);
 }
 
+/// Révoque la session de l'acteur `n`.
+async fn revoquer_session(b: &Banc, n: u32) {
+    let borne = OccurredAt(maintenant().0 + Duration::seconds(1));
+    let sid = SessionId::try_from(format!("sid-fictif-{n}")).unwrap();
+    b.revocations
+        .revoquer(Deconnexion::new(None, Some(sid), borne).unwrap())
+        .await
+        .unwrap();
+}
+
+// @security — SEC-014, SEC-001 : les droits se jugent avant la lecture du flux. Sur une entité dont
+// le flux est illisible, un porteur sans droit reçoit le même refus qu'ailleurs, jamais la panne :
+// il n'apprend rien de l'état du flux. Seul le porteur habilité la voit.
+#[tokio::test]
+async fn sec_014_sans_droits_un_flux_illisible_ne_se_voit_pas() {
+    let b = Banc::new();
+    let e = id();
+    b.pousser(
+        e,
+        contrat::TypeMessage::EntiteConstitutionConsentie,
+        charge_consentir(e),
+        1,
+    )
+    .await;
+    let p1 = b.fondateur(1).await;
+    let sans_portee = b.emetteur(1, Personne, &[]).await;
+    let agent = b.emetteur(4, Agent, &[CONSTITUER]).await;
+    let expire = b
+        .emetteur_retouche(1, Personne, &[CONSTITUER], |h| h.expire_le = maintenant())
+        .await;
+    let revoque = b.fondateur(2).await;
+    revoquer_session(&b, 2).await;
+    for (c, acte) in [(proposer(e, &[1]), PROPOSER), (consentir(e), CONSENTIR)] {
+        assert_eq!(
+            b.executer(&c, &p1).await,
+            Err(ErreurCommande::ChaineIllisible),
+            "{acte}"
+        );
+        for (qui, code) in [
+            (&sans_portee, CodeRefus::HorsPortee),
+            (&agent, CodeRefus::ActeurNonHumain),
+            (&expire, CodeRefus::JetonExpire),
+            (&revoque, CodeRefus::JetonRevoque),
+        ] {
+            b.refusee(&c, qui, code, acte).await;
+        }
+    }
+}
+
+// @security — SEC-001, SEC-017 : un jeton révoqué rend `jeton_revoque` quel que soit le plafond de
+// l'entité, proposé ou relu ; un plafond trop bas ne masque pas la révocation.
+#[tokio::test]
+async fn sec_001_jeton_revoque_dit_revoque_quel_que_soit_le_plafond() {
+    let b = Banc::new();
+    let p1 = b.fondateur(1).await;
+    let revoque = b.fondateur(2).await;
+    revoquer_session(&b, 2).await;
+    let strict = b.service_exigeant(2);
+    for plafond in 1..=3 {
+        let e = id();
+        let mut c = proposer(e, &[1, 2]);
+        c["charge"]["plafond"] = json!(plafond);
+        for (commande, cas) in [(&c, PROPOSER), (&consentir(e), CONSENTIR)] {
+            b.refusee_par(&strict, commande, &revoque, CodeRefus::JetonRevoque, cas)
+                .await;
+            if cas == PROPOSER {
+                b.executer(&c, &p1).await.unwrap();
+            }
+        }
+    }
+}
+
 // @security — SEC-021 : au repli aussi, le type du fait et sa charge concordent. Un fait signé et
 // chaîné, de la bonne entité, dont la charge est celle de l'autre type, rend la chaîne illisible.
 #[tokio::test]
