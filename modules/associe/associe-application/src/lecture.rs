@@ -113,27 +113,52 @@ const fn flux_type(t: contrat::TypeMessage) -> contrat::FluxType {
         | T::DeploiementAutorisee
         | T::DeploiementAppliquee
         | T::DeploiementEchouee => contrat::FluxType::DeploiementDemande,
+        T::EntiteProposerConstitution
+        | T::EntiteConsentirConstitution
+        | T::EntiteAdmettreMembre
+        | T::EntiteRetirerMembre
+        | T::EntiteOuvrirMandat
+        | T::EntiteCloreMandat
+        | T::EntiteReecrireForme
+        | T::EntiteDurcirPlafond
+        | T::EntiteProposerDecision
+        | T::EntiteVoter
+        | T::EntiteConstaterResultat
+        | T::EntiteConstitutionProposee
+        | T::EntiteConstitutionConsentie
+        | T::EntiteMembreAdmis
+        | T::EntiteMembreRetire
+        | T::EntiteMandatOuvert
+        | T::EntiteMandatClos
+        | T::EntiteFormeReecrite
+        | T::EntitePlafondDurci
+        | T::EntiteDecisionProposee
+        | T::EntiteVoixExprimee
+        | T::EntiteResultatConstate => contrat::FluxType::Entite,
     }
 }
 
-/// Le nom du flux du contrat (`associe.rfc`, `associe.conflit`, `deploiement.demande`).
+/// Le nom du flux du contrat (`associe.rfc`, `associe.conflit`, `deploiement.demande`,
+/// `entite.entite`).
 #[must_use]
 pub const fn nom_flux(t: contrat::FluxType) -> &'static str {
     match t {
         contrat::FluxType::Rfc => "associe.rfc",
         contrat::FluxType::Conflit => "associe.conflit",
         contrat::FluxType::DeploiementDemande => "deploiement.demande",
+        contrat::FluxType::Entite => "entite.entite",
     }
 }
 
 /// Le type de flux du contrat d'un nom de flux (`associe.rfc`, `associe.conflit`,
-/// `deploiement.demande`).
+/// `deploiement.demande`, `entite.entite`).
 #[must_use]
 pub fn flux_type_de(nom: &str) -> Option<contrat::FluxType> {
     [
         contrat::FluxType::Rfc,
         contrat::FluxType::Conflit,
         contrat::FluxType::DeploiementDemande,
+        contrat::FluxType::Entite,
     ]
     .into_iter()
     .find(|t| nom_flux(*t) == nom)
@@ -246,7 +271,10 @@ impl Projection {
                 etat_conflit(c.etat())
             }
             // Écarté par `appliquer` avant toute vérification (L3b-2) ; s'il passait, refusé.
-            contrat::FluxType::DeploiementDemande => return Err(RefusProjection::Illisible),
+            // L'entité : aucun fait n'existe encore ; la story E5.1 l'écarte de la même façon.
+            contrat::FluxType::DeploiementDemande | contrat::FluxType::Entite => {
+                return Err(RefusProjection::Illisible);
+            }
         };
         let ligne = contrat::Fait {
             sequence: sequence_vue,

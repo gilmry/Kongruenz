@@ -1084,3 +1084,91 @@ fichier = "harness/verify.sh"
 avant = 'pile.extend(locaux.get(n, ()))'
 apres = 'pass'
 tests = ["script:harness/autotest-tranche.sh"]
+
+# Story E0.2 — contrat 0.5.0 en ajout seul (ADR-022). M-NFR-E05-* : chacun viole une règle de
+# non-rupture contre 0.4.0 ; jugé par harness/contrat-non-rupture.py seul (C-7). M-SEC-019 à 021 :
+# la forme autonome des schémas, que lisent les tests Rust, ou le type de transport.
+# un chemin de 0.4.0 retiré.
+[[mutant]]
+id = "M-NFR-E05-1"
+protege = "NFR-E05"
+fichier = "docs/contrat/openapi.yaml"
+avant = "  /sante:\n    get:\n      operationId: sante\n      security: []\n      responses:\n        '200': { description: processus vivant }\n"
+apres = ""
+tests = ["script:harness/contrat-non-rupture.py"]
+
+# une valeur d'énumération de 0.4.0 retirée.
+[[mutant]]
+id = "M-NFR-E05-2"
+protege = "NFR-E05"
+fichier = "docs/contrat/openapi.yaml"
+avant = "            - meme_demandeur\n"
+apres = ""
+tests = ["script:harness/contrat-non-rupture.py"]
+
+# un additionalProperties changé.
+[[mutant]]
+id = "M-NFR-E05-3"
+protege = "NFR-E05"
+fichier = "docs/contrat/openapi.yaml"
+avant = "    Accuse:\n      type: object\n      additionalProperties: false\n"
+apres = "    Accuse:\n      type: object\n      additionalProperties: true\n"
+tests = ["script:harness/contrat-non-rupture.py"]
+
+# un champ requis de plus dans un schéma de 0.4.0.
+[[mutant]]
+id = "M-NFR-E05-4"
+protege = "NFR-E05"
+fichier = "docs/contrat/openapi.yaml"
+avant = "      required: [message_id, type, version, charge]\n"
+apres = "      required: [message_id, type, version, trace_id, charge]\n"
+tests = ["script:harness/contrat-non-rupture.py"]
+
+# une borne de 0.4.0 changée.
+[[mutant]]
+id = "M-NFR-E05-5"
+protege = "NFR-E05"
+fichier = "docs/contrat/openapi.yaml"
+avant = "        faits:\n          type: array\n          maxItems: 200\n"
+apres = "        faits:\n          type: array\n          maxItems: 201\n"
+tests = ["script:harness/contrat-non-rupture.py"]
+
+# ChargeAdmettreMembre admet une date choisie par l'émetteur.
+[[mutant]]
+id = "M-SEC-019-1"
+protege = "SEC-019"
+cwe = "CWE-345"
+fichier = "docs/contrat/schemas/Commande.1.json"
+avant = "          \"$ref\": \"#/$defs/Titre\"\n        },\n        \"personne\": {\n"
+apres = "          \"$ref\": \"#/$defs/Titre\"\n        },\n        \"survenu_le\": {\n          \"type\": \"string\",\n          \"format\": \"date-time\"\n        },\n        \"personne\": {\n"
+tests = ["kongruenz-contrat::exemples_et_contre_exemples"]
+
+# liste de fondateurs sans borne.
+[[mutant]]
+id = "M-SEC-020-1"
+protege = "SEC-020"
+cwe = "CWE-770"
+fichier = "docs/contrat/schemas/Commande.1.json"
+avant = "        \"fondateurs\": {\n          \"type\": \"array\",\n          \"minItems\": 1,\n          \"maxItems\": 16,\n"
+apres = "        \"fondateurs\": {\n          \"type\": \"array\",\n          \"minItems\": 1,\n"
+tests = ["kongruenz-contrat::exemples_et_contre_exemples"]
+
+# `personne` n'est plus requise de ChargeAdmettreMembre, qui recouvre alors ChargeRetirerMembre.
+[[mutant]]
+id = "M-SEC-021-1"
+protege = "SEC-021"
+cwe = "CWE-20"
+fichier = "docs/contrat/schemas/Commande.1.json"
+avant = "        \"titre\",\n        \"personne\",\n"
+apres = "        \"titre\",\n"
+tests = ["kongruenz-contrat"]
+
+# ChargeVoter admet un champ inconnu.
+[[mutant]]
+id = "M-SEC-021-3"
+protege = "SEC-021"
+cwe = "CWE-20"
+fichier = "crates/kongruenz-contrat/src/lib.rs"
+avant = "#[serde(deny_unknown_fields)]\npub struct ChargeVoter {\n"
+apres = "pub struct ChargeVoter {\n"
+tests = ["kongruenz-contrat"]

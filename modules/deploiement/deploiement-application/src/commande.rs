@@ -43,7 +43,18 @@ pub const fn demande_visee(charge: &contrat::Charge) -> Option<&contrat::IdUuid>
         | contrat::Charge::Consentir(_)
         | contrat::Charge::Objecter(_)
         | contrat::Charge::Signaler(_)
-        | contrat::Charge::DeciderEscalade(_) => None,
+        | contrat::Charge::DeciderEscalade(_)
+        | contrat::Charge::ProposerConstitution(_)
+        | contrat::Charge::ConsentirConstitution(_)
+        | contrat::Charge::AdmettreMembre(_)
+        | contrat::Charge::RetirerMembre(_)
+        | contrat::Charge::OuvrirMandat(_)
+        | contrat::Charge::CloreMandat(_)
+        | contrat::Charge::ReecrireForme(_)
+        | contrat::Charge::DurcirPlafond(_)
+        | contrat::Charge::ProposerDecision(_)
+        | contrat::Charge::Voter(_)
+        | contrat::Charge::ConstaterResultat(_) => None,
     }
 }
 

@@ -124,7 +124,8 @@ impl Default for Politique {
 /// attente-associe B-5]`.
 ///
 /// Le déploiement (ADR-019) n'est pas un acte de l'associé : aucune portée
-/// ici ; ses portées viennent avec son cas d'usage (story L.2, attente-l1 L1-5).
+/// ici ; ses portées viennent avec son cas d'usage (story L.2, attente-l1 L1-5). De même pour l'OS
+/// d'entité (ADR-022).
 #[must_use]
 pub const fn portee_exigee(t: contrat::TypeMessage) -> Option<&'static str> {
     use contrat::TypeMessage as T;
@@ -146,7 +147,29 @@ pub const fn portee_exigee(t: contrat::TypeMessage) -> Option<&'static str> {
         | T::DeploiementDemandee
         | T::DeploiementAutorisee
         | T::DeploiementAppliquee
-        | T::DeploiementEchouee => None,
+        | T::DeploiementEchouee
+        | T::EntiteProposerConstitution
+        | T::EntiteConsentirConstitution
+        | T::EntiteAdmettreMembre
+        | T::EntiteRetirerMembre
+        | T::EntiteOuvrirMandat
+        | T::EntiteCloreMandat
+        | T::EntiteReecrireForme
+        | T::EntiteDurcirPlafond
+        | T::EntiteProposerDecision
+        | T::EntiteVoter
+        | T::EntiteConstaterResultat
+        | T::EntiteConstitutionProposee
+        | T::EntiteConstitutionConsentie
+        | T::EntiteMembreAdmis
+        | T::EntiteMembreRetire
+        | T::EntiteMandatOuvert
+        | T::EntiteMandatClos
+        | T::EntiteFormeReecrite
+        | T::EntitePlafondDurci
+        | T::EntiteDecisionProposee
+        | T::EntiteVoixExprimee
+        | T::EntiteResultatConstate => None,
     }
 }
 
@@ -172,7 +195,29 @@ pub const fn fait_de(t: contrat::TypeMessage) -> Option<contrat::TypeMessage> {
         | T::DeploiementDemandee
         | T::DeploiementAutorisee
         | T::DeploiementAppliquee
-        | T::DeploiementEchouee => None,
+        | T::DeploiementEchouee
+        | T::EntiteProposerConstitution
+        | T::EntiteConsentirConstitution
+        | T::EntiteAdmettreMembre
+        | T::EntiteRetirerMembre
+        | T::EntiteOuvrirMandat
+        | T::EntiteCloreMandat
+        | T::EntiteReecrireForme
+        | T::EntiteDurcirPlafond
+        | T::EntiteProposerDecision
+        | T::EntiteVoter
+        | T::EntiteConstaterResultat
+        | T::EntiteConstitutionProposee
+        | T::EntiteConstitutionConsentie
+        | T::EntiteMembreAdmis
+        | T::EntiteMembreRetire
+        | T::EntiteMandatOuvert
+        | T::EntiteMandatClos
+        | T::EntiteFormeReecrite
+        | T::EntitePlafondDurci
+        | T::EntiteDecisionProposee
+        | T::EntiteVoixExprimee
+        | T::EntiteResultatConstate => None,
     }
 }
 
@@ -333,12 +378,23 @@ impl ServiceAssocie {
                 Conflit::decider_escalade(c.as_ref(), nature)?;
                 Ok((entrees, Decision::Fait(())))
             }
-            // Le déploiement n'est pas un acte de l'associé : sa table le refuse avant d'arriver
+            // Ni le déploiement ni l'entité ne sont des actes de l'associé : sa table le refuse avant d'arriver
             // ici ; refus typé si elle venait à l'accepter (story L.2).
             contrat::Charge::Demander(_)
             | contrat::Charge::Autoriser(_)
             | contrat::Charge::ConstaterApplication(_)
-            | contrat::Charge::ConstaterEchec(_) => {
+            | contrat::Charge::ConstaterEchec(_)
+            | contrat::Charge::ProposerConstitution(_)
+            | contrat::Charge::ConsentirConstitution(_)
+            | contrat::Charge::AdmettreMembre(_)
+            | contrat::Charge::RetirerMembre(_)
+            | contrat::Charge::OuvrirMandat(_)
+            | contrat::Charge::CloreMandat(_)
+            | contrat::Charge::ReecrireForme(_)
+            | contrat::Charge::DurcirPlafond(_)
+            | contrat::Charge::ProposerDecision(_)
+            | contrat::Charge::Voter(_)
+            | contrat::Charge::ConstaterResultat(_) => {
                 Err(ErreurCommande::Vocabulaire(ErreurVocabulaire::TypeInconnu))
             }
         }

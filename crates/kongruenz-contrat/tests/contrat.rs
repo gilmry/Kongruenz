@@ -18,7 +18,9 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use kongruenz_contrat::{Accuse, Commande, Deploiement, Fait, PageFaits, Refus, Verification};
+use kongruenz_contrat::{
+    Accuse, Commande, DecisionOrgane, Deploiement, Entite, Fait, PageFaits, Refus, Verification,
+};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
@@ -37,7 +39,9 @@ fn registre() -> BTreeMap<&'static str, Lecteur> {
     BTreeMap::from([
         ("Accuse", lire::<Accuse> as Lecteur),
         ("Commande", lire::<Commande> as Lecteur),
+        ("DecisionOrgane", lire::<DecisionOrgane> as Lecteur),
         ("Deploiement", lire::<Deploiement> as Lecteur),
+        ("Entite", lire::<Entite> as Lecteur),
         ("Fait", lire::<Fait> as Lecteur),
         ("PageFaits", lire::<PageFaits> as Lecteur),
         ("Refus", lire::<Refus> as Lecteur),

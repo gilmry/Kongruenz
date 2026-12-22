@@ -63,7 +63,8 @@
       "enum": [
         "associe.rfc",
         "associe.conflit",
-        "deploiement.demande"
+        "deploiement.demande",
+        "entite.entite"
       ]
     },
     "TypeMessage": {
@@ -86,7 +87,29 @@
         "deploiement.demande.Demandee",
         "deploiement.demande.Autorisee",
         "deploiement.demande.Appliquee",
-        "deploiement.demande.Echouee"
+        "deploiement.demande.Echouee",
+        "entite.entite.ProposerConstitution",
+        "entite.entite.ConsentirConstitution",
+        "entite.entite.AdmettreMembre",
+        "entite.entite.RetirerMembre",
+        "entite.entite.OuvrirMandat",
+        "entite.entite.CloreMandat",
+        "entite.entite.ReecrireForme",
+        "entite.entite.DurcirPlafond",
+        "entite.entite.ProposerDecision",
+        "entite.entite.Voter",
+        "entite.entite.ConstaterResultat",
+        "entite.entite.ConstitutionProposee",
+        "entite.entite.ConstitutionConsentie",
+        "entite.entite.MembreAdmis",
+        "entite.entite.MembreRetire",
+        "entite.entite.MandatOuvert",
+        "entite.entite.MandatClos",
+        "entite.entite.FormeReecrite",
+        "entite.entite.PlafondDurci",
+        "entite.entite.DecisionProposee",
+        "entite.entite.VoixExprimee",
+        "entite.entite.ResultatConstate"
       ]
     },
     "Uuid": {

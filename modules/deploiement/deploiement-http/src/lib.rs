@@ -36,7 +36,29 @@ pub const fn prend(t: contrat::TypeMessage) -> bool {
         | T::DeploiementAutorisee
         | T::DeploiementAppliquee
         | T::DeploiementEchouee => true,
-        T::RfcProposer
+        T::EntiteProposerConstitution
+        | T::EntiteConsentirConstitution
+        | T::EntiteAdmettreMembre
+        | T::EntiteRetirerMembre
+        | T::EntiteOuvrirMandat
+        | T::EntiteCloreMandat
+        | T::EntiteReecrireForme
+        | T::EntiteDurcirPlafond
+        | T::EntiteProposerDecision
+        | T::EntiteVoter
+        | T::EntiteConstaterResultat
+        | T::EntiteConstitutionProposee
+        | T::EntiteConstitutionConsentie
+        | T::EntiteMembreAdmis
+        | T::EntiteMembreRetire
+        | T::EntiteMandatOuvert
+        | T::EntiteMandatClos
+        | T::EntiteFormeReecrite
+        | T::EntitePlafondDurci
+        | T::EntiteDecisionProposee
+        | T::EntiteVoixExprimee
+        | T::EntiteResultatConstate
+        | T::RfcProposer
         | T::RfcConsentir
         | T::RfcObjecter
         | T::RfcProposee

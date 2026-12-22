@@ -1,0 +1,366 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kongruenz.example/contrat/DecisionOrgane.1.json",
+  "description": "Vue d'une décision d'organe (v0.5.0) ; qui a voté ou constaté se lit par le titre. `constat` est présent dès que la décision est close ; `executee_a` est la version de l'enregistrement qui l'a exécutée.\n",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "decision_id",
+    "organe_id",
+    "objet",
+    "etat",
+    "voix"
+  ],
+  "properties": {
+    "decision_id": {
+      "$ref": "#/$defs/Uuid"
+    },
+    "organe_id": {
+      "$ref": "#/$defs/Uuid"
+    },
+    "objet": {
+      "$ref": "#/$defs/ObjetDecision"
+    },
+    "corrige": {
+      "$ref": "#/$defs/Uuid"
+    },
+    "etat": {
+      "$ref": "#/$defs/EtatDecision"
+    },
+    "voix": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/VoixDecision"
+      }
+    },
+    "constat": {
+      "$ref": "#/$defs/ConstatDecision"
+    },
+    "executee_a": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "$defs": {
+    "ConstatDecision": {
+      "description": "Le résultat constaté, le titre de qui l'a constaté, et la version du fait.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resultat",
+        "titre",
+        "version"
+      ],
+      "properties": {
+        "resultat": {
+          "$ref": "#/$defs/ResultatDecision"
+        },
+        "titre": {
+          "$ref": "#/$defs/Titre"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "EtatDecision": {
+      "description": "État d'une décision d'organe ; aucune ne se clôt par le temps.",
+      "type": "string",
+      "enum": [
+        "proposee",
+        "close"
+      ]
+    },
+    "Forme": {
+      "description": "Forme juridique, liste fermée à une seule forme dans cette version.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pays",
+        "type"
+      ],
+      "properties": {
+        "pays": {
+          "type": "string",
+          "enum": [
+            "be"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "asbl"
+          ]
+        }
+      }
+    },
+    "ObjetAdmettreMembre": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "personne",
+        "qualite_id"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "admettre_membre"
+        },
+        "personne": {
+          "$ref": "#/$defs/Personne"
+        },
+        "qualite_id": {
+          "$ref": "#/$defs/Uuid"
+        }
+      }
+    },
+    "ObjetCloreMandat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "mandat_id"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "clore_mandat"
+        },
+        "mandat_id": {
+          "$ref": "#/$defs/Uuid"
+        }
+      }
+    },
+    "ObjetDecision": {
+      "description": "Ce sur quoi porte une décision, liste fermée reconnue par `type`. L'enregistrement qui exécute la décision répète l'objet décidé, champ à champ ; `reference` n'a pas d'enregistrement, la décision est son propre effet.\n",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ObjetAdmettreMembre"
+        },
+        {
+          "$ref": "#/$defs/ObjetRetirerMembre"
+        },
+        {
+          "$ref": "#/$defs/ObjetOuvrirMandat"
+        },
+        {
+          "$ref": "#/$defs/ObjetCloreMandat"
+        },
+        {
+          "$ref": "#/$defs/ObjetReecrireForme"
+        },
+        {
+          "$ref": "#/$defs/ObjetDurcirPlafond"
+        },
+        {
+          "$ref": "#/$defs/ObjetReference"
+        }
+      ]
+    },
+    "ObjetDurcirPlafond": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "organe_id",
+        "plafond"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "durcir_plafond"
+        },
+        "organe_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "plafond": {
+          "$ref": "#/$defs/Plafond"
+        }
+      }
+    },
+    "ObjetOuvrirMandat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "organe_id",
+        "personne",
+        "mandat_id"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "ouvrir_mandat"
+        },
+        "organe_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "personne": {
+          "$ref": "#/$defs/Personne"
+        },
+        "mandat_id": {
+          "$ref": "#/$defs/Uuid"
+        }
+      }
+    },
+    "ObjetReecrireForme": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "forme"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "reecrire_forme"
+        },
+        "forme": {
+          "$ref": "#/$defs/Forme"
+        }
+      }
+    },
+    "ObjetReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reference"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "reference"
+        },
+        "reference": {
+          "$ref": "#/$defs/Reference"
+        }
+      }
+    },
+    "ObjetRetirerMembre": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "qualite_id"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "retirer_membre"
+        },
+        "qualite_id": {
+          "$ref": "#/$defs/Uuid"
+        }
+      }
+    },
+    "Personne": {
+      "description": "Personne, par l'identifiant opaque qu'est le sujet d'un jeton (forme d'`ActeurId` du noyau) ; jamais un nom.\n",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+    },
+    "Plafond": {
+      "description": "Niveau maximal d'habilitation qu'un maillon de la chaîne admet (ADR-012 § 3).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3
+    },
+    "Reference": {
+      "description": "Référence fermée à un objet ou à une doctrine ; jamais un texte.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "espace",
+        "identifiant"
+      ],
+      "properties": {
+        "espace": {
+          "type": "string",
+          "enum": [
+            "doctrine",
+            "rfc",
+            "conflit",
+            "document"
+          ]
+        },
+        "identifiant": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+        },
+        "empreinte": {
+          "description": "SHA-256 hexadécimal d'un document hors bus, si la référence en désigne un",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "ResultatDecision": {
+      "description": "Résultat constaté par une personne ; jamais calculé des voix.",
+      "type": "string",
+      "enum": [
+        "adoptee",
+        "rejetee",
+        "sans_suite"
+      ]
+    },
+    "Titre": {
+      "description": "Ce qui donne voix dans un organe : une qualité de membre à l'assemblée générale, un mandat à l'organe d'administration.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "qualite_de_membre",
+            "mandat"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/Uuid"
+        }
+      }
+    },
+    "Uuid": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "ValeurVoix": {
+      "description": "Valeur d'une voix.",
+      "type": "string",
+      "enum": [
+        "pour",
+        "contre",
+        "abstention"
+      ]
+    },
+    "VoixDecision": {
+      "description": "Une voix exprimée, sous son titre, et la version du fait qui la porte.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "titre",
+        "valeur",
+        "version"
+      ],
+      "properties": {
+        "titre": {
+          "$ref": "#/$defs/Titre"
+        },
+        "valeur": {
+          "$ref": "#/$defs/ValeurVoix"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

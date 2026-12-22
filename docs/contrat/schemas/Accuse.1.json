@@ -44,7 +44,8 @@
       "enum": [
         "associe.rfc",
         "associe.conflit",
-        "deploiement.demande"
+        "deploiement.demande",
+        "entite.entite"
       ]
     },
     "Uuid": {

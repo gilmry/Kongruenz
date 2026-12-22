@@ -359,7 +359,18 @@ fn decider(c: &CommandeRecue, existante: Option<&Demande>) -> Result<Decision<()
         | contrat::Charge::Consentir(_)
         | contrat::Charge::Objecter(_)
         | contrat::Charge::Signaler(_)
-        | contrat::Charge::DeciderEscalade(_) => {
+        | contrat::Charge::DeciderEscalade(_)
+        | contrat::Charge::ProposerConstitution(_)
+        | contrat::Charge::ConsentirConstitution(_)
+        | contrat::Charge::AdmettreMembre(_)
+        | contrat::Charge::RetirerMembre(_)
+        | contrat::Charge::OuvrirMandat(_)
+        | contrat::Charge::CloreMandat(_)
+        | contrat::Charge::ReecrireForme(_)
+        | contrat::Charge::DurcirPlafond(_)
+        | contrat::Charge::ProposerDecision(_)
+        | contrat::Charge::Voter(_)
+        | contrat::Charge::ConstaterResultat(_) => {
             return Err(ErreurCommande::Vocabulaire(ErreurVocabulaire::TypeInconnu));
         }
     };

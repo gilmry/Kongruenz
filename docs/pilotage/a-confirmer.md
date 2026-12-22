@@ -282,10 +282,11 @@ fédérations. Les points qui en dépendent restent marqués.
 | 234 | `docs/domaine/cadrage-structure-juridique.md` | `art. 9:5 CSA. À confirmer.` | source [38] : art. 9:5 CSA, source secondaire | toujours marqué | note [38] ; brief § 10ter asbl-deux-administrateurs | juriste |
 | 235 | `docs/domaine/cadrage-structure-juridique.md` | `À confirmer (page non lue en entier)` | source [39] : seuil de la franchise de TVA | toujours marqué | note [39] | juriste |
 | 236 | `docs/contrat/reference/openapi-0.4.0.yaml` | `mécanisme à confirmer` | comme n° 31 (copie figée de 0.4.0, story E0.2, jamais modifiée) | toujours marqué (en partie) | comme n° 65 | noyau, story 1.10 |
+| 237 | `PROJET.md` | `TE-E04 Statut HTTP des codes de refus` | statuts des six codes de l'entité, par la règle de L3b-3 (`sans_titre` 403, les cinq autres 422) | toujours marqué | comme n° 176 | PO |
 
 ## Décompte
 
-Ajout du 2026-12-20 (brief de l'OS d'entité v0.1) : lignes n° 185 à 211, 27 lignes pour 27 marquages du brief, dont 1 « règle » (n° 185) et 26 « toujours marqué » ; le décompte ci-dessous date d'avant cet ajout. Ajout du 2026-12-20 (note `docs/domaine/cadrage-structure-juridique.md`, commit `9e32575`) : lignes n° 212 à 235, 24 lignes pour ses 29 marquages, dont 2 « règle » (n° 212, 226) et 22 « toujours marqué » ; les points français restent marqués, la France étant sortie du périmètre par la décision Q10 du PO (brief de l'OS d'entité v0.2), sans que rien n'en soit confirmé. Ajout du 2026-12-22 (story E0.2) : ligne n° 236, « toujours marqué » en partie, double de la n° 65 dans la copie figée du contrat 0.4.0.
+Ajout du 2026-12-20 (brief de l'OS d'entité v0.1) : lignes n° 185 à 211, 27 lignes pour 27 marquages du brief, dont 1 « règle » (n° 185) et 26 « toujours marqué » ; le décompte ci-dessous date d'avant cet ajout. Ajout du 2026-12-20 (note `docs/domaine/cadrage-structure-juridique.md`, commit `9e32575`) : lignes n° 212 à 235, 24 lignes pour ses 29 marquages, dont 2 « règle » (n° 212, 226) et 22 « toujours marqué » ; les points français restent marqués, la France étant sortie du périmètre par la décision Q10 du PO (brief de l'OS d'entité v0.2), sans que rien n'en soit confirmé. Ajout du 2026-12-22 (story E0.2) : ligne n° 236, « toujours marqué » en partie, double de la n° 65 dans la copie figée du contrat 0.4.0. Puis ligne n° 237, « toujours marqué », qui suit la n° 176.
 
 184 marquages, 165 lignes (une ligne peut couvrir plusieurs marquages voisins) :
 
