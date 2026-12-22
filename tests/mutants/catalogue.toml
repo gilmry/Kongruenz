@@ -1172,3 +1172,48 @@ fichier = "crates/kongruenz-contrat/src/lib.rs"
 avant = "#[serde(deny_unknown_fields)]\npub struct ChargeVoter {\n"
 apres = "pub struct ChargeVoter {\n"
 tests = ["kongruenz-contrat"]
+
+# TE-E01 — isolement des OS entre eux (règle V7 du gate `verify`) : ni les domaines seuls, ni les
+# seules dépendances directes.
+[[mutant]]
+id = "M-R-V7-isolement-1"
+protege = "R-V7-isolement"
+fichier = "harness/verify.sh"
+avant = '    if os_de(c) is None:'
+apres = '    if os_de(c) is None or not c.endswith("-domain"):'
+tests = ["script:harness/autotest-tranche.sh"]
+
+[[mutant]]
+id = "M-R-V7-isolement-2"
+protege = "R-V7-isolement"
+fichier = "harness/verify.sh"
+avant = 'pile += liens.get(n, ())'
+apres = 'pass'
+tests = ["script:harness/autotest-tranche.sh"]
+
+# TE-E01 — entite-domain ne prend pas serde (architecture de l'OS d'entité § 0 et § 1, ADR-022).
+[[mutant]]
+id = "M-ADR-022-2"
+protege = "ADR-022"
+fichier = "harness/verify.sh"
+avant = 'permis_de = {"entite-domain": permis - {"serde"}}'
+apres = 'permis_de = {}'
+tests = ["script:harness/autotest-tranche.sh"]
+
+# TE-E01 — V5 ne voit pas une dépendance git : c'est `cargo deny` qui la refuse.
+[[mutant]]
+id = "M-R-V5-git-1"
+protege = "R-V5-git"
+fichier = "deny.toml"
+avant = 'unknown-git = "deny"'
+apres = 'unknown-git = "allow"'
+tests = ["script:harness/autotest-tranche.sh"]
+
+# TE-E01 — `protege` nomme une exigence qui existe dans un document, pas seulement bien formée.
+[[mutant]]
+id = "M-R-mutants-protege-4"
+protege = "R-mutants-protege"
+fichier = "harness/mutants.py"
+avant = '    return bool(DOCUMENTEE.match(exigence)'
+apres = '    return bool(False'
+tests = ["script:harness/autotest-protege.sh"]
