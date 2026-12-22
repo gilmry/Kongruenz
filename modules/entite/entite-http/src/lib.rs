@@ -6,8 +6,6 @@
 //! branche par un pont qui recopie l'émetteur. Ce crate ne dépend d'aucun autre OS (gate `verify`,
 //! V7) et ne décide rien. Seul crate de l'entité, avec le domaine et les cas d'usage, que le binaire
 //! de la tranche peut lier (règle V5, A-3).
-//!
-//! Story E1.1, rouge : aucun type n'est pris, aucune commande n'est traitée.
 
 use std::sync::Arc;
 
@@ -17,10 +15,11 @@ use kongruenz_contrat::CodeRefus;
 use kongruenz_kernel::enveloppe::TraceId;
 use kongruenz_kernel::time::OccurredAt;
 
-/// Vrai si `t` est un type que l'entité sert. Rouge de E1.1 : aucun.
+/// Vrai si `t` est une commande que l'entité sert. Un autre type de l'entité (commande d'une story à
+/// venir, fait) n'est pas pris : la route le refuse sans rien écrire.
 #[must_use]
-pub const fn prend(_t: contrat::TypeMessage) -> bool {
-    false
+pub const fn prend(t: contrat::TypeMessage) -> bool {
+    entite_application::portees::acte_de(t).is_some()
 }
 
 /// L'entrée de l'entité : les cas d'usage, vus par la route des commandes.

@@ -20,8 +20,8 @@ associe-http = { workspace = true }
 # aiguillé par la route des commandes.
 deploiement-application = { workspace = true }
 deploiement-http = { workspace = true }
-# Story E0.1 (ADR-022, A-3, règle V5 élargie) : l'OS d'entité, lié mais pas encore monté (aucune
-# route ; l'aiguillage vient avec ses commandes). entite-domain est lié par entite-application.
+# Story E0.1 (ADR-022, A-3, règle V5 élargie) : l'OS d'entité, aiguillé par la route des commandes
+# depuis la story E1.1. entite-domain est lié par entite-application.
 entite-application = { workspace = true }
 entite-http = { workspace = true }
 kongruenz-contrat = { workspace = true }

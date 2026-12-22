@@ -184,7 +184,7 @@ async fn sec_019_date_du_serveur_et_acteur_du_jeton() {
     }
 }
 
-// @edge — NFR-E03 : le `trace_id` fourni par la commande se relit sur le fait ; sans lui, le fait
+// @edge — FR-001 (PRD de la tranche) : le `trace_id` fourni par la commande se relit sur le fait ; sans lui, le fait
 // porte la trace de la requête.
 #[tokio::test]
 async fn trace_de_la_commande_relue_sur_le_fait() {

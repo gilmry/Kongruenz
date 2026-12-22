@@ -1,23 +1,38 @@
 //! Les cas d'usage de l'entité : proposer une constitution, y consentir (story E1.1).
 //!
-//! Rouge : [`ServiceEntite`] prend ses ports, ne lit et n'écrit rien. Aucune règle, aucun code de
-//! refus n'est posé ici.
+//! Ordre (architecture § 3) : forme (type servi, vocabulaire, version, concordance type ↔ charge) ;
+//! entrées du flux et repli de l'entité, dont le plafond entre dans l'habilitation ; habilitation
+//! relue par `jti`, avec la portée de la commande et la règle de nature tirée de la table des actes,
+//! puis révocations (ADR-012) ; idempotence par `message_id`, lue **après** les entrées pour qu'un
+//! message traité entre-temps ne revienne pas en refus ; décision du domaine ; enveloppe du fait
+//! (`cause` = la commande) ; scellé (ADR-011) ; ajout de l'entrée et du message traité, ensemble. Une
+//! commande → un fait, dont la charge est celle de la commande.
 
 use std::sync::Arc;
 
-use entite_domain::{Entite, ErreurDomaine};
+use entite_domain::regles::exige_personne;
+use entite_domain::{Decision, Entite, EntiteId, ErreurDomaine};
 use kongruenz_contrat as contrat;
-use kongruenz_kernel::audit::Signataire;
-use kongruenz_kernel::event_store::StreamId;
-use kongruenz_kernel::faits::MagasinAudit;
-use kongruenz_kernel::habilitation::{ErreurHabilitation, Habilitations, Niveau};
+use kongruenz_contrat::vocabulaires::{
+    ErreurTableTranche, VERSION_COURANTE, table_vocabulaires_entite,
+};
+use kongruenz_kernel::audit::{EntreeAudit, ErreurAudit, Signataire, sceller};
+use kongruenz_kernel::enveloppe::{Enveloppe, MessageId};
+use kongruenz_kernel::event_store::{StreamId, Version};
+use kongruenz_kernel::faits::{ErreurMagasin, MagasinAudit, MessageTraite};
+use kongruenz_kernel::habilitation::{
+    ErreurHabilitation, Exigence, Habilitations, Niveau, Plafonds, Portee,
+    relire_et_verifier_revocations,
+};
 use kongruenz_kernel::revocation::Revocations;
-use kongruenz_kernel::time::Clock;
-use kongruenz_kernel::vocabulaire::ErreurVocabulaire;
+use kongruenz_kernel::time::{Clock, OccurredAt};
+use kongruenz_kernel::vocabulaire::{ErreurVocabulaire, TableVocabulaires};
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::commande::CommandeRecue;
+use crate::commande::{CommandeRecue, entite_visee, uuid};
+use crate::portees::{acte_de, fait_de, portee_exigee};
+use crate::repli;
 
 /// Refus d'une commande, ou échec technique. Ne porte jamais la charge ni le jeton.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
@@ -40,16 +55,53 @@ pub enum ErreurCommande {
     Magasin,
     #[error("chaîne d'audit illisible")]
     ChaineIllisible,
-    /// Rouge de E1.1 : le cas d'usage n'est pas écrit. À retirer au vert.
-    #[error("cas d'usage pas encore écrit")]
-    PasEncoreEcrit,
 }
 
 impl ErreurCommande {
     /// Le code de refus du contrat 0.5.0 (table des refus) ; `None` pour une panne technique.
     #[must_use]
     pub const fn code(self) -> Option<contrat::CodeRefus> {
-        None
+        use contrat::CodeRefus as C;
+        match self {
+            Self::Habilitation(h) => C::depuis_habilitation(h),
+            Self::Vocabulaire(
+                ErreurVocabulaire::TypeInconnu | ErreurVocabulaire::VersionInconnue,
+            ) => Some(C::TypeInconnu),
+            Self::Vocabulaire(ErreurVocabulaire::VocabulaireIncompatible)
+            | Self::PasUneCommande => Some(C::VocabulaireIncompatible),
+            Self::Vocabulaire(ErreurVocabulaire::ChargeIncompatible)
+            | Self::SchemaInvalide
+            | Self::Domaine(ErreurDomaine::ConstitutionIncoherente) => Some(C::SchemaInvalide),
+            Self::Domaine(ErreurDomaine::NatureNonAdmise) => Some(C::NatureNonAdmise),
+            Self::Domaine(ErreurDomaine::ObjetInconnu) => Some(C::ObjetInconnu),
+            Self::Domaine(ErreurDomaine::SansTitre) => Some(C::SansTitre),
+            Self::Domaine(ErreurDomaine::ObjetExistant) | Self::ConflitDeVersion => {
+                Some(C::ConflitDeVersion)
+            }
+            Self::SignataireIndisponible => Some(C::SignataireIndisponible),
+            Self::Magasin | Self::ChaineIllisible => None,
+        }
+    }
+}
+
+impl From<ErreurAudit> for ErreurCommande {
+    fn from(e: ErreurAudit) -> Self {
+        match e {
+            ErreurAudit::VersionInattendue { .. } => Self::ConflitDeVersion,
+            ErreurAudit::FluxDifferent => Self::ChaineIllisible,
+            ErreurAudit::Serialisation => Self::SchemaInvalide,
+            ErreurAudit::Signataire(_) => Self::SignataireIndisponible,
+        }
+    }
+}
+
+impl From<ErreurMagasin> for ErreurCommande {
+    fn from(e: ErreurMagasin) -> Self {
+        match e {
+            ErreurMagasin::ConflitDeVersion { .. } => Self::ConflitDeVersion,
+            ErreurMagasin::Illisible => Self::ChaineIllisible,
+            ErreurMagasin::DejaTraite | ErreurMagasin::Indisponible => Self::Magasin,
+        }
     }
 }
 
@@ -82,6 +134,12 @@ pub fn flux(entite_id: Uuid) -> StreamId {
 
 /// Les cas d'usage de l'OS d'entité.
 pub struct ServiceEntite {
+    magasin: Arc<dyn MagasinAudit>,
+    habilitations: Arc<dyn Habilitations>,
+    revocations: Arc<dyn Revocations>,
+    signataire: Arc<dyn Signataire>,
+    horloge: Arc<dyn Clock>,
+    table: TableVocabulaires,
     politique: Politique,
 }
 
@@ -100,31 +158,254 @@ impl ServiceEntite {
     /// Si la table des vingt-deux types ne se construit pas (impossible par construction ; testé au
     /// contrat).
     pub fn new(
-        _magasin: Arc<dyn MagasinAudit>,
-        _habilitations: Arc<dyn Habilitations>,
-        _revocations: Arc<dyn Revocations>,
-        _signataire: Arc<dyn Signataire>,
-        _horloge: Arc<dyn Clock>,
+        magasin: Arc<dyn MagasinAudit>,
+        habilitations: Arc<dyn Habilitations>,
+        revocations: Arc<dyn Revocations>,
+        signataire: Arc<dyn Signataire>,
+        horloge: Arc<dyn Clock>,
         politique: Politique,
-    ) -> Result<Self, contrat::vocabulaires::ErreurTableTranche> {
-        Ok(Self { politique })
+    ) -> Result<Self, ErreurTableTranche> {
+        Ok(Self {
+            magasin,
+            habilitations,
+            revocations,
+            signataire,
+            horloge,
+            table: table_vocabulaires_entite()?,
+            politique,
+        })
     }
 
     /// Traite une commande et rend son accusé (contrat : `Accuse`).
     ///
     /// # Errors
     /// Un refus typé ([`ErreurCommande::code`]) ou une panne technique.
-    #[allow(clippy::unused_async, reason = "rouge de E1.1 : signature seule")]
-    pub async fn executer(&self, _c: CommandeRecue) -> Result<contrat::Accuse, ErreurCommande> {
-        Err(ErreurCommande::PasEncoreEcrit)
+    pub async fn executer(&self, c: CommandeRecue) -> Result<contrat::Accuse, ErreurCommande> {
+        let env = &c.enveloppe;
+        let maintenant = self.horloge.now();
+        self.table.verifier_message(env, &c.charge)?;
+        if !env.vocabulaire().est_commande() {
+            return Err(ErreurCommande::PasUneCommande);
+        }
+        let acte = contrat::TypeMessage::depuis_noyau(env.type_message())
+            .and_then(acte_de)
+            .ok_or(ErreurVocabulaire::TypeInconnu)?;
+        let id = uuid(entite_visee(&c.charge).ok_or(ErreurCommande::SchemaInvalide)?)?;
+        if id != env.agregat_id() {
+            return Err(ErreurCommande::SchemaInvalide);
+        }
+        // Le plafond de l'entité vient de l'agrégat : le repli précède les droits, rien n'est encore
+        // jugé ni écrit.
+        let entrees = self.magasin.charger(&flux(id)).await?;
+        let existante = repli::entite(id, &entrees)?;
+        let exigence = Exigence {
+            portee: Portee::try_from(portee_exigee(acte))
+                .map_err(|_| ErreurCommande::SchemaInvalide)?,
+            niveau_requis: self.politique.niveau_requis,
+            personne_seulement: exige_personne(acte),
+        };
+        relire_et_verifier_revocations(
+            self.habilitations.as_ref(),
+            self.revocations.as_ref(),
+            env,
+            &exigence,
+            self.plafonds(existante.as_ref(), &c.charge),
+            maintenant,
+        )
+        .await?;
+        if let Some(a) = self.deja_traite(env.message_id()).await? {
+            return Ok(a);
+        }
+        match decider(&c, id, existante.as_ref())? {
+            Some(version) => self.sans_effet(&c, &entrees, version).await,
+            None => {
+                self.enregistrer(&c, &entrees, fait_de(acte), maintenant)
+                    .await
+            }
+        }
+    }
+
+    /// Les plafonds de la chaîne (architecture § 2.6) : celui de l'entité est relu de l'agrégat ; tant
+    /// qu'elle n'existe pas, c'est celui que la constitution propose, et pour une entité inconnue
+    /// celui du rôle, le domaine refusant ensuite.
+    fn plafonds(&self, existante: Option<&Entite>, charge: &contrat::Charge) -> Plafonds {
+        let role = self.politique.plafond_role;
+        let entite = match (existante, charge) {
+            (Some(e), _) => e.plafond(),
+            (None, contrat::Charge::ProposerConstitution(c)) => repli::plafond(c.plafond),
+            (None, _) => role,
+        };
+        Plafonds { role, entite }
+    }
+
+    /// Marque la commande traitée et rend l'accusé du fait de version `version`, qui tient déjà
+    /// l'acte.
+    async fn sans_effet(
+        &self,
+        c: &CommandeRecue,
+        entrees: &[EntreeAudit],
+        version: Version,
+    ) -> Result<contrat::Accuse, ErreurCommande> {
+        let commande = c.enveloppe.message_id();
+        let tenu = entrees
+            .iter()
+            .find(|e| e.version() == version)
+            .ok_or(ErreurCommande::ChaineIllisible)?;
+        let accuse = accuse_de(commande, tenu)?;
+        match self.magasin.marquer(traite(commande, &accuse)?).await {
+            Ok(()) => Ok(contrat::Accuse {
+                doublon: true,
+                ..accuse
+            }),
+            Err(ErreurMagasin::DejaTraite) => self.deja_traite_ou_panne(commande).await,
+            Err(e) => Err(e.into()),
+        }
+    }
+
+    /// Scelle le fait de type `type_fait` et l'ajoute avec le message traité.
+    async fn enregistrer(
+        &self,
+        c: &CommandeRecue,
+        entrees: &[EntreeAudit],
+        type_fait: contrat::TypeMessage,
+        maintenant: OccurredAt,
+    ) -> Result<contrat::Accuse, ErreurCommande> {
+        let commande = c.enveloppe.message_id();
+        let derniere = entrees.last();
+        let version = derniere.map_or(Version::INITIAL, EntreeAudit::version);
+        let env = enveloppe_du_fait(&c.enveloppe, type_fait, version.next(), maintenant)?;
+        let entree = sceller(derniere, env, &c.charge, self.signataire.as_ref()).await?;
+        let accuse = accuse_de(commande, &entree)?;
+        match self
+            .magasin
+            .ajouter(entree, traite(commande, &accuse)?)
+            .await
+        {
+            Ok(()) => Ok(accuse),
+            Err(ErreurMagasin::DejaTraite) => self.deja_traite_ou_panne(commande).await,
+            Err(e) => Err(e.into()),
+        }
+    }
+
+    /// L'accusé d'une commande déjà traitée, marqué doublon.
+    async fn deja_traite(
+        &self,
+        commande: MessageId,
+    ) -> Result<Option<contrat::Accuse>, ErreurCommande> {
+        self.magasin
+            .deja_traite(commande)
+            .await?
+            .map(|octets| {
+                serde_json::from_slice::<contrat::Accuse>(&octets)
+                    .map(|a| contrat::Accuse { doublon: true, ..a })
+                    .map_err(|_| ErreurCommande::ChaineIllisible)
+            })
+            .transpose()
+    }
+
+    /// L'accusé d'une commande traitée par une écriture concurrente du même message.
+    async fn deja_traite_ou_panne(
+        &self,
+        commande: MessageId,
+    ) -> Result<contrat::Accuse, ErreurCommande> {
+        self.deja_traite(commande)
+            .await?
+            .ok_or(ErreurCommande::Magasin)
     }
 
     /// L'état replié d'une entité.
     ///
     /// # Errors
     /// Magasin indisponible ; chaîne illisible.
-    #[allow(clippy::unused_async, reason = "rouge de E1.1 : signature seule")]
-    pub async fn entite(&self, _id: Uuid) -> Result<Option<Entite>, ErreurCommande> {
-        Err(ErreurCommande::PasEncoreEcrit)
+    pub async fn entite(&self, id: Uuid) -> Result<Option<Entite>, ErreurCommande> {
+        repli::entite(id, &self.magasin.charger(&flux(id)).await?)
     }
+}
+
+/// La décision du domaine : `None` pour un nouveau fait, sinon la version du fait qui tient déjà
+/// l'acte.
+fn decider(
+    c: &CommandeRecue,
+    id: Uuid,
+    existante: Option<&Entite>,
+) -> Result<Option<Version>, ErreurCommande> {
+    let env = &c.enveloppe;
+    let nature = env.nature_acteur();
+    match &c.charge {
+        contrat::Charge::ProposerConstitution(ch) => {
+            let constitution = repli::constitution(ch)?;
+            Entite::proposer_constitution(
+                existante,
+                nature,
+                EntiteId::from_uuid(id),
+                constitution,
+            )?;
+            Ok(None)
+        }
+        contrat::Charge::ConsentirConstitution(_) => {
+            match Entite::consentir_constitution(existante, env.acteur(), nature)? {
+                Decision::Fait(_) => Ok(None),
+                Decision::SansEffet { version } => Ok(Some(version)),
+            }
+        }
+        _ => Err(ErreurVocabulaire::TypeInconnu.into()),
+    }
+}
+
+/// Le message traité d'une commande : son accusé, sérialisé.
+fn traite(commande: MessageId, accuse: &contrat::Accuse) -> Result<MessageTraite, ErreurCommande> {
+    Ok(MessageTraite {
+        message_id: commande,
+        resultat: serde_json::to_vec(accuse).map_err(|_| ErreurCommande::SchemaInvalide)?,
+    })
+}
+
+/// L'accusé du fait audité `entree`, causé par la commande `commande`.
+fn accuse_de(commande: MessageId, entree: &EntreeAudit) -> Result<contrat::Accuse, ErreurCommande> {
+    let id = |u: Uuid| {
+        contrat::IdUuid::try_from(u.to_string()).map_err(|_| ErreurCommande::ChaineIllisible)
+    };
+    Ok(contrat::Accuse {
+        message_id: id(commande.0)?,
+        fait_id: id(entree.enveloppe.message_id().0)?,
+        flux_type: contrat::FluxType::Entite,
+        flux_id: id(entree.enveloppe.agregat_id())?,
+        version: std::num::NonZeroU64::new(entree.version().0)
+            .ok_or(ErreurCommande::ChaineIllisible)?,
+        hash_entree: contrat::Empreinte::try_from(entree.hash_entree.to_string())
+            .map_err(|_| ErreurCommande::ChaineIllisible)?,
+        doublon: false,
+    })
+}
+
+/// L'enveloppe du fait causé par la commande `commande` : même acteur, nature, rôle, jeton et
+/// trace ; `cause` = la commande.
+///
+/// # Errors
+/// [`ErreurCommande::SchemaInvalide`] si l'enveloppe ne se construit pas.
+fn enveloppe_du_fait(
+    commande: &Enveloppe,
+    type_fait: contrat::TypeMessage,
+    version: Version,
+    maintenant: OccurredAt,
+) -> Result<Enveloppe, ErreurCommande> {
+    Enveloppe::constructeur()
+        .message_id(MessageId::new())
+        .type_message(
+            type_fait
+                .vers_noyau(VERSION_COURANTE)
+                .map_err(|_| ErreurCommande::SchemaInvalide)?,
+        )
+        .vocabulaire(type_fait.vocabulaire().into())
+        .survenu_le(maintenant)
+        .agregat_id(commande.agregat_id())
+        .agregat_version(version)
+        .acteur(commande.acteur().clone())
+        .nature_acteur(commande.nature_acteur())
+        .role(commande.role().clone())
+        .jeton_id(commande.jeton_id().clone())
+        .trace_id(commande.trace_id().clone())
+        .cause(commande.message_id())
+        .construire()
+        .map_err(|_| ErreurCommande::SchemaInvalide)
 }

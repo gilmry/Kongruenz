@@ -6,9 +6,6 @@
 //!
 //! Le domaine est pur : `kongruenz-kernel` et `thiserror` seulement (gate `verify`, V2), aucun
 //! texte libre.
-//!
-//! Story E1.1, rouge : types et signatures posés, aucune règle. Toute décision et tout repli
-//! échouent par `PasEncoreEcrit`, qui disparaît au vert.
 
 use kongruenz_kernel::event_store::Version;
 use thiserror::Error;
@@ -45,9 +42,6 @@ pub enum ErreurDomaine {
     /// R-7 : la charge est bien formée, la structure proposée se contredit.
     #[error("constitution incohérente")]
     ConstitutionIncoherente,
-    /// Rouge de E1.1 : aucune règle n'est écrite. À retirer au vert.
-    #[error("règle pas encore écrite")]
-    PasEncoreEcrit,
 }
 
 /// Suite de faits qui ne se replie pas : la chaîne lue n'est pas celle d'une entité valide.
@@ -62,9 +56,6 @@ pub enum ErreurRepli {
     AutreEntite,
     #[error("transition hors de la table des actes")]
     TransitionInvalide,
-    /// Rouge de E1.1 : aucun repli n'est écrit. À retirer au vert.
-    #[error("repli pas encore écrit")]
-    PasEncoreEcrit,
 }
 
 /// Résultat d'une décision : un nouveau fait, ou aucun effet (l'acte est déjà tenu par le fait de

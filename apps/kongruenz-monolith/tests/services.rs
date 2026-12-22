@@ -353,3 +353,51 @@ async fn vue_reconstruite_au_redemarrage(
         (404, json!({ "code": "objet_inconnu" }))
     );
 }
+
+// @happy @security — TE-E08 (story E1.1, SEC-014) : l'OS d'entité est monté au binaire. Ses commandes
+// arrivent à ses cas d'usage, sous les habilitations déposées par la vérification du jeton : une
+// personne sans la portée reçoit `hors_portee`, un agent `acteur_non_humain`. Non monté, l'associé
+// répondrait `type_inconnu` ; monté sur d'autres habilitations, `jeton_absent`. Une commande que E1.1
+// ne sert pas reste `type_inconnu`. Le royaume d'essai n'accorde pas encore les portées `entite:*`
+// (story E5.2) : la constitution acceptée contre les vrais services se joue là.
+#[tokio::test]
+#[ignore = "service : KZ_SERVICES (harness/run-services.sh)"]
+async fn entite_branchee_sur_les_services() {
+    let kc = var("KZ_KC_ADRESSE");
+    let (_garde, os) = lancer(&kc).await;
+    let personne = jeton(&kc).await;
+    let agent = jeton_machine(&kc, "kz-agent-deploiement", &var("KZ_KC_SECRET_AGENT"), "").await;
+    let id = || Uuid::now_v7().to_string();
+    let entite = |type_: &str, charge: &Value| json!({ "message_id": id(), "type": type_, "version": 1, "charge": charge });
+    let proposer = entite(
+        "entite.entite.ProposerConstitution",
+        &json!({ "entite_id": id(), "forme": { "pays": "be", "type": "asbl" }, "plafond": 3,
+            "fondateurs": ["sujet-fictif-1"],
+            "organes": { "assemblee_generale": id(), "organe_administration": id() },
+            "organe_designe": "organe_administration", "qualites": [id()],
+            "administrateurs_initiaux": [] }),
+    );
+    let consentir = entite(
+        "entite.entite.ConsentirConstitution",
+        &json!({ "entite_id": id(), "consentement": "consentir_constitution" }),
+    );
+    for c in [&proposer, &consentir] {
+        assert_eq!(
+            commande(&os, &personne, c).await,
+            (403, json!({ "code": "hors_portee" }))
+        );
+        assert_eq!(
+            commande(&os, &agent, c).await,
+            (403, json!({ "code": "acteur_non_humain" }))
+        );
+    }
+    let voter = entite(
+        "entite.entite.Voter",
+        &json!({ "entite_id": id(), "decision_id": id(),
+            "titre": { "type": "mandat", "id": id() }, "voix": "pour" }),
+    );
+    assert_eq!(
+        commande(&os, &personne, &voter).await,
+        (400, json!({ "code": "type_inconnu" }))
+    );
+}

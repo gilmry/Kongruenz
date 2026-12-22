@@ -1,10 +1,8 @@
-//! La table des actes de l'entité : **le** seul point où vivront les règles du domaine
+//! La table des actes de l'entité : **le** seul point où vivent les règles du domaine
 //! (architecture § 2.3).
 //!
 //! Sur le modèle de `deploiement-domain`. Une ligne par acte : natures
-//! admises, effet selon la situation, source.
-//!
-//! Story E1.1, rouge : la table est vide, donc rien n'est admis ni exigé.
+//! admises, effet selon la situation, gardes, source.
 
 use kongruenz_kernel::enveloppe::NatureActeur;
 
@@ -36,6 +34,15 @@ impl Situation {
     pub const TOUTES: [Self; 3] = [Self::Absente, Self::EnConstitution, Self::Constituee];
 }
 
+/// Une garde : ce que l'agrégat vérifie quand la table admet l'acte.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Garde {
+    /// I-5, I-8, R-7 : la structure proposée ne se contredit pas.
+    ConstitutionCoherente,
+    /// I-4, R-9 : l'acteur est un fondateur cité.
+    FondateurCite,
+}
+
 /// L'effet d'un acte dans une situation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Effet {
@@ -53,15 +60,74 @@ pub struct Regle {
     pub acte: Acte,
     pub natures: &'static [NatureActeur],
     pub effets: [(Situation, Effet); 3],
+    pub gardes: &'static [Garde],
     pub source: &'static str,
 }
 
 /// La table, une ligne par acte.
-pub const TABLE_DES_ACTES: &[Regle] = &[];
+pub const TABLE_DES_ACTES: &[Regle] = &[
+    Regle {
+        acte: Acte::ProposerConstitution,
+        natures: &[NatureActeur::Personne],
+        effets: [
+            (Situation::Absente, Effet::Enregistrer),
+            (
+                Situation::EnConstitution,
+                Effet::Refuser(ErreurDomaine::ObjetExistant),
+            ),
+            (
+                Situation::Constituee,
+                Effet::Refuser(ErreurDomaine::ObjetExistant),
+            ),
+        ],
+        gardes: &[Garde::ConstitutionCoherente],
+        source: "FR-E01 ; I-1, I-5, I-6, I-8 ; R-4, R-6, R-7",
+    },
+    Regle {
+        acte: Acte::ConsentirConstitution,
+        natures: &[NatureActeur::Personne],
+        effets: [
+            (
+                Situation::Absente,
+                Effet::Refuser(ErreurDomaine::ObjetInconnu),
+            ),
+            (Situation::EnConstitution, Effet::Enregistrer),
+            (Situation::Constituee, Effet::SansEffet),
+        ],
+        gardes: &[Garde::FondateurCite],
+        source: "FR-E01 ; I-1, I-3, I-4 ; R-4, R-8, R-9",
+    },
+];
+
+/// La ligne d'un acte ; `None` ne peut pas arriver (table exhaustive, testé).
+fn regle(acte: Acte) -> Option<&'static Regle> {
+    TABLE_DES_ACTES.iter().find(|r| r.acte == acte)
+}
+
+/// Juge un acte par la table : nature, puis situation. Rend l'effet admis et les gardes que
+/// l'agrégat doit encore vérifier.
+///
+/// # Errors
+/// [`ErreurDomaine::NatureNonAdmise`], aussi pour un acte absent de la table : on refuse plutôt que
+/// de paniquer ; le refus de la situation.
+pub fn juger(
+    acte: Acte,
+    nature: NatureActeur,
+    situation: Situation,
+) -> Result<(Effet, &'static [Garde]), ErreurDomaine> {
+    let regle = regle(acte)
+        .filter(|r| r.natures.contains(&nature))
+        .ok_or(ErreurDomaine::NatureNonAdmise)?;
+    match regle.effets.iter().find(|(s, _)| *s == situation) {
+        Some((_, Effet::Refuser(e))) => Err(*e),
+        Some((_, effet)) => Ok((*effet, regle.gardes)),
+        None => Err(ErreurDomaine::NatureNonAdmise),
+    }
+}
 
 /// Vrai si l'acte n'est admis que d'une personne : le cas d'usage en tire l'exigence
 /// `personne_seulement` du noyau (I-1, ADR-012), sans la recopier.
 #[must_use]
-pub const fn exige_personne(_acte: Acte) -> bool {
-    false
+pub fn exige_personne(acte: Acte) -> bool {
+    regle(acte).is_some_and(|r| r.natures == [NatureActeur::Personne])
 }

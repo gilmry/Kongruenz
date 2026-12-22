@@ -3,6 +3,8 @@
 //! Identifiants opaques et valeurs fermées, jamais un nom ni un texte libre. Le domaine ne dépend pas du contrat (gate `verify`, V2) : le
 //! cas d'usage convertit la charge dans ces types.
 
+use std::collections::HashSet;
+
 use kongruenz_kernel::enveloppe::ActeurId;
 use kongruenz_kernel::habilitation::Niveau;
 use kongruenz_kernel::ids::AggregateId;
@@ -66,4 +68,34 @@ pub struct Constitution {
     pub organe_designe: TypeOrgane,
     pub qualites: Vec<QualiteId>,
     pub administrateurs_initiaux: Vec<AdministrateurInitial>,
+}
+
+impl Constitution {
+    /// Vrai si la structure ne se contredit pas : une qualité par fondateur ; des administrateurs
+    /// initiaux pris parmi les fondateurs (I-5), chacun une fois (I-8) ; tous les identifiants
+    /// distincts, celui de l'entité compris. Aucun nombre minimal n'est jugé.
+    #[must_use]
+    pub fn coherente(&self, entite_id: EntiteId) -> bool {
+        let mut identifiants = HashSet::from([entite_id.as_uuid()]);
+        let mut administrateurs = HashSet::new();
+        self.qualites.len() == self.fondateurs.len()
+            && self
+                .administrateurs_initiaux
+                .iter()
+                .all(|a| self.fondateurs.contains(&a.personne))
+            && self
+                .administrateurs_initiaux
+                .iter()
+                .all(|a| administrateurs.insert(&a.personne))
+            && [&self.assemblee_generale, &self.organe_administration]
+                .into_iter()
+                .map(AggregateId::as_uuid)
+                .chain(self.qualites.iter().map(AggregateId::as_uuid))
+                .chain(
+                    self.administrateurs_initiaux
+                        .iter()
+                        .map(|a| a.mandat_id.as_uuid()),
+                )
+                .all(|id| identifiants.insert(id))
+    }
 }

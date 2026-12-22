@@ -1217,3 +1217,106 @@ fichier = "harness/mutants.py"
 avant = '    return bool(DOCUMENTEE.match(exigence)'
 apres = '    return bool(False'
 tests = ["script:harness/autotest-protege.sh"]
+
+# Story E1.1 — constituer une entité (OS d'entité, ADR-022).
+[[mutant]]
+id = "M-FR-E01-1"
+protege = "FR-E01"
+fichier = "modules/entite/entite-domain/src/regles.rs"
+avant = '''        acte: Acte::ProposerConstitution,
+        natures: &[NatureActeur::Personne],'''
+apres = '''        acte: Acte::ProposerConstitution,
+        natures: &[NatureActeur::Personne, NatureActeur::Agent],'''
+tests = ["entite-domain"]
+cwe = "CWE-862"
+
+[[mutant]]
+id = "M-FR-E01-2"
+protege = "FR-E01"
+fichier = "modules/entite/entite-domain/src/regles.rs"
+avant = '''        acte: Acte::ConsentirConstitution,
+        natures: &[NatureActeur::Personne],'''
+apres = '''        acte: Acte::ConsentirConstitution,
+        natures: &[NatureActeur::Personne, NatureActeur::Agent],'''
+tests = ["entite-domain"]
+cwe = "CWE-862"
+
+# Constituée au premier consentement au lieu du dernier.
+[[mutant]]
+id = "M-FR-E01-3"
+protege = "FR-E01"
+fichier = "modules/entite/entite-domain/src/entite.rs"
+avant = 'self.fondateurs.iter().all(|(_, consenti)| *consenti)'
+apres = 'self.fondateurs.iter().any(|(_, consenti)| *consenti)'
+tests = ["entite-domain"]
+
+# Consentement d'une personne non citée admis.
+[[mutant]]
+id = "M-FR-E01-4"
+protege = "FR-E01"
+fichier = "modules/entite/entite-domain/src/entite.rs"
+avant = '.filter(|e| e.constitution.fondateurs.contains(acteur))'
+apres = '.filter(|_| true)'
+tests = ["entite-domain"]
+cwe = "CWE-863"
+
+# Administrateur initial hors des fondateurs admis.
+[[mutant]]
+id = "M-FR-E01-5"
+protege = "FR-E01"
+fichier = "modules/entite/entite-domain/src/constitution.rs"
+avant = '.all(|a| self.fondateurs.contains(&a.personne))'
+apres = '.all(|_| true)'
+tests = ["entite-domain"]
+
+# L'exigence « personne seulement » n'est plus tirée de la table des actes.
+[[mutant]]
+id = "M-SEC-014-1"
+protege = "SEC-014"
+fichier = "modules/entite/entite-application/src/service.rs"
+avant = 'personne_seulement: exige_personne(acte),'
+apres = 'personne_seulement: exige_personne(acte) && false,'
+tests = ["entite-application"]
+cwe = "CWE-862"
+
+# Idempotence lue avant les droits : l'accusé se rend à un jeton sans droits.
+[[mutant]]
+id = "M-SEC-014-4"
+protege = "SEC-014"
+fichier = "modules/entite/entite-application/src/service.rs"
+avant = '        relire_et_verifier_revocations('
+apres = '''        if let Some(a) = self.deja_traite(env.message_id()).await? {
+            return Ok(a);
+        }
+        relire_et_verifier_revocations('''
+tests = ["entite-application"]
+cwe = "CWE-862"
+
+# Plafond de l'entité non relu de l'agrégat.
+[[mutant]]
+id = "M-SEC-017-4"
+protege = "SEC-017"
+fichier = "modules/entite/entite-application/src/service.rs"
+avant = '(Some(e), _) => e.plafond(),'
+apres = '(Some(_), _) => role,'
+tests = ["entite-application"]
+cwe = "CWE-863"
+
+# Concordance type ↔ charge retirée du cas d'usage.
+[[mutant]]
+id = "M-SEC-021-2"
+protege = "SEC-021"
+fichier = "modules/entite/entite-application/src/service.rs"
+avant = 'self.table.verifier_message(env, &c.charge)?;'
+apres = 'let _ = self.table.verifier_message(env, &c.charge);'
+tests = ["entite-application"]
+cwe = "CWE-20"
+
+# TE-E07 — la vue de l'associé applique les faits de l'entité.
+[[mutant]]
+id = "M-FR-E30-1"
+protege = "FR-E30"
+fichier = "modules/associe/associe-application/src/lecture.rs"
+avant = 'Some(contrat::FluxType::DeploiementDemande | contrat::FluxType::Entite)'
+apres = 'Some(contrat::FluxType::DeploiementDemande)'
+tests = ["associe-application"]

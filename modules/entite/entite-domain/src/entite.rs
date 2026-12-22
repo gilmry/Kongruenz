@@ -1,9 +1,7 @@
 //! Agrégat `Entite` : une entité, reconstruite par repli de ses faits (ADR-011, ADR-022).
 //!
-//! Ses fonctions de décision sont ici aussi. Qui consent est l'acteur de l'enveloppe, jamais un champ de la charge :
+//! Ses fonctions de décision sont ici aussi : la table des actes, puis ses gardes. Qui consent est l'acteur de l'enveloppe, jamais un champ de la charge :
 //! le cas d'usage le lit dans l'audit au repli.
-//!
-//! Story E1.1, rouge : signatures seules.
 
 use kongruenz_kernel::enveloppe::{ActeurId, NatureActeur};
 use kongruenz_kernel::event_store::Version;
@@ -12,6 +10,7 @@ use kongruenz_kernel::habilitation::Niveau;
 use crate::constitution::{
     Constitution, EntiteId, Forme, MandatId, OrganeId, QualiteId, TypeOrgane,
 };
+use crate::regles::{self, Acte, Garde, Situation};
 use crate::{Decision, ErreurDomaine, ErreurRepli};
 
 /// Un fait d'une entité, tel que le domaine le replie. `entite_id` est celui de la charge du fait :
@@ -28,6 +27,17 @@ pub enum FaitEntite {
         entite_id: EntiteId,
         fondateur: ActeurId,
     },
+}
+
+impl FaitEntite {
+    /// L'entité que nomme la charge du fait.
+    #[must_use]
+    pub const fn entite_id(&self) -> EntiteId {
+        match self {
+            Self::ConstitutionProposee { entite_id, .. }
+            | Self::ConstitutionConsentie { entite_id, .. } => *entite_id,
+        }
+    }
 }
 
 /// Situation d'une entité qui existe (l'absence n'en est pas une : aucune entité n'est rendue).
@@ -61,34 +71,135 @@ pub struct Mandat {
     pub ouvert_en: Version,
 }
 
+/// Version de la forme à la constitution (§ 2.2).
+const PREMIERE_FORME: u64 = 1;
+
 /// Une entité, repliée.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Entite {
     id: EntiteId,
     version: Version,
     situation: SituationEntite,
-    forme: Forme,
-    version_de_forme: u64,
-    plafond: Niveau,
-    organes: Vec<Organe>,
-    organe_designe: TypeOrgane,
+    /// La structure, telle que proposée.
+    constitution: Constitution,
+    organes: [Organe; 2],
     fondateurs: Vec<(ActeurId, bool)>,
+    /// Qui a consenti, et la version du fait qui le porte.
+    consentements: Vec<(ActeurId, Version)>,
     qualites: Vec<QualiteDeMembre>,
     mandats: Vec<Mandat>,
 }
 
 impl Entite {
     /// Replie les faits du flux de `entite_id`, dans l'ordre des versions. Aucun fait : aucune
-    /// entité.
+    /// entité. La cohérence de la constitution se juge à la proposition, pas ici : un fait audité ne
+    /// change pas de sens si cette règle change.
     ///
     /// # Errors
     /// [`ErreurRepli`] si la suite ne commence pas par une proposition, en contient une seconde,
-    /// passe une transition que la table n'enregistre pas, ou porte le fait d'une autre entité.
+    /// porte le consentement d'une personne qui n'avait pas à le donner, ou le fait d'une autre
+    /// entité.
     pub fn replier<'a>(
-        _entite_id: EntiteId,
-        _faits: impl IntoIterator<Item = &'a FaitEntite>,
+        entite_id: EntiteId,
+        faits: impl IntoIterator<Item = &'a FaitEntite>,
     ) -> Result<Option<Self>, ErreurRepli> {
-        Err(ErreurRepli::PasEncoreEcrit)
+        let mut entite: Option<Self> = None;
+        for fait in faits {
+            if fait.entite_id() != entite_id {
+                return Err(ErreurRepli::AutreEntite);
+            }
+            match (fait, &mut entite) {
+                (FaitEntite::ConstitutionProposee { constitution, .. }, None) => {
+                    entite = Some(Self::proposee(entite_id, constitution));
+                }
+                (FaitEntite::ConstitutionProposee { .. }, Some(_)) => {
+                    return Err(ErreurRepli::SecondeProposition);
+                }
+                (FaitEntite::ConstitutionConsentie { .. }, None) => {
+                    return Err(ErreurRepli::PremierFaitAttendu);
+                }
+                (FaitEntite::ConstitutionConsentie { fondateur, .. }, Some(e)) => {
+                    e.recevoir_consentement(fondateur)?;
+                }
+            }
+        }
+        Ok(entite)
+    }
+
+    /// L'entité telle que proposée : ses deux organes, aucun consentement, rien d'ouvert.
+    fn proposee(id: EntiteId, c: &Constitution) -> Self {
+        Self {
+            id,
+            version: Version::INITIAL.next(),
+            situation: SituationEntite::EnConstitution,
+            constitution: c.clone(),
+            organes: [
+                Organe {
+                    organe_id: c.assemblee_generale,
+                    type_organe: TypeOrgane::AssembleeGenerale,
+                },
+                Organe {
+                    organe_id: c.organe_administration,
+                    type_organe: TypeOrgane::OrganeAdministration,
+                },
+            ],
+            fondateurs: c.fondateurs.iter().map(|f| (f.clone(), false)).collect(),
+            consentements: Vec::new(),
+            qualites: Vec::new(),
+            mandats: Vec::new(),
+        }
+    }
+
+    /// Applique un consentement : d'un fondateur cité, une fois. Au dernier, l'entité est constituée
+    /// (I-3).
+    fn recevoir_consentement(&mut self, fondateur: &ActeurId) -> Result<(), ErreurRepli> {
+        let (_, consenti) = self
+            .fondateurs
+            .iter_mut()
+            .find(|(f, consenti)| f == fondateur && !consenti)
+            .ok_or(ErreurRepli::TransitionInvalide)?;
+        *consenti = true;
+        self.version = self.version.next();
+        self.consentements.push((fondateur.clone(), self.version));
+        if self.fondateurs.iter().all(|(_, consenti)| *consenti) {
+            self.constituer();
+        }
+        Ok(())
+    }
+
+    /// Ouvre une qualité de membre par fondateur, dans leur ordre, et un mandat à l'organe
+    /// d'administration par administrateur initial.
+    fn constituer(&mut self) {
+        let c = &self.constitution;
+        self.situation = SituationEntite::Constituee;
+        self.qualites = c
+            .fondateurs
+            .iter()
+            .zip(&c.qualites)
+            .map(|(personne, qualite_id)| QualiteDeMembre {
+                qualite_id: *qualite_id,
+                personne: personne.clone(),
+                ouverte_en: self.version,
+            })
+            .collect();
+        self.mandats = c
+            .administrateurs_initiaux
+            .iter()
+            .map(|a| Mandat {
+                mandat_id: a.mandat_id,
+                organe_id: c.organe_administration,
+                personne: a.personne.clone(),
+                ouvert_en: self.version,
+            })
+            .collect();
+    }
+
+    /// La situation d'une entité pour la table des actes.
+    fn situation_de(existante: Option<&Self>) -> Situation {
+        existante.map_or(Situation::Absente, |e| match e.situation {
+            SituationEntite::EnConstitution => Situation::EnConstitution,
+            SituationEntite::Constituee => Situation::Constituee,
+        })
     }
 
     /// Proposer une constitution. Le proposant ne consent pas par là : il consent, s'il est cité,
@@ -97,24 +208,61 @@ impl Entite {
     /// # Errors
     /// Nature non admise ; entité déjà proposée ; constitution incohérente.
     pub fn proposer_constitution(
-        _existante: Option<&Self>,
-        _nature: NatureActeur,
-        _entite_id: EntiteId,
-        _constitution: Constitution,
+        existante: Option<&Self>,
+        nature: NatureActeur,
+        entite_id: EntiteId,
+        constitution: Constitution,
     ) -> Result<FaitEntite, ErreurDomaine> {
-        Err(ErreurDomaine::PasEncoreEcrit)
+        juger(
+            Acte::ProposerConstitution,
+            nature,
+            Self::situation_de(existante),
+            |g| match g {
+                Garde::ConstitutionCoherente => constitution
+                    .coherente(entite_id)
+                    .then_some(())
+                    .ok_or(ErreurDomaine::ConstitutionIncoherente),
+                Garde::FondateurCite => Err(ErreurDomaine::SansTitre),
+            },
+        )?;
+        Ok(FaitEntite::ConstitutionProposee {
+            entite_id,
+            constitution,
+        })
     }
 
     /// Consentir à la constitution. Un second consentement du même fondateur est sans effet.
     ///
     /// # Errors
     /// Nature non admise ; entité inconnue ; acteur qui n'est pas un fondateur cité.
-    pub const fn consentir_constitution(
-        _existante: Option<&Self>,
-        _acteur: &ActeurId,
-        _nature: NatureActeur,
+    pub fn consentir_constitution(
+        existante: Option<&Self>,
+        acteur: &ActeurId,
+        nature: NatureActeur,
     ) -> Result<Decision<FaitEntite>, ErreurDomaine> {
-        Err(ErreurDomaine::PasEncoreEcrit)
+        juger(
+            Acte::ConsentirConstitution,
+            nature,
+            Self::situation_de(existante),
+            |g| match g {
+                Garde::FondateurCite => existante
+                    .filter(|e| e.constitution.fondateurs.contains(acteur))
+                    .map(|_| ())
+                    .ok_or(ErreurDomaine::SansTitre),
+                Garde::ConstitutionCoherente => Err(ErreurDomaine::ConstitutionIncoherente),
+            },
+        )?;
+        let entite = existante.ok_or(ErreurDomaine::ObjetInconnu)?;
+        let deja = entite.consentements.iter().find(|(f, _)| f == acteur);
+        Ok(deja.map_or_else(
+            || {
+                Decision::Fait(FaitEntite::ConstitutionConsentie {
+                    entite_id: entite.id,
+                    fondateur: acteur.clone(),
+                })
+            },
+            |(_, version)| Decision::SansEffet { version: *version },
+        ))
     }
 
     #[must_use]
@@ -136,23 +284,23 @@ impl Entite {
     /// Forme courante et sa version (1 à la constitution).
     #[must_use]
     pub const fn forme(&self) -> (Forme, u64) {
-        (self.forme, self.version_de_forme)
+        (self.constitution.forme, PREMIERE_FORME)
     }
 
     /// Plafond de l'entité, relu par le cas d'usage pour `Plafonds.entite` (FR-E20).
     #[must_use]
     pub const fn plafond(&self) -> Niveau {
-        self.plafond
+        self.constitution.plafond
     }
 
     #[must_use]
-    pub fn organes(&self) -> &[Organe] {
+    pub const fn organes(&self) -> &[Organe] {
         &self.organes
     }
 
     #[must_use]
     pub const fn organe_designe(&self) -> TypeOrgane {
-        self.organe_designe
+        self.constitution.organe_designe
     }
 
     /// Les fondateurs cités, dans l'ordre de la proposition ; vrai si le fondateur a consenti.
@@ -170,4 +318,15 @@ impl Entite {
     pub fn mandats(&self) -> &[Mandat] {
         &self.mandats
     }
+}
+
+/// Juge un acte : la table (nature, puis situation), puis chaque garde de sa ligne.
+fn juger(
+    acte: Acte,
+    nature: NatureActeur,
+    situation: Situation,
+    garde: impl FnMut(&Garde) -> Result<(), ErreurDomaine>,
+) -> Result<(), ErreurDomaine> {
+    let (_, gardes) = regles::juger(acte, nature, situation)?;
+    gardes.iter().try_for_each(garde)
 }
