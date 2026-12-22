@@ -66,6 +66,11 @@ lier entite-postgres
 s="$(verify)"; c=$?
 if [ "$c" -ne 0 ] && grep -q "V5 le binaire de la tranche lie entite-postgres" <<<"$s"; then ok "verify : tranche qui lie entite-postgres → rouge « V5 »"; else ko "verify : entite-postgres non vu (code $c) $s"; fi
 
+# --- story E0.1 : V5 suit les dépendances transitives (entite-postgres lié par entite-application) ---
+mini; crates entite-application entite-postgres; dependre entite-application entite-postgres; lier entite-application
+s="$(verify)"; c=$?
+if [ "$c" -ne 0 ] && grep -q "V5 le binaire de la tranche lie entite-postgres" <<<"$s"; then ok "verify : entite-postgres lié par transitivité → rouge « V5 »"; else ko "verify : entite-postgres transitif non vu (code $c) $s"; fi
+
 # --- story E0.1 : le domaine de l'entité reste pur (V2), aucun OS ne dépend d'un autre ---
 for d in sqlx associe-domain deploiement-domain; do
   mini; crates entite-domain "$d"; dependre entite-domain "$d"

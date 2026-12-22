@@ -1057,3 +1057,30 @@ fichier = "harness/mutants.py"
 avant = 'PROTEGE = re.compile(r"^(SEC-\d{3}|R-[\w.-]+|FR-\d+[\w.-]*|FR-E\d{2}|NFR-E\d{2}|ADR-\d+|DoD-\d)$")'
 apres = 'PROTEGE = re.compile(r"^.+$")'
 tests = ["script:harness/autotest-protege.sh"]
+
+# Même règle : ni suffixe libre, ni saut de ligne final (constats 1 et 3 du gardien de tags, E0.1).
+[[mutant]]
+id = "M-R-mutants-protege-2"
+protege = "R-mutants-protege"
+fichier = "harness/mutants.py"
+avant = '|FR-E\d{2}|NFR-E\d{2}|'
+apres = '|FR-E\d{2}[\w.-]*|NFR-E\d{2}|'
+tests = ["script:harness/autotest-protege.sh"]
+
+[[mutant]]
+id = "M-R-mutants-protege-3"
+protege = "R-mutants-protege"
+fichier = "harness/mutants.py"
+avant = 'PROTEGE.fullmatch('
+apres = 'PROTEGE.match('
+tests = ["script:harness/autotest-protege.sh"]
+
+# Règle R-V5-transitive : V5 suit les dépendances des crates liés, pas seulement celles du binaire
+# (constat 2 du gardien de tags, E0.1).
+[[mutant]]
+id = "M-R-V5-transitive-1"
+protege = "R-V5-transitive"
+fichier = "harness/verify.sh"
+avant = 'pile.extend(locaux.get(n, ()))'
+apres = 'pass'
+tests = ["script:harness/autotest-tranche.sh"]

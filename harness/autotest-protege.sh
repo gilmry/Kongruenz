@@ -9,6 +9,8 @@
 #   @edge     "FR-E40" et "NFR-E13" (bornes hautes du PRD) admis ; "FR-001" (forme de la tranche)
 #             toujours admis ;
 #   @negative "FR-E1", "NFR-E5", "NFR-05", "FR-EX01" : catalogue mal formé (code 4), un cas chacun ;
+#   @security les voisins d'un motif trop large (trois chiffres, suffixe, préfixe, lettres, forme
+#             étrangère, saut de ligne final) : code 4, un cas chacun ;
 #   @security le message d'erreur nomme les deux formes ajoutées (le gate garde son pouvoir de
 #             rougir, et dit pourquoi).
 set -uo pipefail
@@ -35,7 +37,9 @@ for p in FR-E01 NFR-E05 FR-E40 NFR-E13 FR-001; do
   else ko "mutants : protege = \"$p\" refusé ou non joué (code $c) $s"; fi
 done
 
-for p in FR-E1 NFR-E5 NFR-05 FR-EX01; do
+# Un motif élargi de trop se voit à ses voisins : trois chiffres, suffixe, préfixe, lettres, forme
+# étrangère, saut de ligne final (que « $ » laisse passer hors fullmatch ; \n s'écrit en TOML).
+for p in FR-E1 NFR-E5 NFR-05 FR-EX01 FR-E001 NFR-E005 FR-E01x NFR-E05-a xFR-E01 NFR-EX01 XX-E01 'FR-E01\n'; do
   s="$(jouer "$p")"; c=$?
   if [ "$c" -eq 4 ] && grep -q "catalogue mal formé" <<<"$s"; then ok "mutants : protege = \"$p\" → catalogue mal formé (code 4)"
   else ko "mutants : protege = \"$p\" admis à tort (code $c, attendu 4) $s"; fi

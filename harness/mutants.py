@@ -61,7 +61,7 @@ def lire_catalogue(chemin: Path, racine: Path) -> tuple[list[dict], list[str]]:
         if m["id"] in vus:
             erreurs.append(f"{ou} : identifiant en double")
         vus.add(m["id"])
-        if not PROTEGE.match(m["protege"]):
+        if not PROTEGE.fullmatch(m["protege"]):
             erreurs.append(f"{ou} : `protege` nomme SEC-xxx, R-…, FR-…, FR-E<nn>, NFR-E<nn>, ADR-… ou DoD-n")
         par_exigence[m["protege"]] = par_exigence.get(m["protege"], 0) + 1
         if m["avant"] == m["apres"]:
