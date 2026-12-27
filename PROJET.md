@@ -241,6 +241,7 @@ parts d'OpenBao chiffrées dans `deploiement/poste-k3d/local/livre/` (ignoré pa
 | AAAA-MM-JJ | <ex. avis de sécurité> | <source déclarée> | <id> | exploitation · E1bis | mainteneur sécurité · correctif-securite | en cours / en attente (rang) / traité |
 | 2026-12-16 | avis de sécurité | base Trivy via gate plancher | CVE-2026-97044, 97047, 97048, 97049, 97053, 150246, 119586, 137717 (hautes) | exploitation · E1bis | mainteneur sécurité · correctif-securite | traité sur `correctif/images-2026-12-16` (non fusionné) ; arrêts C-6a à C-6c |
 | 2026-12-20 | avis de sécurité | base Trivy via gate plancher | CVE-2026-124747, 38754 (BusyBox), 113351, 115506, 117610, 118370, 137992 (libexpat1), 97050 (Go stdlib) (hautes) ; échéance de CVE-2025-68121 (gosu, critique) le 2026-12-26 | exploitation · E1bis | mainteneur sécurité · correctif-securite | traité sur `correctif/images-2026-12-20` (non fusionné) ; arrêts C-7a à C-7c |
+| 2026-12-27 | avis de sécurité | base Trivy via gate plancher | CVE-2026-146838 (glibc), 149235 (nss, nspr), 154739, 154740 (sqlite) (hautes), images keycloak et keycloak-operator 26.8.2 | exploitation · E1bis | mainteneur sécurité · correctif-securite | traité sur `correctif/keycloak-26.8.4` (non fusionné) : montée 26.8.4, trois exceptions Keycloak retirées ; verify, plancher, rendu, services 🟢 ; `terrain` non rejoué avec l'opérateur 26.8.4, grappe locale non relivrée |
 
 ## Reprises du kit
 
