@@ -17,7 +17,7 @@ cd "$KZ_RACINE"
 
 KZ_PG_IMAGE="${KZ_PG_IMAGE:-postgres:18-alpine}"
 KZ_BAO_IMAGE="${KZ_BAO_IMAGE:-quay.io/openbao/openbao:2.7.3}"
-KZ_KC_IMAGE="${KZ_KC_IMAGE:-quay.io/keycloak/keycloak:26.8.2}"
+KZ_KC_IMAGE="${KZ_KC_IMAGE:-quay.io/keycloak/keycloak:26.8.4}"
 LANCES=()
 nettoyer() {
   local c

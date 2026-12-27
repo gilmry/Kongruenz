@@ -1,5 +1,5 @@
 # Opérateur Keycloak (A-6, option 1) par ses manifestes officiels, copiés tels quels dans officiel/
-# (étiquette 26.8.2 de keycloak-k8s-resources, empreintes dans officiel/SHA256SUMS, vérifiées par le
+# (étiquette 26.8.4 de keycloak-k8s-resources, empreintes dans officiel/SHA256SUMS, vérifiées par le
 # gate `rendu`). Il ne surveille que son propre espace de noms : il vit donc dans `confiance`.
 # Seuls ajouts, sans rien relâcher :
 #   - espace `confiance` (le transformateur reprend celui du manifeste officiel) ;
@@ -42,7 +42,7 @@ patches:
               type: RuntimeDefault
           containers:
           - name: keycloak-operator
-            image: quay.io/keycloak/keycloak-operator:26.8.2@sha256:7ba23aab4239e2f272e32cae7068f83c755e949339e7fd4fdada3a701f4379c1
+            image: quay.io/keycloak/keycloak-operator:26.8.4@sha256:0463b4a4ec9ffe2b153a665e4ed9289cbd7f04dff3388125dbc64f6ec6fbbae7
             imagePullPolicy: IfNotPresent
             securityContext:
               allowPrivilegeEscalation: false

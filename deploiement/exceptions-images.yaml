@@ -133,27 +133,6 @@ vulnerabilities:
     constate_le: 2026-12-12
     expired_at: 2027-01-11
   - id: CVE-2026-136270
-    images: ["quay.io/keycloak/keycloak:26.8.2@sha256:b12c63c23040beff917078db3d32acfefae21383dc96362cd4b47dd7a9e3ec43"]
-    paths: ["quay.io/keycloak/keycloak:26.8.2@sha256:b12c63c23040beff917078db3d32acfefae21383dc96362cd4b47dd7a9e3ec43 (redhat 9.9)"]
-    statement: >-
-      HIGH dans quay.io/keycloak/keycloak:26.8.2@sha256:b12c63c23040beff917078db3d32acfefae21383dc96362cd4b47dd7a9e3ec43 (redhat 9.9) (glibc 2.34-290.el9_9 → 2.34-290.el9_9.2; glibc-common 2.34-290.el9_9 → 2.34-290.el9_9.2; glibc-langpack-en 2.34-290.el9_9 → 2.34-290.el9_9.2). Keycloak 26.8.2, dernière publication stable (opérateur à la même étiquette) au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
-    constate_le: 2026-12-12
-    expired_at: 2027-01-11
-  - id: CVE-2026-102554
-    images: ["quay.io/keycloak/keycloak:26.8.2@sha256:b12c63c23040beff917078db3d32acfefae21383dc96362cd4b47dd7a9e3ec43"]
-    paths: ["Java"]
-    statement: >-
-      HIGH dans Java (com.google.guava:guava 33.6.0-jre → 33.7.2-android). Keycloak 26.8.2, dernière publication stable (opérateur à la même étiquette) au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
-    constate_le: 2026-12-12
-    expired_at: 2027-01-11
-  - id: CVE-2026-136270
-    images: ["quay.io/keycloak/keycloak-operator:26.8.2@sha256:7ba23aab4239e2f272e32cae7068f83c755e949339e7fd4fdada3a701f4379c1"]
-    paths: ["quay.io/keycloak/keycloak-operator:26.8.2@sha256:7ba23aab4239e2f272e32cae7068f83c755e949339e7fd4fdada3a701f4379c1 (redhat 9.9)"]
-    statement: >-
-      HIGH dans quay.io/keycloak/keycloak-operator:26.8.2@sha256:7ba23aab4239e2f272e32cae7068f83c755e949339e7fd4fdada3a701f4379c1 (redhat 9.9) (glibc 2.34-290.el9_9 → 2.34-290.el9_9.2; glibc-common 2.34-290.el9_9 → 2.34-290.el9_9.2; glibc-langpack-en 2.34-290.el9_9 → 2.34-290.el9_9.2). Keycloak 26.8.2, dernière publication stable (opérateur à la même étiquette) au 2026-12-12 : aucune publication stable ne la corrige. Brique du terrain du poste, données fictives. Constat daté, pas une acceptation.
-    constate_le: 2026-12-12
-    expired_at: 2027-01-11
-  - id: CVE-2026-136270
     images: ["ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:d8fa1853a8fa8f124d1396b410ab1f94ba5d143dc631ce8b017e32122225e4b3"]
     paths: ["ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:d8fa1853a8fa8f124d1396b410ab1f94ba5d143dc631ce8b017e32122225e4b3 (debian 13.8)"]
     statement: >-
