@@ -1304,6 +1304,63 @@ apres = 'let _ = self.juger_droits(env, acte, du_role, maintenant).await;'
 tests = ["entite-application"]
 cwe = "CWE-209"
 
+# Droits jugés après la lecture : un porteur sans droit voit la panne du magasin.
+[[mutant]]
+id = "M-SEC-014-6"
+protege = "SEC-014"
+fichier = "modules/entite/entite-application/src/service.rs"
+avant = '''        self.juger_droits(env, acte, du_role, maintenant).await?;
+        let entrees = self.magasin.charger(&flux(id)).await?;
+'''
+apres = '''        let entrees = self.magasin.charger(&flux(id)).await?;
+        self.juger_droits(env, acte, du_role, maintenant).await?;
+'''
+tests = ["entite-application"]
+cwe = "CWE-209"
+
+# Idempotence lue avant le second jugement : l'accusé échappe au plafond de l'entité.
+[[mutant]]
+id = "M-SEC-014-7"
+protege = "SEC-014"
+fichier = "modules/entite/entite-application/src/service.rs"
+avant = '''        let de_l_entite = self.plafonds(existante.as_ref(), &c.charge);'''
+apres = '''        if let Some(a) = self.deja_traite(env.message_id()).await? {
+            return Ok(a);
+        }
+        let de_l_entite = self.plafonds(existante.as_ref(), &c.charge);'''
+tests = ["entite-application"]
+cwe = "CWE-862"
+
+# Premier jugement sans le plafond du rôle.
+[[mutant]]
+id = "M-SEC-017-5"
+protege = "SEC-017"
+fichier = "modules/entite/entite-application/src/service.rs"
+avant = '''        let du_role = Plafonds { role, entite: role };'''
+apres = '''        let haut = kongruenz_kernel::habilitation::Niveau(u8::MAX);
+        let _ = role;
+        let du_role = Plafonds {
+            role: haut,
+            entite: haut,
+        };'''
+tests = ["entite-application"]
+cwe = "CWE-863"
+
+# Révocations ignorées au second jugement : une session fermée entre-temps écrit un fait.
+[[mutant]]
+id = "M-SEC-001-E1"
+protege = "SEC-001"
+fichier = "modules/entite/entite-application/src/service.rs"
+avant = '''        self.juger_droits(env, acte, de_l_entite, maintenant)
+            .await?;'''
+apres = '''        if let Err(refus) = self.juger_droits(env, acte, de_l_entite, maintenant).await
+            && refus.code() != Some(contrat::CodeRefus::JetonRevoque)
+        {
+            return Err(refus);
+        }'''
+tests = ["entite-application"]
+cwe = "CWE-613"
+
 # Plafond de l'entité non relu de l'agrégat.
 [[mutant]]
 id = "M-SEC-017-4"

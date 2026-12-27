@@ -27,6 +27,7 @@ use kongruenz_kernel::enveloppe::{ActeurId, SessionId};
 use kongruenz_kernel::habilitation::Niveau;
 use kongruenz_kernel::revocation::{Deconnexion, Revocations};
 use kongruenz_kernel::time::OccurredAt;
+use kongruenz_memoire::RevocationsMemoire;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -898,9 +899,13 @@ async fn i2_fait_d_une_autre_entite_rend_le_flux_illisible() {
 
 /// Révoque la session de l'acteur `n`.
 async fn revoquer_session(b: &Banc, n: u32) {
+    fermer_session(&b.revocations, n).await;
+}
+
+async fn fermer_session(revocations: &RevocationsMemoire, n: u32) {
     let borne = OccurredAt(maintenant().0 + Duration::seconds(1));
     let sid = SessionId::try_from(format!("sid-fictif-{n}")).unwrap();
-    b.revocations
+    revocations
         .revoquer(Deconnexion::new(None, Some(sid), borne).unwrap())
         .await
         .unwrap();
@@ -966,6 +971,72 @@ async fn sec_001_jeton_revoque_dit_revoque_quel_que_soit_le_plafond() {
             }
         }
     }
+}
+
+// @security — SEC-014, SEC-017 : les droits se jugent avant la lecture elle-même, et pas seulement
+// avant le repli. Quand le magasin ne sait pas lire le flux, seul le porteur habilité voit la panne ;
+// un rôle au plafond trop bas reçoit son refus, comme un jeton sans portée.
+#[tokio::test]
+async fn sec_014_droits_juges_avant_que_le_magasin_lise() {
+    let b = Banc::new();
+    let e = id();
+    let p1 = b.fondateur(1).await;
+    let sans_portee = b.emetteur(1, Personne, &[]).await;
+    let plafonne = b.service_sous(Politique {
+        niveau_requis: Niveau(2),
+        plafond_role: Niveau(1),
+    });
+    b.magasin.illisible.store(true, Ordering::SeqCst);
+    for (c, acte) in [(proposer(e, &[1]), PROPOSER), (consentir(e), CONSENTIR)] {
+        assert_eq!(
+            b.executer(&c, &p1).await,
+            Err(ErreurCommande::ChaineIllisible),
+            "{acte}"
+        );
+        b.refusee(&c, &sans_portee, CodeRefus::HorsPortee, acte)
+            .await;
+        b.refusee_par(&plafonne, &c, &p1, CodeRefus::NiveauInsuffisant, acte)
+            .await;
+    }
+}
+
+// @security — SEC-001 : une session fermée pendant la lecture du flux est refusée. Les révocations
+// se relisent au second jugement : la commande n'écrit rien.
+#[tokio::test]
+async fn sec_001_session_revoquee_pendant_la_lecture_refusee() {
+    let b = Banc::new();
+    let e = id();
+    let p1 = b.fondateur(1).await;
+    b.executer(&proposer(e, &[1]), &p1).await.unwrap();
+    for (n, c, acte) in [
+        (2, proposer(id(), &[2]), PROPOSER),
+        (1, consentir(e), CONSENTIR),
+    ] {
+        let qui = b.fondateur(n).await;
+        let revocations = b.revocations.clone();
+        b.magasin.intercaler(
+            1,
+            Box::pin(async move { fermer_session(&revocations, n).await }),
+        );
+        b.refusee(&c, &qui, CodeRefus::JetonRevoque, acte).await;
+        assert!(!b.magasin.intercale_en_attente(), "{acte} : aucune lecture");
+    }
+}
+
+// @security — SEC-014, SEC-017, architecture § 3 : l'idempotence se lit après le second jugement. Un
+// message accepté, rejoué quand le niveau requis dépasse le plafond de l'entité, est refusé : son
+// accusé ne se rend pas.
+#[tokio::test]
+async fn sec_017_rejeu_sous_un_plafond_devenu_trop_bas_refuse() {
+    let b = Banc::new();
+    let p1 = b.fondateur(1).await;
+    let mut c = proposer(id(), &[1]);
+    c["charge"]["plafond"] = json!(1);
+    b.executer(&c, &p1).await.unwrap();
+    let strict = b.service_exigeant(2);
+    b.refusee_par(&strict, &c, &p1, CodeRefus::NiveauInsuffisant, "rejeu")
+        .await;
+    assert!(b.executer(&c, &p1).await.unwrap().doublon);
 }
 
 // @security — SEC-021 : au repli aussi, le type du fait et sa charge concordent. Un fait signé et

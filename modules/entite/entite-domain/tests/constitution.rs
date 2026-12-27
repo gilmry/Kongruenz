@@ -422,6 +422,21 @@ fn r7_fondateur_cite_deux_fois_refuse() {
     );
 }
 
+// @edge — R-7 : le doublon est vu où qu'il soit, ni seulement entre voisins, ni seulement avec le
+// premier fondateur.
+#[test]
+fn r7_fondateur_repete_a_toute_place_refuse() {
+    for (copie, original) in [(1, 0), (2, 0), (2, 1)] {
+        let mut c = constitution(3, &[1]);
+        c.fondateurs[copie] = c.fondateurs[original].clone();
+        assert_eq!(
+            Entite::proposer_constitution(None, Personne, e(), c),
+            Err(ErreurDomaine::ConstitutionIncoherente),
+            "{copie} répète {original}"
+        );
+    }
+}
+
 // @negative — R-8 : consentir à une entité inconnue.
 #[test]
 fn r8_consentement_a_une_entite_inconnue_refuse() {

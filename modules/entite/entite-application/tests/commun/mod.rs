@@ -66,6 +66,8 @@ pub struct Magasin {
     interne: MagasinAuditMemoire,
     entrees: Mutex<Vec<EntreeAudit>>,
     marques: Mutex<Vec<MessageId>>,
+    /// Toute lecture d'un flux échoue : une ligne hors forme en base.
+    pub illisible: AtomicBool,
 }
 
 impl Magasin {
@@ -114,6 +116,9 @@ impl Magasin {
 impl LectureAudit for Magasin {
     async fn charger(&self, flux: &StreamId) -> Result<Vec<EntreeAudit>, ErreurMagasin> {
         tokio::task::yield_now().await;
+        if self.illisible.load(Ordering::SeqCst) {
+            return Err(ErreurMagasin::Illisible);
+        }
         let lu = self.interne.charger(flux).await;
         self.apres_lecture().await;
         lu
