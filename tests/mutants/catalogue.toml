@@ -367,6 +367,16 @@ avant = "    if ! cmp -s \"$T/avant\" \"$T/descendu\"; then\n"
 apres = "    if false; then\n"
 tests = ["script:harness/autotest-plancher.sh"]
 
+# Base du gate migrations dérivée, locale (décision du PO du 2026-12-20, « Retirer gosu ») : absente du
+# poste, elle rougit sans être tirée d'un registre.
+[[mutant]]
+id = "M-03b-gosu-1"
+protege = "R-03b-gosu"
+fichier = "harness/plancher-migrations.sh"
+avant = "docker image inspect \"$KZ_PG_IMAGE\" >/dev/null 2>&1 || rouge"
+apres = "docker image inspect \"$KZ_PG_IMAGE\" >/dev/null 2>&1 || true"
+tests = ["script:harness/autotest-plancher.sh"]
+
 # Story 1.8 : vérificateur de jetons Keycloak (kongruenz-keycloak).
 [[mutant]]
 id = "M-FR-006-3"
@@ -937,3 +947,91 @@ fichier = "modules/deploiement/deploiement-application/src/vue.rs"
 avant = "        if e.version() != derniere.next() || e.hash_precedent != precedent {\n"
 apres = "        if e.version() != derniere.next() {\n"
 tests = ["deploiement-http::la_vue_refuse_une_autorisation_non_verifiee_ou_mal_chainee"]
+
+# Story L.4c — étiquette par commit des artefacts OCI (décision du PO du 2026-12-15, écart à Sluis
+# ADR-047 § 4, publication du harnais, ADR-014) : seule une révision propre reçoit l'étiquette de son commit.
+[[mutant]]
+id = "M-L4c-1"
+protege = "ADR-014"
+fichier = "harness/commun.sh"
+avant = "\"$c\" =~ ^[0-9a-f]{40}$ &&"
+apres = "\"$c\" =~ ^[0-9a-f]{40} &&"
+tests = ["script:harness/autotest-etiquette.sh"]
+
+[[mutant]]
+id = "M-L4c-2"
+protege = "ADR-014"
+fichier = "harness/commun.sh"
+avant = " && \"$c\" != 0000000000000000000000000000000000000000 ]]"
+apres = " ]]"
+tests = ["script:harness/autotest-etiquette.sh"]
+
+[[mutant]]
+id = "M-L4c-3"
+protege = "ADR-014"
+fichier = "harness/commun.sh"
+avant = "  [[ \"$1\" == *@sha1:* && "
+apres = "  [[ "
+tests = ["script:harness/autotest-etiquette.sh"]
+
+# Story L.5 : publier sans déployer (l'exécutant de Sluis déploie après consentement) et une version
+# de pile par commit (attente-4.5 E-12, fiche du 2026-12-15 n° 2). Règles nommées par la story.
+[[mutant]]
+id = "M-R-L5-1-1"
+protege = "R-L5-1"
+fichier = "harness/commun.sh"
+avant = "    [ \"${KZ_PUBLIER_SANS_DEV:-}\" = 1 ] && { echo \"étiquette « dev » laissée en place (publication sans déploiement)\"; return 0; }\n"
+apres = "\n"
+tests = ["script:harness/autotest-etiquette.sh"]
+
+[[mutant]]
+id = "M-R-L5-1-2"
+protege = "R-L5-1"
+fichier = "harness/commun.sh"
+avant = "  elif [ \"${KZ_PUBLIER_SANS_DEV:-}\" = 1 ]; then\n"
+apres = "  elif false; then\n"
+tests = ["script:harness/autotest-etiquette.sh"]
+
+[[mutant]]
+id = "M-R-L5-2-1"
+protege = "R-L5-2"
+fichier = "harness/commun.sh"
+avant = "printf '%s-g%s\\n' \"$1\" \"${e:0:12}\""
+apres = "printf '%s\\n' \"$1\""
+tests = ["script:harness/autotest-etiquette.sh"]
+
+# Arrêt L5-5 (décision du PO du 2026-12-16) : la livraison du harnais refuse une source épinglée
+# par une demande consentie, au lieu de ne rien déployer en silence.
+[[mutant]]
+id = "M-R-L5-5-1"
+protege = "R-L5-5"
+fichier = "harness/commun.sh"
+avant = "  [ -n \"${1:-}\" ]\n}\n"
+apres = "  false\n}\n"
+tests = ["script:harness/autotest-etiquette.sh"]
+
+[[mutant]]
+id = "M-R-L5-5-2"
+protege = "R-L5-5"
+fichier = "harness/livrer-applications.sh"
+avant = "  source_epinglee \"$emp_src\" && echec"
+apres = "  source_epinglee \"$emp_src\" && echo"
+tests = ["script:harness/autotest-etiquette.sh"]
+
+# Arbitrage du PO dans une exception d'image (décision du 2026-12-17) : une seule prolongation d'un
+# délai du plan, et seulement avec la décision citée.
+[[mutant]]
+id = "M-03b-arbitrage-1"
+protege = "R-03b-4"
+fichier = "harness/juge-images.py"
+avant = "        facteur = 2 if str(e.get(\"arbitrage\") or \"\").strip() else 1\n"
+apres = "        facteur = 3 if str(e.get(\"arbitrage\") or \"\").strip() else 1\n"
+tests = ["script:harness/autotest-plancher.sh"]
+
+[[mutant]]
+id = "M-03b-arbitrage-2"
+protege = "R-03b-4"
+fichier = "harness/juge-images.py"
+avant = "        facteur = 2 if str(e.get(\"arbitrage\") or \"\").strip() else 1\n"
+apres = "        facteur = 2\n"
+tests = ["script:harness/autotest-plancher.sh"]

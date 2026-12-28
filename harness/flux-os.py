@@ -24,6 +24,16 @@ Usage : flux-os.py <étape> ; environnement :
   relire <proposition>               story 4.6 : chaîne intacte, deux entrées (après restauration).
   absente <proposition>              story 4.6 : aucune entrée (écrite après l'instant restauré).
   refus       flux 4 seul (autotest : harness/autotest-livraison.sh).
+Story L.5 (déploiement consenti, ADR-019 ; harness/run-l5.sh), valeurs KZ_SECRET_AGENT_DEPLOIEMENT
+en plus, jamais affichée :
+  deploiement-demander <application> <révision>   l'agent demandeur (jeton machine du client
+              `deploiement-agent`) dépose `deploiement.demande.Demander` pour poste-k3d × dev ;
+              imprime « DEMANDE <id> ».
+  deploiement-autoriser <demande> <n>             personne-fictive-<n> autorise la cible de la vue :
+              refusée sans la portée `deploiement:autoriser:dev` (403 hors_portee), acceptée avec
+              (portée optionnelle demandée au moment de consentir, attente-l3 L3-5).
+  deploiement-etat <demande> <état> <entrées>     la vue rend <état>, chaîne intacte ; la
+              vérification du flux `deploiement.demande` rejoue <entrées> entrées, intacte.
 Sortie 0 si tout tient ; sinon 1 et la première attente déçue (jamais un jeton ni une valeur).
 """
 import json
@@ -102,6 +112,28 @@ def jeton_agent():
     if s != 200:
         raise Decu(f"jeton du client agent : HTTP {s}")
     consigner("jeton d'accès du client agent", v["access_token"])
+    return v["access_token"]
+
+
+def jeton_machine(client, variable):
+    """Jeton d'un client machine (client credentials) ; le secret vient de l'environnement."""
+    s, v = http("POST", f"{KC}/realms/{ROYAUME}/protocol/openid-connect/token",
+                {"grant_type": "client_credentials", "client_id": client,
+                 "client_secret": os.environ[variable]}, forme="form")
+    if s != 200:
+        raise Decu(f"jeton du client {client} : HTTP {s}")
+    consigner(f"jeton d'accès du client {client}", v["access_token"])
+    return v["access_token"]
+
+
+def jeton_personne_portee(n, portee):
+    """Jeton de personne-fictive-<n> qui demande en plus une portée optionnelle (L3-5)."""
+    s, v = http("POST", f"{KC}/realms/{ROYAUME}/protocol/openid-connect/token",
+                {"grant_type": "password", "client_id": "os-personne", "scope": portee,
+                 "username": f"personne-fictive-{n}", "password": os.environ[f"KZ_MDP_{n}"]}, forme="form")
+    if s != 200:
+        raise Decu(f"jeton de personne-fictive-{n} avec la portée {portee} : HTTP {s}")
+    consigner(f"jeton d'accès de personne-fictive-{n} ({portee})", v["access_token"])
     return v["access_token"]
 
 
@@ -274,6 +306,60 @@ def signataire_absent():
     attendre(s == 503 and code(r) == "signataire_indisponible", f"OpenBao scellé : HTTP {s} {code(r)} (attendu 503 signataire_indisponible)")
 
 
+def vue_deploiement(d, jeton):
+    s, v = http("GET", f"{OS}/v1/deploiements/{d}", jeton=jeton)
+    if s != 200:
+        raise Decu(f"vue de la demande {d} : HTTP {s}")
+    return v
+
+
+def vue_attendue(d, jeton, etat, delai=15):
+    debut, v = time.time(), None
+    while time.time() - debut < delai:
+        v = vue_deploiement(d, jeton)
+        if v["etat"] == etat:
+            return v
+        time.sleep(0.5)
+    raise Decu(f"vue de la demande {d} : « {(v or {}).get('etat')} », attendu « {etat} »")
+
+
+def deploiement_demander(application, revision):
+    ja = jeton_machine("deploiement-agent", "KZ_SECRET_AGENT_DEPLOIEMENT")
+    d = str(uuid.uuid4())
+    s, a = envoyer(ja, cmd("deploiement.demande.Demander", {
+        "demande_id": d, "application": application, "revision": revision,
+        "environnement": "dev", "substrat": "poste-k3d"}))
+    attendre(s == 202 and a and a.get("doublon") is False, f"demande de l'agent acceptée (202) : {application} @ {revision}")
+    v = vue_attendue(d, ja, "demandee")
+    attendre(v["chaine"]["resultat"] == "intacte", "la vue rend « demandee », chaîne intacte")
+    print(f"DEMANDE {d}")
+
+
+def deploiement_autoriser(d, n):
+    j, _ = jeton_personne(n)
+    v = vue_deploiement(d, j)
+    attendre(v["etat"] == "demandee", "la demande attend un consentement")
+    charge = dict(v["cible"], demande_id=d, autorisation="autoriser")
+    s, r = envoyer(j, cmd("deploiement.demande.Autoriser", charge))
+    attendre(s == 403 and code(r) == "hors_portee", f"personne-fictive-{n} sans la portée deploiement:autoriser:dev : 403 hors_portee")
+    attendre(verification("deploiement.demande", d, j)["entrees"] == 1, "aucune entrée écrite par le refus")
+    jp = jeton_personne_portee(n, "deploiement:autoriser:dev")
+    s, a = envoyer(jp, cmd("deploiement.demande.Autoriser", charge))
+    attendre(s == 202 and a and a.get("doublon") is False, f"consentement nommé de personne-fictive-{n} accepté (202)")
+    v = vue_attendue(d, j, "autorisee")
+    attendre(v["autorisation"]["cible"] == v["cible"], "la cible signée par l'autorisation est la cible demandée")
+
+
+def deploiement_etat(d, etat, entrees):
+    j, _ = jeton_personne(2)
+    v = vue_attendue(d, j, etat)
+    attendre(v["chaine"]["resultat"] == "intacte", f"la vue rend « {etat} », chaîne intacte")
+    w = verification("deploiement.demande", d, j)
+    attendre(w["resultat"] == "intacte" and w["entrees"] == entrees,
+             f"chaîne de la demande rejouée : « {w['resultat']} », {w['entrees']} entrée(s) (attendu : intacte, {entrees})")
+    print(f"CIBLE {v['cible']['application']} {v['cible']['revision']} ; ENTREES {w['entrees']} ; DERNIER-HASH {w.get('dernier_hash')}")
+
+
 def main(argv):
     try:
         if argv[:1] == ["flux"]:
@@ -288,6 +374,12 @@ def main(argv):
             relire(argv[1], 2)
         elif argv[:1] == ["absente"] and len(argv) == 2:
             relire(argv[1], 0)
+        elif argv[:1] == ["deploiement-demander"] and len(argv) == 3:
+            deploiement_demander(argv[1], argv[2])
+        elif argv[:1] == ["deploiement-autoriser"] and len(argv) == 3:
+            deploiement_autoriser(argv[1], argv[2])
+        elif argv[:1] == ["deploiement-etat"] and len(argv) == 4:
+            deploiement_etat(argv[1], argv[2], int(argv[3]))
         elif argv[:1] == ["signataire-absent"]:
             signataire_absent()
         else:
