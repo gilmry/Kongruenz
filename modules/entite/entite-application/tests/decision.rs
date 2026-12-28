@@ -902,8 +902,8 @@ async fn sec_014_sans_portee_un_flux_illisible_ne_se_voit_pas() {
 
 // @negative — R-14, décision du PO du 2026-12-28 : une proposition dont la décision et la qualité ou le
 // mandat à créer portent le même identifiant est refusée au dépôt, rien n'est écrit : adoptée, elle ne
-// pourrait pas s'exécuter. Les deux codes existants qui conviennent sont admis ici ; lequel est proposé au
-// registre (`PROJET.md`). La même, sous des identifiants distincts, passe.
+// pourrait pas s'exécuter. Le code est `schema_invalide`, comme en R-7 (PO, 2026-12-29). La même, sous des
+// identifiants distincts, passe.
 #[tokio::test]
 async fn proposition_dont_deux_identifiants_sont_egaux_refusee() {
     let b = Banc::new();
@@ -924,22 +924,37 @@ async fn proposition_dont_deux_identifiants_sont_egaux_refusee() {
         let distincte = x.proposer(&x.assemblee, &x.membre(1), &objet);
         let mut egale = distincte.clone();
         egale["charge"]["decision_id"] = objet[champ].clone();
-        let avant = b.magasin.ecritures();
-        let code = b
-            .executer(&egale, &p1)
-            .await
-            .expect_err("deux identifiants égaux")
-            .code();
-        assert!(
-            matches!(
-                code,
-                Some(CodeRefus::ConflitDeVersion | CodeRefus::SchemaInvalide)
-            ),
-            "{champ} : {code:?}"
-        );
-        assert_eq!(b.magasin.ecritures(), avant, "{champ} : une écriture");
+        b.refusee(&egale, &p1, CodeRefus::SchemaInvalide, champ)
+            .await;
         let mut distincte = distincte;
         distincte["message_id"] = json!(id().to_string());
         b.executer(&distincte, &p1).await.unwrap();
+    }
+}
+
+// @security — SEC-015, R-10, décision du PO du 2026-12-29 : dans une entité constituée, qui n'y tient aucun
+// titre reçoit `sans_titre`, que l'organe ou la décision visés existent ou non : le refus ne dit pas s'ils
+// existent. La règle vaut sous un titre inventé comme sous celui d'autrui.
+#[tokio::test]
+async fn sec_015_sans_titre_n_apprend_pas_si_l_objet_existe() {
+    let b = Banc::new();
+    let x = b.constituee().await;
+    let p9 = b.titulaire(9).await;
+    let d = decision_a_l_assemblee(&b, &x).await;
+    let inconnu = || json!(id().to_string());
+    let invente = json!({ "type": "qualite_de_membre", "id": inconnu() });
+    for titre in [x.membre(1), x.administrateur(1), invente] {
+        for (existe, organe, decision) in [
+            ("connu", x.assemblee.clone(), d.clone()),
+            ("inconnu", inconnu(), inconnu()),
+        ] {
+            for (acte, c) in [
+                ("proposer", x.proposer(&organe, &titre, &reference())),
+                ("voter", x.voter(&decision, &titre, "pour")),
+            ] {
+                let cas = format!("{acte}, objet {existe}, sous {titre}");
+                b.refusee(&c, &p9, CodeRefus::SansTitre, &cas).await;
+            }
+        }
     }
 }

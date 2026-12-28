@@ -944,3 +944,32 @@ fn durcir_le_plafond_de_l_assemblee_generale_proposable() {
         assert_eq!(proposer(&x, 1, &p), Ok(fait(p)));
     }
 }
+
+// @security — SEC-015, décision du PO du 2026-12-29 : dans une entité constituée, qui n'y tient aucun titre
+// reçoit `SansTitre`, que l'organe, la décision, l'objet ou `corrige` existent ou non. Qui en tient un
+// apprend encore qu'ils sont inconnus (R-13, R-15).
+#[test]
+fn sec_015_sans_titre_que_l_objet_existe_ou_non() {
+    let x = repliee(&faits_avec_decisions());
+    let organe_inconnu = OrganeId::from_uuid(inconnu());
+    let decision_inconnue = DecisionId::from_uuid(inconnu());
+    let titre_invente = Titre::QualiteDeMembre(QualiteId::from_uuid(inconnu()));
+    for titre in [q(1), m(1), titre_invente] {
+        for organe_id in [assemblee(), organe_inconnu] {
+            for corrige in [None, Some(decision_inconnue)] {
+                let p = Proposition {
+                    corrige,
+                    ..proposition(3, organe_id, titre)
+                };
+                assert_eq!(proposer(&x, 9, &p), Err(ErreurDomaine::SansTitre), "{p:?}");
+            }
+        }
+        for d in [decision(1), decision_inconnue] {
+            assert_eq!(
+                voter(&x, 9, d, titre, ValeurVoix::Pour),
+                Err(ErreurDomaine::SansTitre),
+                "{d:?} {titre:?}"
+            );
+        }
+    }
+}
