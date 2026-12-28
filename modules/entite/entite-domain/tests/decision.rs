@@ -712,26 +712,27 @@ fn r14_qualite_ou_mandat_a_creer_deja_utilise_refuse() {
     }
 }
 
-// @negative — R-14 (lecture stricte de « déjà utilisé dans l'entité », en attente dans `PROJET.md`) :
-// l'identifiant d'un objet d'un autre genre (organe, qualité, mandat, décision) est pris aussi.
+// @negative — R-14 (« déjà utilisé dans l'entité », décision du PO du 2026-12-28) : l'identifiant d'un
+// objet d'un autre genre (organe, qualité, mandat, décision) est pris aussi.
 #[test]
 fn r14_identifiant_d_un_autre_genre_refuse() {
     let x = repliee(&faits_avec_decisions());
     let base = || proposition(3, assemblee(), q(1));
-    let (organe, qualite_1, mandat_1, decision_1) = (
+    let (ag, adm, qualite_1, mandat_1, decision_1) = (
         *assemblee().as_uuid(),
+        *administration().as_uuid(),
         *qualite(1).as_uuid(),
         *mandat(1).as_uuid(),
         *decision(1).as_uuid(),
     );
     let mut cas = Vec::new();
-    for pris in [organe, qualite_1, mandat_1] {
+    for pris in [ag, adm, qualite_1, mandat_1] {
         cas.push(Proposition {
             decision_id: DecisionId::from_uuid(pris),
             ..base()
         });
     }
-    for pris in [organe, mandat_1, decision_1] {
+    for pris in [ag, adm, mandat_1, decision_1] {
         cas.push(Proposition {
             objet: Objet::AdmettreMembre {
                 personne: personne(9),
@@ -740,7 +741,7 @@ fn r14_identifiant_d_un_autre_genre_refuse() {
             ..base()
         });
     }
-    for pris in [organe, qualite_1, decision_1] {
+    for pris in [ag, adm, qualite_1, decision_1] {
         cas.push(Proposition {
             objet: Objet::OuvrirMandat {
                 organe_id: administration(),
@@ -924,5 +925,22 @@ fn suite_invalide_refusee_au_repli() {
         (suite(vec![d(), v(pour), v(pour)]), TransitionInvalide),
     ] {
         assert_eq!(Entite::replier(e(), &faits), Err(attendu), "{faits:?}");
+    }
+}
+
+// @edge — FR-E10, I-13 : durcir le plafond de l'assemblée générale se propose, dans l'un et l'autre organe,
+// comme celui de l'administration. Contrairement au mandat (R-19), aucun organe n'en est exclu.
+#[test]
+fn durcir_le_plafond_de_l_assemblee_generale_proposable() {
+    let x = constituee();
+    for (organe_id, titre) in [(assemblee(), q(1)), (administration(), m(1))] {
+        let p = Proposition {
+            objet: Objet::DurcirPlafond {
+                organe_id: assemblee(),
+                plafond: Niveau(2),
+            },
+            ..proposition(1, organe_id, titre)
+        };
+        assert_eq!(proposer(&x, 1, &p), Ok(fait(p)));
     }
 }

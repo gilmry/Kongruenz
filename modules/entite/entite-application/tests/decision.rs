@@ -19,8 +19,8 @@ use commun::{
 };
 use entite_application::{Emetteur, ErreurCommande};
 use entite_domain::{
-    DecisionOrgane, EtatDecision, Forme, MandatId, Objet, OrganeId, Pays, QualiteId, TypeForme,
-    ValeurVoix,
+    DecisionOrgane, EtatDecision, Forme, MandatId, Objet, OrganeId, Pays, QualiteId, Titre,
+    TypeForme, ValeurVoix,
 };
 use kongruenz_contrat as contrat;
 use kongruenz_contrat::{CodeRefus, TypeMessage};
@@ -737,5 +737,209 @@ fn chaque_refus_nouveau_a_son_code() {
         (D::OrganeInadmis, CodeRefus::OrganeInadmis),
     ] {
         assert_eq!(ErreurCommande::Domaine(e).code(), Some(code), "{e:?}");
+    }
+}
+
+// @security — SEC-016, I-10, R-21, R-25 : « pour » et « contre » en concurrence sous le même titre, dans
+// les deux ordres d'envoi. Une seule passe ; l'autre reçoit `conflit_de_version`, puis
+// `voix_deja_exprimee` au renvoi, jamais un doublon, qui ferait croire sa voix comptée. La voix gardée
+// est celle de l'envoi accepté.
+#[tokio::test]
+async fn sec_016_deux_valeurs_concurrentes_sous_un_titre() {
+    for [une, autre] in [["pour", "contre"], ["contre", "pour"]] {
+        let b = Banc::new();
+        let x = b.constituee().await;
+        let p2 = b.titulaire(2).await;
+        let d = decision_a_l_assemblee(&b, &x).await;
+        let (c1, c2) = (
+            x.voter(&d, &x.membre(2), une),
+            x.voter(&d, &x.membre(2), autre),
+        );
+        let avant = b.magasin.ecritures();
+        let (r1, r2) = tokio::join!(b.executer(&c1, &p2), b.executer(&c2, &p2));
+        assert!(r1.is_ok() != r2.is_ok(), "{r1:?} {r2:?}");
+        assert_eq!(b.magasin.ecritures(), (avant.0 + 1, avant.1 + 1));
+        let (accepte, refus, perdant, gardee) = if r1.is_ok() {
+            (r1, r2, &c2, une)
+        } else {
+            (r2, r1, &c1, autre)
+        };
+        assert!(!accepte.unwrap().doublon);
+        assert_eq!(refus.unwrap_err().code(), Some(CodeRefus::ConflitDeVersion));
+        b.refusee(perdant, &p2, CodeRefus::VoixDejaExprimee, "renvoyée")
+            .await;
+        let attendue = if gardee == "pour" {
+            ValeurVoix::Pour
+        } else {
+            ValeurVoix::Contre
+        };
+        let lues: Vec<_> = decisions(&b, &x).await[0]
+            .voix
+            .iter()
+            .map(|v| v.valeur)
+            .collect();
+        assert_eq!(lues, [attendue]);
+    }
+}
+
+// @happy — FR-E11 : les trois valeurs d'une voix, abstention comprise, se relisent de la chaîne telles
+// qu'elles ont été exprimées, chacune sous le titre de qui l'a exprimée.
+#[tokio::test]
+async fn les_trois_valeurs_de_voix_relues_de_la_chaine() {
+    let b = Banc::new();
+    let x = b.constituee().await;
+    let d = decision_a_l_assemblee(&b, &x).await;
+    let cas = [
+        ("pour", ValeurVoix::Pour),
+        ("contre", ValeurVoix::Contre),
+        ("abstention", ValeurVoix::Abstention),
+    ];
+    for (n, (voix, _)) in (1..).zip(&cas) {
+        let c = x.voter(&d, &x.membre(n), voix);
+        let qui = b.titulaire(u32::try_from(n).unwrap()).await;
+        b.executer(&c, &qui).await.unwrap();
+    }
+    let lues: Vec<_> = decisions(&b, &x).await[0]
+        .voix
+        .iter()
+        .map(|v| (v.titre, v.valeur))
+        .collect();
+    let attendues: Vec<_> = (1..)
+        .zip(&cas)
+        .map(|(n, (_, valeur))| {
+            let titre = Titre::QualiteDeMembre(QualiteId::from_uuid(uuid(&x.qualite(n))));
+            (titre, *valeur)
+        })
+        .collect();
+    assert_eq!(lues, attendues);
+}
+
+// @edge — NFR-E04 : le même message, renvoyé tel quel par la même personne une fois traité, rend
+// l'accusé d'origine marqué doublon et n'écrit rien. Une proposition n'y est pas prise pour un
+// `decision_id` déjà utilisé.
+#[tokio::test]
+async fn nfr_e04_rejeu_successif_rend_l_accuse_d_origine() {
+    let b = Banc::new();
+    let x = b.constituee().await;
+    let p1 = b.titulaire(1).await;
+    let d = decision_a_l_assemblee(&b, &x).await;
+    for (c, cas) in les_deux(&x, &d) {
+        let origine = b.executer(&c, &p1).await.unwrap();
+        assert!(!origine.doublon, "{cas}");
+        let avant = b.magasin.ecritures();
+        for _ in 0..2 {
+            let attendu = contrat::Accuse {
+                doublon: true,
+                ..origine.clone()
+            };
+            assert_eq!(b.executer(&c, &p1).await, Ok(attendu), "{cas}");
+        }
+        assert_eq!(b.magasin.ecritures(), avant, "{cas} : une écriture");
+    }
+}
+
+// @negative — I-2 : une décision ou une voix signée et chaînée au flux d'une entité, mais dont la charge
+// en nomme une autre, rend la chaîne illisible : une panne, sans code. La même charge, au nom de
+// l'entité du flux, se relit.
+#[tokio::test]
+async fn i2_decision_ou_voix_d_une_autre_entite_rend_le_flux_illisible() {
+    let b = Banc::new();
+    let p1 = b.titulaire(1).await;
+    for rang in [0, 1] {
+        for etranger in [false, true] {
+            let x = b.constituee().await;
+            let d = decision_a_l_assemblee(&b, &x).await;
+            let commandes = les_deux(&x, &d);
+            let (c, cas) = &commandes[rang];
+            let fait = [
+                TypeMessage::EntiteDecisionProposee,
+                TypeMessage::EntiteVoixExprimee,
+            ][rang];
+            let mut charge = c["charge"].clone();
+            if etranger {
+                charge["entite_id"] = json!(id().to_string());
+            }
+            b.pousser(x.entite, fait, charge, 1).await;
+            let lue = b.service.entite(x.entite).await;
+            if !etranger {
+                assert!(lue.is_ok(), "{cas} : {lue:?}");
+                continue;
+            }
+            assert_eq!(lue, Err(ErreurCommande::ChaineIllisible), "{cas}");
+            let avant = b.magasin.ecritures();
+            let suite = x.voter(&d, &x.membre(1), "pour");
+            assert_eq!(
+                b.executer(&suite, &p1).await,
+                Err(ErreurCommande::ChaineIllisible),
+                "{cas}"
+            );
+            assert_eq!(b.magasin.ecritures(), avant, "{cas} : une écriture");
+        }
+    }
+}
+
+// @security — SEC-014, SEC-001 : les droits se jugent avant la lecture du flux. Quand il est illisible,
+// un jeton sans la portée de l'acte reçoit `hors_portee`, jamais la panne ; seul le porteur habilité la
+// voit.
+#[tokio::test]
+async fn sec_014_sans_portee_un_flux_illisible_ne_se_voit_pas() {
+    let b = Banc::new();
+    let x = b.constituee().await;
+    let p1 = b.titulaire(1).await;
+    let d = decision_a_l_assemblee(&b, &x).await;
+    let sans_portee = b.emetteur(1, Personne, &[]).await;
+    b.magasin.illisible.store(true, Ordering::SeqCst);
+    for (c, cas) in les_deux(&x, &d) {
+        b.refusee(&c, &sans_portee, CodeRefus::HorsPortee, cas)
+            .await;
+        assert_eq!(
+            b.executer(&c, &p1).await,
+            Err(ErreurCommande::ChaineIllisible),
+            "{cas}"
+        );
+    }
+}
+
+// @negative — R-14, décision du PO du 2026-12-28 : une proposition dont la décision et la qualité ou le
+// mandat à créer portent le même identifiant est refusée au dépôt, rien n'est écrit : adoptée, elle ne
+// pourrait pas s'exécuter. Les deux codes existants qui conviennent sont admis ici ; lequel est proposé au
+// registre (`PROJET.md`). La même, sous des identifiants distincts, passe.
+#[tokio::test]
+async fn proposition_dont_deux_identifiants_sont_egaux_refusee() {
+    let b = Banc::new();
+    let x = b.constituee().await;
+    let p1 = b.titulaire(1).await;
+    for (champ, objet) in [
+        (
+            "qualite_id",
+            json!({ "type": "admettre_membre", "personne": personne(9),
+                    "qualite_id": id().to_string() }),
+        ),
+        (
+            "mandat_id",
+            json!({ "type": "ouvrir_mandat", "organe_id": x.administration,
+                    "personne": personne(3), "mandat_id": id().to_string() }),
+        ),
+    ] {
+        let distincte = x.proposer(&x.assemblee, &x.membre(1), &objet);
+        let mut egale = distincte.clone();
+        egale["charge"]["decision_id"] = objet[champ].clone();
+        let avant = b.magasin.ecritures();
+        let code = b
+            .executer(&egale, &p1)
+            .await
+            .expect_err("deux identifiants égaux")
+            .code();
+        assert!(
+            matches!(
+                code,
+                Some(CodeRefus::ConflitDeVersion | CodeRefus::SchemaInvalide)
+            ),
+            "{champ} : {code:?}"
+        );
+        assert_eq!(b.magasin.ecritures(), avant, "{champ} : une écriture");
+        let mut distincte = distincte;
+        distincte["message_id"] = json!(id().to_string());
+        b.executer(&distincte, &p1).await.unwrap();
     }
 }
