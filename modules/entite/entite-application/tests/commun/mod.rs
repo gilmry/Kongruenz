@@ -435,3 +435,104 @@ pub fn proposer(entite: Uuid, fondateurs: &[u32]) -> Value {
 pub fn consentir(entite: Uuid) -> Value {
     commande(CONSENTIR, &charge_consentir(entite))
 }
+
+/// Portées des deux actes de la décision (story E3.1).
+pub const PORTEE_PROPOSER: &str = "entite:proposer";
+pub const PORTEE_VOTER: &str = "entite:voter";
+
+pub const PROPOSER_DECISION: &str = "entite.entite.ProposerDecision";
+pub const VOTER: &str = "entite.entite.Voter";
+
+/// Une entité constituée : 1, 2 et 3 membres, 1 et 2 administrateurs. 3 n'a voix qu'à l'assemblée
+/// générale, 9 n'est rien.
+pub struct Constituee {
+    pub entite: Uuid,
+    /// Identifiants des deux organes.
+    pub assemblee: Value,
+    pub administration: Value,
+    charge: Value,
+}
+
+impl Constituee {
+    /// L'identifiant de la qualité de membre de `n`.
+    pub fn qualite(&self, n: usize) -> Value {
+        self.charge["qualites"][n - 1].clone()
+    }
+
+    /// L'identifiant du mandat de l'administrateur `n`.
+    pub fn mandat(&self, n: usize) -> Value {
+        self.charge["administrateurs_initiaux"][n - 1]["mandat_id"].clone()
+    }
+
+    /// Le titre de `n` à l'assemblée générale : sa qualité de membre.
+    pub fn membre(&self, n: usize) -> Value {
+        json!({ "type": "qualite_de_membre", "id": self.qualite(n) })
+    }
+
+    /// Le titre de `n` à l'administration : son mandat.
+    pub fn administrateur(&self, n: usize) -> Value {
+        json!({ "type": "mandat", "id": self.mandat(n) })
+    }
+
+    /// `ProposerDecision` de `objet`, sous un message et un `decision_id` neufs.
+    pub fn proposer(&self, organe: &Value, titre: &Value, objet: &Value) -> Value {
+        commande(
+            PROPOSER_DECISION,
+            &json!({ "entite_id": self.entite.to_string(), "decision_id": id().to_string(),
+                     "organe_id": organe, "titre": titre, "objet": objet }),
+        )
+    }
+
+    /// `Voter` sur `decision`, sous un message neuf.
+    pub fn voter(&self, decision: &Value, titre: &Value, voix: &str) -> Value {
+        commande(
+            VOTER,
+            &json!({ "entite_id": self.entite.to_string(), "decision_id": decision,
+                     "titre": titre, "voix": voix }),
+        )
+    }
+}
+
+/// Un objet qui ne s'exécute pas : un document fictif, par son empreinte.
+pub fn reference() -> Value {
+    json!({ "type": "reference",
+            "reference": { "espace": "document", "identifiant": "note-fictive-1",
+                           "empreinte": "ab".repeat(32) } })
+}
+
+impl Banc {
+    /// Constitue une entité au plafond `plafond` : quatre faits au flux.
+    pub async fn constituee_au_plafond(&self, plafond: u8) -> Constituee {
+        let entite = id();
+        let mut charge = charge_proposer(entite, &[1, 2, 3]);
+        charge["plafond"] = json!(plafond);
+        charge["administrateurs_initiaux"] = json!([
+            { "personne": personne(1), "mandat_id": id().to_string() },
+            { "personne": personne(2), "mandat_id": id().to_string() },
+        ]);
+        let p1 = self.fondateur(1).await;
+        self.executer(&commande(PROPOSER, &charge), &p1)
+            .await
+            .unwrap();
+        for n in 1..=3 {
+            let p = self.fondateur(n).await;
+            self.executer(&consentir(entite), &p).await.unwrap();
+        }
+        Constituee {
+            entite,
+            assemblee: charge["organes"]["assemblee_generale"].clone(),
+            administration: charge["organes"]["organe_administration"].clone(),
+            charge,
+        }
+    }
+
+    pub async fn constituee(&self) -> Constituee {
+        self.constituee_au_plafond(3).await
+    }
+
+    /// La personne `n`, portées `entite:proposer` et `entite:voter`, niveau 2.
+    pub async fn titulaire(&self, n: u32) -> Emetteur {
+        self.emetteur(n, NatureActeur::Personne, &[PORTEE_PROPOSER, PORTEE_VOTER])
+            .await
+    }
+}

@@ -10,6 +10,7 @@ use kongruenz_kernel::habilitation::Niveau;
 use crate::constitution::{
     Constitution, EntiteId, Forme, MandatId, OrganeId, QualiteId, TypeOrgane,
 };
+use crate::decision::{DecisionId, DecisionOrgane, Proposition, Titre, ValeurVoix};
 use crate::regles::{self, Acte, Garde, Situation};
 use crate::{Decision, ErreurDomaine, ErreurRepli};
 
@@ -27,6 +28,18 @@ pub enum FaitEntite {
         entite_id: EntiteId,
         fondateur: ActeurId,
     },
+    /// Une décision soumise à un organe.
+    DecisionProposee {
+        entite_id: EntiteId,
+        proposition: Proposition,
+    },
+    /// Une voix, sous le titre qui la porte.
+    VoixExprimee {
+        entite_id: EntiteId,
+        decision_id: DecisionId,
+        titre: Titre,
+        valeur: ValeurVoix,
+    },
 }
 
 impl FaitEntite {
@@ -35,7 +48,9 @@ impl FaitEntite {
     pub const fn entite_id(&self) -> EntiteId {
         match self {
             Self::ConstitutionProposee { entite_id, .. }
-            | Self::ConstitutionConsentie { entite_id, .. } => *entite_id,
+            | Self::ConstitutionConsentie { entite_id, .. }
+            | Self::DecisionProposee { entite_id, .. }
+            | Self::VoixExprimee { entite_id, .. } => *entite_id,
         }
     }
 }
@@ -88,6 +103,7 @@ pub struct Entite {
     consentements: Vec<(ActeurId, Version)>,
     qualites: Vec<QualiteDeMembre>,
     mandats: Vec<Mandat>,
+    decisions: Vec<DecisionOrgane>,
 }
 
 impl Entite {
@@ -121,6 +137,9 @@ impl Entite {
                 (FaitEntite::ConstitutionConsentie { fondateur, .. }, Some(e)) => {
                     e.recevoir_consentement(fondateur)?;
                 }
+                (FaitEntite::DecisionProposee { .. } | FaitEntite::VoixExprimee { .. }, _) => {
+                    return Err(ErreurRepli::PasEncoreEcrit);
+                }
             }
         }
         Ok(entite)
@@ -147,6 +166,7 @@ impl Entite {
             consentements: Vec::new(),
             qualites: Vec::new(),
             mandats: Vec::new(),
+            decisions: Vec::new(),
         }
     }
 
@@ -265,6 +285,37 @@ impl Entite {
         ))
     }
 
+    /// Proposer une décision à un organe, sous un titre qui y donne voix à l'acteur.
+    ///
+    /// # Errors
+    /// Nature non admise ; entité, organe, décision corrigée ou objet cité inconnus ; acteur sans
+    /// titre dans l'organe ; identifiant déjà pris ; objet qu'on sait déjà inexécutable.
+    pub const fn proposer_decision(
+        _existante: Option<&Self>,
+        _acteur: &ActeurId,
+        _nature: NatureActeur,
+        _proposition: &Proposition,
+    ) -> Result<FaitEntite, ErreurDomaine> {
+        Err(ErreurDomaine::PasEncoreEcrit)
+    }
+
+    /// Exprimer une voix sous un titre. La première est définitive ; la même valeur renvoyée est sans
+    /// effet.
+    ///
+    /// # Errors
+    /// Nature non admise ; entité ou décision inconnues ; acteur sans titre dans l'organe de la
+    /// décision ; voix différente déjà exprimée sous ce titre.
+    pub const fn voter(
+        _existante: Option<&Self>,
+        _acteur: &ActeurId,
+        _nature: NatureActeur,
+        _decision_id: DecisionId,
+        _titre: Titre,
+        _valeur: ValeurVoix,
+    ) -> Result<Decision<FaitEntite>, ErreurDomaine> {
+        Err(ErreurDomaine::PasEncoreEcrit)
+    }
+
     #[must_use]
     pub const fn entite_id(&self) -> EntiteId {
         self.id
@@ -317,6 +368,12 @@ impl Entite {
     #[must_use]
     pub fn mandats(&self) -> &[Mandat] {
         &self.mandats
+    }
+
+    /// Les décisions soumises aux organes, dans l'ordre de leur proposition.
+    #[must_use]
+    pub fn decisions(&self) -> &[DecisionOrgane] {
+        &self.decisions
     }
 }
 

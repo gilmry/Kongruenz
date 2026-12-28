@@ -80,7 +80,15 @@ impl ErreurCommande {
                 Some(C::ConflitDeVersion)
             }
             Self::SignataireIndisponible => Some(C::SignataireIndisponible),
-            Self::Magasin | Self::ChaineIllisible => None,
+            Self::Magasin
+            | Self::ChaineIllisible
+            // Rouge de E3.1 : codes à écrire au vert.
+            | Self::Domaine(
+                ErreurDomaine::VoixDejaExprimee
+                | ErreurDomaine::TitreDejaOuvert
+                | ErreurDomaine::OrganeInadmis
+                | ErreurDomaine::PasEncoreEcrit,
+            ) => None,
         }
     }
 }

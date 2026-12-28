@@ -407,6 +407,29 @@ impl Banc {
     }
 }
 
+/// `ProposerDecision` d'une référence à un document fictif, sous un `decision_id` neuf.
+pub fn proposer_decision(entite: Uuid, organe: &Value, titre: &Value) -> Value {
+    commande(
+        "entite.entite.ProposerDecision",
+        &json!({
+            "entite_id": entite.to_string(),
+            "decision_id": Uuid::now_v7().to_string(),
+            "organe_id": organe,
+            "titre": titre,
+            "objet": { "type": "reference",
+                       "reference": { "espace": "document", "identifiant": "note-fictive-1" } }
+        }),
+    )
+}
+
+pub fn voter(entite: Uuid, decision: &Value, titre: &Value, voix: &str) -> Value {
+    commande(
+        "entite.entite.Voter",
+        &json!({ "entite_id": entite.to_string(), "decision_id": decision, "titre": titre,
+                 "voix": voix }),
+    )
+}
+
 pub fn personne(n: u32) -> String {
     format!("sujet-fictif-{n}")
 }

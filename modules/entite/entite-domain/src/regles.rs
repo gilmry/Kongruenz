@@ -13,11 +13,18 @@ use crate::ErreurDomaine;
 pub enum Acte {
     ProposerConstitution,
     ConsentirConstitution,
+    ProposerDecision,
+    Voter,
 }
 
 impl Acte {
     /// Les actes servis.
-    pub const TOUS: [Self; 2] = [Self::ProposerConstitution, Self::ConsentirConstitution];
+    pub const TOUS: [Self; 4] = [
+        Self::ProposerConstitution,
+        Self::ConsentirConstitution,
+        Self::ProposerDecision,
+        Self::Voter,
+    ];
 }
 
 /// La situation d'une entité, vue depuis l'acte reçu.

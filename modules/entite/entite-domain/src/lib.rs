@@ -11,12 +11,16 @@ use kongruenz_kernel::event_store::Version;
 use thiserror::Error;
 
 pub mod constitution;
+pub mod decision;
 pub mod entite;
 pub mod regles;
 
 pub use constitution::{
     AdministrateurInitial, Constitution, EntiteId, Forme, MandatId, OrganeId, Pays, QualiteId,
     TypeForme, TypeOrgane,
+};
+pub use decision::{
+    DecisionId, DecisionOrgane, EtatDecision, Objet, Proposition, Titre, ValeurVoix, Voix,
 };
 pub use entite::{Entite, FaitEntite, Mandat, Organe, QualiteDeMembre, SituationEntite};
 pub use regles::Acte;
@@ -42,6 +46,18 @@ pub enum ErreurDomaine {
     /// R-7 : la charge est bien formée, la structure proposée se contredit.
     #[error("constitution incohérente")]
     ConstitutionIncoherente,
+    /// R-21 : une seconde voix, différente, sous le même titre.
+    #[error("voix déjà exprimée sous ce titre")]
+    VoixDejaExprimee,
+    /// R-17, R-18 : la personne tient déjà cette qualité, ou un mandat dans cet organe.
+    #[error("titre déjà ouvert pour cette personne")]
+    TitreDejaOuvert,
+    /// R-19 : un mandat demandé dans un organe qui n'en porte pas.
+    #[error("organe sans mandat")]
+    OrganeInadmis,
+    /// Rouge de E3.1 : signature sans règle. Retiré au vert.
+    #[error("pas encore écrit")]
+    PasEncoreEcrit,
 }
 
 /// Suite de faits qui ne se replie pas : la chaîne lue n'est pas celle d'une entité valide.
@@ -56,6 +72,9 @@ pub enum ErreurRepli {
     AutreEntite,
     #[error("transition hors de la table des actes")]
     TransitionInvalide,
+    /// Rouge de E3.1 : les faits d'une décision ne se replient pas encore. Retiré au vert.
+    #[error("pas encore écrit")]
+    PasEncoreEcrit,
 }
 
 /// Résultat d'une décision : un nouveau fait, ou aucun effet (l'acte est déjà tenu par le fait de

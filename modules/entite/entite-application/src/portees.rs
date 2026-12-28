@@ -29,6 +29,8 @@ pub const fn fait_de(acte: Acte) -> T {
     match acte {
         Acte::ProposerConstitution => T::EntiteConstitutionProposee,
         Acte::ConsentirConstitution => T::EntiteConstitutionConsentie,
+        Acte::ProposerDecision => T::EntiteDecisionProposee,
+        Acte::Voter => T::EntiteVoixExprimee,
     }
 }
 
@@ -37,5 +39,7 @@ pub const fn fait_de(acte: Acte) -> T {
 pub const fn portee_exigee(acte: Acte) -> &'static str {
     match acte {
         Acte::ProposerConstitution | Acte::ConsentirConstitution => PORTEE_CONSTITUER,
+        // Rouge de E3.1 : aucune portée, donc aucun droit. Les deux types ne sont pas servis (`acte_de`).
+        Acte::ProposerDecision | Acte::Voter => "",
     }
 }

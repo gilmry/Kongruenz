@@ -357,8 +357,8 @@ async fn vue_reconstruite_au_redemarrage(
 // @happy @security — TE-E08 (story E1.1, SEC-014) : l'OS d'entité est monté au binaire. Ses commandes
 // arrivent à ses cas d'usage, sous les habilitations déposées par la vérification du jeton : une
 // personne sans la portée reçoit `hors_portee`, un agent `acteur_non_humain`. Non monté, l'associé
-// répondrait `type_inconnu` ; monté sur d'autres habilitations, `jeton_absent`. Une commande que E1.1
-// ne sert pas reste `type_inconnu`. Le royaume d'essai n'accorde pas encore les portées `entite:*`
+// répondrait `type_inconnu` ; monté sur d'autres habilitations, `jeton_absent`. Une commande que
+// ni E1.1 ni E3.1 ne sert reste `type_inconnu`. Le royaume d'essai n'accorde pas encore les portées `entite:*`
 // (story E5.2) : la constitution acceptée contre les vrais services se joue là.
 #[tokio::test]
 #[ignore = "service : KZ_SERVICES (harness/run-services.sh)"]
@@ -381,7 +381,17 @@ async fn entite_branchee_sur_les_services() {
         "entite.entite.ConsentirConstitution",
         &json!({ "entite_id": id(), "consentement": "consentir_constitution" }),
     );
-    for c in [&proposer, &consentir] {
+    let titre = || json!({ "type": "mandat", "id": id() });
+    let decider = entite(
+        "entite.entite.ProposerDecision",
+        &json!({ "entite_id": id(), "decision_id": id(), "organe_id": id(), "titre": titre(),
+            "objet": { "type": "clore_mandat", "mandat_id": id() } }),
+    );
+    let voter = entite(
+        "entite.entite.Voter",
+        &json!({ "entite_id": id(), "decision_id": id(), "titre": titre(), "voix": "pour" }),
+    );
+    for c in [&proposer, &consentir, &decider, &voter] {
         assert_eq!(
             commande(&os, &personne, c).await,
             (403, json!({ "code": "hors_portee" }))
@@ -391,13 +401,13 @@ async fn entite_branchee_sur_les_services() {
             (403, json!({ "code": "acteur_non_humain" }))
         );
     }
-    let voter = entite(
-        "entite.entite.Voter",
+    let constater = entite(
+        "entite.entite.ConstaterResultat",
         &json!({ "entite_id": id(), "decision_id": id(),
-            "titre": { "type": "mandat", "id": id() }, "voix": "pour" }),
+            "titre": { "type": "mandat", "id": id() }, "resultat": "adoptee" }),
     );
     assert_eq!(
-        commande(&os, &personne, &voter).await,
+        commande(&os, &personne, &constater).await,
         (400, json!({ "code": "type_inconnu" }))
     );
 }

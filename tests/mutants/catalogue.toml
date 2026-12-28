@@ -1389,3 +1389,113 @@ fichier = "modules/associe/associe-application/src/lecture.rs"
 avant = 'Some(contrat::FluxType::DeploiementDemande | contrat::FluxType::Entite)'
 apres = 'Some(contrat::FluxType::DeploiementDemande)'
 tests = ["associe-application"]
+
+# Story E3.1 — proposer une décision, voter sous son titre. Déclarés au rouge : `avant` est l'ancre que le
+# vert pose (vérifiée sur une réalisation jetable) ; jusque-là, orphelins, et le gate `mutants` est rouge.
+[[mutant]]
+id = "M-FR-E10-1"
+protege = "FR-E10"
+fichier = "modules/entite/entite-domain/src/regles.rs"
+avant = '''        acte: Acte::ProposerDecision,
+        natures: &[NatureActeur::Personne],'''
+apres = '''        acte: Acte::ProposerDecision,
+        natures: &[NatureActeur::Personne, NatureActeur::Agent],'''
+tests = ["entite-domain"]
+cwe = "CWE-862"
+
+[[mutant]]
+id = "M-FR-E11-1"
+protege = "FR-E11"
+fichier = "modules/entite/entite-domain/src/regles.rs"
+avant = '''        acte: Acte::Voter,
+        natures: &[NatureActeur::Personne],'''
+apres = '''        acte: Acte::Voter,
+        natures: &[NatureActeur::Personne, NatureActeur::Agent],'''
+tests = ["entite-domain"]
+cwe = "CWE-862"
+
+# La portée de `Voter` est celle de `ProposerDecision`. `protege` nomme FR-E11 : SEC-014 a déjà ses cinq
+# mutants, le plafond du gate (en attente dans PROJET.md).
+[[mutant]]
+id = "M-SEC-014-3"
+protege = "FR-E11"
+fichier = "modules/entite/entite-application/src/portees.rs"
+avant = '''Acte::Voter => PORTEE_VOTER,'''
+apres = '''Acte::Voter => PORTEE_PROPOSER,'''
+tests = ["entite-application"]
+cwe = "CWE-285"
+
+# Le symétrique : la portée de `ProposerDecision` est celle de `Voter`.
+[[mutant]]
+id = "M-FR-E10-4"
+protege = "FR-E10"
+fichier = "modules/entite/entite-application/src/portees.rs"
+avant = '''Acte::ProposerDecision => PORTEE_PROPOSER,'''
+apres = '''Acte::ProposerDecision => PORTEE_VOTER,'''
+tests = ["entite-application"]
+cwe = "CWE-285"
+
+# Le titre d'une autre personne donne voix.
+[[mutant]]
+id = "M-SEC-015-1"
+protege = "SEC-015"
+fichier = "modules/entite/entite-domain/src/entite.rs"
+avant = '''.filter(|(personne, _)| *personne == acteur)'''
+apres = '''.filter(|(personne, _)| *personne == acteur || true)'''
+tests = ["entite-domain"]
+cwe = "CWE-639"
+
+# Un titre d'un autre organe donne voix.
+[[mutant]]
+id = "M-SEC-015-3"
+protege = "SEC-015"
+fichier = "modules/entite/entite-domain/src/entite.rs"
+avant = '''.filter(|(_, organe)| *organe == organe_id)'''
+apres = '''.filter(|(_, organe)| *organe == organe_id || true)'''
+tests = ["entite-domain"]
+cwe = "CWE-863"
+
+# L'objet jugé avant le titre : le refus apprend à qui n'a pas voix ce que l'entité contient.
+[[mutant]]
+id = "M-SEC-015-4"
+protege = "SEC-015"
+fichier = "modules/entite/entite-domain/src/regles.rs"
+avant = '''            Garde::TitreDansLOrgane,
+            Garde::Executable,'''
+apres = '''            Garde::Executable,
+            Garde::TitreDansLOrgane,'''
+tests = ["entite-domain"]
+cwe = "CWE-209"
+
+# Une seconde voix, différente, est enregistrée.
+[[mutant]]
+id = "M-SEC-016-1"
+protege = "SEC-016"
+fichier = "modules/entite/entite-domain/src/entite.rs"
+avant = '''Some(_) => Err(ErreurDomaine::VoixDejaExprimee),'''
+apres = '''Some(_) => Ok(Decision::Fait(FaitEntite::VoixExprimee {
+                entite_id: connue()?.id,
+                decision_id,
+                titre,
+                valeur,
+            })),'''
+tests = ["entite-domain"]
+cwe = "CWE-863"
+
+# I-7 : une personne déjà membre se propose à l'admission.
+[[mutant]]
+id = "M-FR-E10-2"
+protege = "FR-E10"
+fichier = "modules/entite/entite-domain/src/entite.rs"
+avant = '''if self.qualites.iter().any(|q| q.personne == *personne) {'''
+apres = '''if self.qualites.iter().any(|q| q.personne == *personne) && false {'''
+tests = ["entite-domain"]
+
+# I-8, QP3 : un mandat se propose à l'assemblée générale.
+[[mutant]]
+id = "M-FR-E10-3"
+protege = "FR-E10"
+fichier = "modules/entite/entite-domain/src/entite.rs"
+avant = '''if self.organe(*organe_id)?.type_organe != TypeOrgane::OrganeAdministration {'''
+apres = '''if self.organe(*organe_id)?.type_organe != TypeOrgane::OrganeAdministration && false {'''
+tests = ["entite-domain"]

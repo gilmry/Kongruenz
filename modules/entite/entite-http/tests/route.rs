@@ -1,4 +1,4 @@
-//! La route des commandes aiguille l'OS d'entité (story E1.1 ; architecture § 4) : le flux 1 du PRD,
+//! La route des commandes aiguille l'OS d'entité (stories E1.1 et E3.1 ; architecture § 4) : le flux 1 du PRD,
 //! le statut et le code de chaque refus, et ce que l'associé ne voit pas. Adaptateurs en mémoire du
 //! noyau.
 #![allow(
@@ -17,7 +17,8 @@ use std::sync::atomic::Ordering;
 
 use actix_web::http::StatusCode;
 use commun::{
-    Banc, CONSTITUER, JournalSurMagasin, PROPOSER_RFC, consentir, proposer, proposer_rfc,
+    Banc, CONSTITUER, JournalSurMagasin, PROPOSER_RFC, consentir, proposer, proposer_decision,
+    proposer_rfc, voter,
 };
 use kongruenz_contrat as contrat;
 use kongruenz_contrat::TypeMessage as T;
@@ -94,12 +95,14 @@ async fn flux_1_constituer_une_entite_par_la_route() {
     );
 }
 
-// @edge — l'aiguillage : l'entité prend ses deux commandes servies, aucun type de l'associé ni
+// @edge — l'aiguillage : l'entité prend ses quatre commandes servies, aucun type de l'associé ni
 // du déploiement ; une commande de l'associé reste à l'associé.
 #[actix_web::test]
 async fn seuls_les_types_de_l_entite_sont_pris() {
     assert!(entite_http::prend(T::EntiteProposerConstitution));
     assert!(entite_http::prend(T::EntiteConsentirConstitution));
+    assert!(entite_http::prend(T::EntiteProposerDecision));
+    assert!(entite_http::prend(T::EntiteVoter));
     for t in T::ASSOCIE.into_iter().chain(T::DEPLOIEMENT) {
         assert!(!entite_http::prend(t), "{t:?}");
     }
@@ -185,8 +188,19 @@ async fn sans_le_module_toute_commande_d_entite_est_refusee() {
     }
 }
 
-// @negative — l'entité branchée, les neuf commandes que E1.1 ne sert pas restent refusées
-// `type_inconnu`, rien d'écrit ; les deux servies passent.
+/// Les commandes de l'entité qu'aucune story n'a encore servies.
+const PAS_ENCORE_SERVIES: [&str; 7] = [
+    "entite.entite.AdmettreMembre",
+    "entite.entite.CloreMandat",
+    "entite.entite.ConstaterResultat",
+    "entite.entite.DurcirPlafond",
+    "entite.entite.OuvrirMandat",
+    "entite.entite.ReecrireForme",
+    "entite.entite.RetirerMembre",
+];
+
+// @negative — l'entité branchée, les sept commandes que ni E1.1 ni E3.1 ne servent restent refusées
+// `type_inconnu`, rien d'écrit ; les deux de E1.1 passent, celles de E3.1 ont leurs propres tests.
 #[actix_web::test]
 async fn commande_d_entite_pas_encore_servie_refusee() {
     let b = Banc::new();
@@ -194,12 +208,15 @@ async fn commande_d_entite_pas_encore_servie_refusee() {
     let j1 = b.fondateur(1).await;
     acceptee(&b, &j1, &proposer(e, &[1])).await;
     acceptee(&b, &j1, &consentir(e)).await;
+    let mut vues = std::collections::BTreeSet::new();
     for c in exemples_de_commandes() {
         let t = c["type"].as_str().unwrap();
-        if !t.ends_with("Constitution") {
+        if PAS_ENCORE_SERVIES.contains(&t) {
             b.refusee(&j1, &c, 400, "type_inconnu", t).await;
+            vues.insert(t.to_owned());
         }
     }
+    assert_eq!(vues.len(), PAS_ENCORE_SERVIES.len());
 }
 
 // @edge — FR-E30, TE-E07, par la route : la vue de l'associé, reconstruite depuis un magasin qui porte
@@ -221,4 +238,168 @@ async fn vue_de_l_associe_non_affectee_par_l_entite() {
     assert_eq!(s, StatusCode::OK, "{page}");
     assert_eq!(page["faits"], json!([]), "{page}");
     assert_eq!(page["chaine"]["resultat"], json!("intacte"), "{page}");
+}
+
+const PORTEES_DE_DECISION: &[&str] = &["entite:proposer", "entite:voter"];
+
+/// Une entité constituée par la route : 1 et 2 membres, 1 administrateur. Rend son identifiant et la
+/// charge de sa proposition.
+async fn constituee(b: &Banc) -> (Uuid, Value) {
+    let e = Uuid::now_v7();
+    let c = proposer(e, &[1, 2]);
+    let (j1, j2) = (b.fondateur(1).await, b.fondateur(2).await);
+    acceptee(b, &j1, &c).await;
+    acceptee(b, &j1, &consentir(e)).await;
+    acceptee(b, &j2, &consentir(e)).await;
+    (e, c["charge"].clone())
+}
+
+/// La qualité de membre de `n`, comme titre.
+fn membre(charge: &Value, n: usize) -> Value {
+    json!({ "type": "qualite_de_membre", "id": charge["qualites"][n - 1] })
+}
+
+// @happy — E3.1 par la route : 1 propose à l'assemblée générale, 1 et 2 votent : trois accusés du flux de
+// l'entité, à la suite de sa constitution, et la chaîne vérifiée par la route d'audit.
+#[actix_web::test]
+async fn proposer_et_voter_par_la_route() {
+    let b = Banc::new();
+    let (e, charge) = constituee(&b).await;
+    let j1 = b.jeton(1, Personne, PORTEES_DE_DECISION, 300).await;
+    let j2 = b.jeton(2, Personne, PORTEES_DE_DECISION, 300).await;
+    let assemblee = &charge["organes"]["assemblee_generale"];
+    let c = proposer_decision(e, assemblee, &membre(&charge, 1));
+    let d = c["charge"]["decision_id"].clone();
+    for (rang, (jeton, c)) in [
+        (&j1, c),
+        (&j1, voter(e, &d, &membre(&charge, 1), "pour")),
+        (&j2, voter(e, &d, &membre(&charge, 2), "abstention")),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let a = acceptee(&b, jeton, &c).await;
+        assert_eq!(a.flux_type, contrat::FluxType::Entite);
+        assert_eq!(a.flux_id.as_str(), e.to_string());
+        assert_eq!((a.version.get(), a.doublon), (rang as u64 + 4, false));
+    }
+    assert_eq!(b.ecrites(), (6, 0));
+    let (s, v) = b
+        .lire(&j1, &format!("/v1/audit/entite.entite/{e}/verification"))
+        .await;
+    assert_eq!((s, &v["resultat"]), (StatusCode::OK, &json!("intacte")));
+}
+
+// @negative @security — SEC-014, SEC-015, SEC-016, SEC-020 ; R-2, R-4, R-5, R-8, R-10, R-13, R-14, R-17 à
+// R-19, R-21 par la route : 403 quand l'acte n'est pas permis à cet acteur, 422 ou 409 quand l'état ne le
+// permet pas ; le seul code du contrat, sans écho, rien d'écrit.
+#[actix_web::test]
+async fn chaque_refus_de_decision_a_son_statut_et_son_code() {
+    let b = Banc::new();
+    let (e, charge) = constituee(&b).await;
+    let j1 = b.jeton(1, Personne, PORTEES_DE_DECISION, 300).await;
+    let proposant = b.jeton(1, Personne, &["entite:proposer"], 300).await;
+    let votant = b.jeton(1, Personne, &["entite:voter"], 300).await;
+    let agent = b.jeton(1, Agent, PORTEES_DE_DECISION, 300).await;
+    let service = b.jeton(1, Service, PORTEES_DE_DECISION, 300).await;
+    let organes = &charge["organes"];
+    let (assemblee, administration) = (
+        &organes["assemblee_generale"],
+        &organes["organe_administration"],
+    );
+    let (m1, m2) = (membre(&charge, 1), membre(&charge, 2));
+    let base = proposer_decision(e, assemblee, &m1);
+    let d = base["charge"]["decision_id"].clone();
+    acceptee(&b, &j1, &base).await;
+    acceptee(&b, &j1, &voter(e, &d, &m1, "pour")).await;
+
+    let neuf = || json!(Uuid::now_v7().to_string());
+    let propose = || proposer_decision(e, assemblee, &m1);
+    let avec = |champ: &str, valeur: Value| {
+        let mut c = propose();
+        c["charge"][champ] = valeur;
+        c
+    };
+    let ouvrir = |organe: &Value, n: u32| {
+        json!({ "type": "ouvrir_mandat", "organe_id": organe, "mandat_id": neuf(),
+                "personne": commun::personne(n) })
+    };
+    let admettre = json!({ "type": "admettre_membre", "personne": commun::personne(2),
+                           "qualite_id": neuf() });
+    let vote = |titre: &Value, voix: &str| voter(e, &d, titre, voix);
+    let ailleurs = voter(Uuid::now_v7(), &d, &m1, "pour");
+    let blanche = vote(&m1, "blanche");
+    for (cas, jeton, c, statut, code) in [
+        ("R-2 proposer", &votant, propose(), 403, "hors_portee"),
+        (
+            "R-2 voter",
+            &proposant,
+            vote(&m1, "pour"),
+            403,
+            "hors_portee",
+        ),
+        ("R-4 agent", &agent, propose(), 403, "acteur_non_humain"),
+        (
+            "R-4 service",
+            &service,
+            vote(&m1, "pour"),
+            403,
+            "acteur_non_humain",
+        ),
+        ("R-5 voix hors liste", &j1, blanche, 400, "schema_invalide"),
+        ("R-8", &j1, ailleurs, 422, "objet_inconnu"),
+        ("R-10 autrui", &j1, vote(&m2, "pour"), 403, "sans_titre"),
+        (
+            "R-10 autrui propose",
+            &j1,
+            avec("titre", m2.clone()),
+            403,
+            "sans_titre",
+        ),
+        (
+            "R-13 organe",
+            &j1,
+            avec("organe_id", neuf()),
+            422,
+            "objet_inconnu",
+        ),
+        (
+            "R-13 décision",
+            &j1,
+            voter(e, &neuf(), &m1, "pour"),
+            422,
+            "objet_inconnu",
+        ),
+        (
+            "R-14",
+            &j1,
+            avec("decision_id", d.clone()),
+            409,
+            "conflit_de_version",
+        ),
+        (
+            "R-17",
+            &j1,
+            avec("objet", admettre),
+            422,
+            "titre_deja_ouvert",
+        ),
+        (
+            "R-18",
+            &j1,
+            avec("objet", ouvrir(administration, 1)),
+            422,
+            "titre_deja_ouvert",
+        ),
+        (
+            "R-19",
+            &j1,
+            avec("objet", ouvrir(assemblee, 2)),
+            422,
+            "organe_inadmis",
+        ),
+        ("R-21", &j1, vote(&m1, "contre"), 422, "voix_deja_exprimee"),
+    ] {
+        b.refusee(jeton, &c, statut, code, cas).await;
+    }
 }

@@ -605,7 +605,9 @@ async fn sec_021_charge_d_un_autre_type_refusee() {
 async fn r5_type_qui_n_est_pas_une_commande_servie_refuse() {
     let b = Banc::new();
     let e = id();
-    let p1 = b.emetteur(1, Personne, &[CONSTITUER, "entite:voter"]).await;
+    let p1 = b
+        .emetteur(1, Personne, &[CONSTITUER, "entite:constater"])
+        .await;
     b.executer(&proposer(e, &[1]), &p1).await.unwrap();
     b.refusee(
         &commande("entite.entite.ConstitutionConsentie", &charge_consentir(e)),
@@ -614,10 +616,11 @@ async fn r5_type_qui_n_est_pas_une_commande_servie_refuse() {
         "un fait",
     )
     .await;
-    let voter = json!({ "entite_id": e.to_string(), "decision_id": id().to_string(),
-                        "titre": { "type": "mandat", "id": id().to_string() }, "voix": "pour" });
+    let constater = json!({ "entite_id": e.to_string(), "decision_id": id().to_string(),
+                            "titre": { "type": "mandat", "id": id().to_string() },
+                            "resultat": "adoptee" });
     b.refusee(
-        &commande("entite.entite.Voter", &voter),
+        &commande("entite.entite.ConstaterResultat", &constater),
         &p1,
         CodeRefus::TypeInconnu,
         "une commande pas encore servie",

@@ -319,6 +319,7 @@ sont jugées aux deux actes de même.
   - `M-SEC-015-1` (retire la comparaison « titulaire du titre = acteur de l'enveloppe » ; `cwe = "CWE-639"`), `M-SEC-015-3` (retire « titre dans l'organe de la décision » ; `cwe = "CWE-863"`).
   - `M-SEC-016-1` (une seconde voix différente remplace la première ; `cwe = "CWE-863"`).
   - `M-FR-E10-2` (garde I-7 retirée de la proposition : `admettre_membre` d'une personne déjà membre admis), `M-FR-E10-3` (garde « organe d'administration seulement » retirée de la proposition de `ouvrir_mandat`).
+  - Ajoutés au rouge (2026-12-28) : `M-FR-E10-4` (portée exigée par `ProposerDecision` remplacée par `entite:voter` ; `cwe = "CWE-285"`), `M-SEC-015-4` (objet jugé avant le titre ; `cwe = "CWE-209"`). `M-SEC-014-3` protège `FR-E11` : SEC-014 a déjà ses cinq mutants (registre, « 🔴 En attente »).
 - **Couches** : domaine (`DecisionOrgane`, `Objet`, `Voix`, `Titre`, lignes `ProposerDecision` et `Voter`, résolution du titre I-9 sans la garde « titre ouvert », gardes de la proposition R-14, R-15, R-17 à R-19) → cas d'usage (portées `entite:proposer`, `entite:voter` ; organe concerné pour le plafond) → adaptateurs (aiguillage des deux types) → contrat (relu).
 - **Gates** : `unit`, `mutants`, `lint`, `verify`, `contrat`.
 - **Dépendances** : E1.1 (titres ouverts par la constitution : qualités des fondateurs, mandats initiaux).
