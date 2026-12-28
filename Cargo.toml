@@ -72,7 +72,7 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-
 base64 = "0.22"
 # Lot 4 (ADR-016) : vérifier la signature RS256 du jeton. Sans les fonctions par défaut (PEM) :
 # la 9.x ne tire alors que ring (déjà au lock par rustls), base64, serde et serde_json.
-jsonwebtoken = { version = "9.3", default-features = false }
+jsonwebtoken = { version = "10.3", default-features = false }
 
 # ADR-016 : serveur HTTP (story 2.3), sans compression ni cookies.
 actix-web = { version = "4", default-features = false, features = ["macros"] }
