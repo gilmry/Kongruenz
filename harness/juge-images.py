@@ -12,7 +12,10 @@ Rouge (code 1) :
   - une exception mal formée : sans image, sans raison (`statement`), sans date de constat
     (`constate_le`), sans échéance (`expired_at`), échue, ou dont l'échéance dépasse le délai du plan
     de gestion des vulnérabilités compté depuis le constat (03b § 4 : 7 jours pour une critique, 30
-    pour une haute). Aller au-delà est un arbitrage du PO, pas une exception.
+    pour une haute). Aller au-delà est un arbitrage du PO, pas une exception : une exception qui
+    porte `arbitrage` (la décision du PO au registre, citée : date et mots) peut aller jusqu'à deux
+    délais du plan depuis le constat (14 jours pour une critique, 60 pour une haute), jamais plus ;
+    une prolongation de plus est une correction, pas une exception (décision du PO du 2026-12-17).
 Une image dont Trivy ne reconnaît aucun composant (pas de `Results`) est dite « rien d'analysable » :
 elle ne rougit pas, elle n'est pas non plus comptée comme saine. Une exception qui ne couvre plus
 rien est signalée, sans rougir (comme cargo deny).
@@ -62,15 +65,16 @@ def lire_exceptions(chemin: Path, aujourdhui: dt.date) -> tuple[list[dict], list
         if not str(e.get("statement") or "").strip():
             erreurs.append(f"{ou} : sans raison (`statement`)")
         constat, echeance = date(e.get("constate_le")), date(e.get("expired_at"))
+        facteur = 2 if str(e.get("arbitrage") or "").strip() else 1
         if constat is None or echeance is None:
             erreurs.append(f"{ou} : sans date de constat (`constate_le`) ou sans échéance (`expired_at`), AAAA-MM-JJ")
             continue
         if echeance < aujourdhui:
             erreurs.append(f"{ou} : échue le {echeance} ; corriger, ou arbitrage du PO")
-        if constat > aujourdhui or (echeance - constat).days > DELAI_JOURS["HIGH"]:
-            erreurs.append(f"{ou} : échéance {echeance} au-delà de 30 jours après le constat du {constat} ; arbitrage du PO")
+        if constat > aujourdhui or (echeance - constat).days > DELAI_JOURS["HIGH"] * facteur:
+            erreurs.append(f"{ou} : échéance {echeance} au-delà de {DELAI_JOURS['HIGH'] * facteur} jours après le constat du {constat} ; arbitrage du PO")
         exceptions.append({"id": e["id"], "images": set(map(str, images)), "paths": set(e.get("paths") or []),
-                           "constat": constat, "echeance": echeance, "servie": False})
+                           "constat": constat, "echeance": echeance, "servie": False, "facteur": facteur})
     return exceptions, erreurs
 
 
@@ -116,8 +120,8 @@ def main() -> int:
                 ex = couvrante(exceptions, vid, image, r.get("Target", ""))
                 if ex is not None:
                     ex["servie"] = True
-                    if (ex["echeance"] - ex["constat"]).days > DELAI_JOURS[gravite]:
-                        erreurs.append(f"{image} : {vid} ({gravite}) : exception au-delà de {DELAI_JOURS[gravite]} jours après le constat")
+                    if (ex["echeance"] - ex["constat"]).days > DELAI_JOURS[gravite] * ex["facteur"]:
+                        erreurs.append(f"{image} : {vid} ({gravite}) : exception au-delà de {DELAI_JOURS[gravite] * ex['facteur']} jours après le constat")
                     continue
                 graves += 1
                 erreurs.append(f"{image} : {vid} {gravite} dans {v.get('PkgName', '?')} "
