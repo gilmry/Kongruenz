@@ -6,6 +6,9 @@
 //! que si l'origine est la même. Tout écart, une ligne sans origine ou illisible ne rendent rien :
 //! l'appelant refuse par un conflit, jamais par un doublon ni une panne.
 //!
+//! Une ligne illisible ou sans origine se voit : une ligne sur la sortie d'erreur, comme le binaire,
+//! qui ne dit que le module et la nature du problème, jamais le contenu de la ligne ni qui demande.
+//!
 //! Ni la trace, ni l'heure, ni le jeton n'entrent dans l'origine : ils changent à chaque renvoi honnête.
 
 use serde::de::DeserializeOwned;
@@ -80,16 +83,57 @@ impl MessageTraite {
     }
 }
 
+/// Pourquoi une ligne ne rend pas son accusé. L'appelant répond toujours par un conflit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Ecart {
+    /// Le message est celui d'une autre personne ou d'une autre demande : rien d'anormal en base.
+    AutreOrigine,
+    /// Un accusé nu, écrit avant que l'origine soit gardée.
+    SansOrigine,
+    /// Ni la forme gardée, ni un accusé nu : ligne corrompue, ou d'une forme inconnue.
+    Illisible,
+}
+
+impl Ecart {
+    /// Le niveau et le texte pour l'exploitant ; `None` si la base n'a rien d'anormal.
+    const fn avis(self) -> Option<(&'static str, &'static str)> {
+        match self {
+            Self::AutreOrigine => None,
+            Self::SansOrigine => Some(("avertissement", "ligne sans origine")),
+            Self::Illisible => Some(("erreur", "ligne illisible")),
+        }
+    }
+}
+
+fn lire<A: DeserializeOwned>(resultat: &[u8], origine: &Origine) -> Result<A, Ecart> {
+    match serde_json::from_slice::<Garde<A>>(resultat) {
+        Ok(g) if g.v != FORME => Err(Ecart::Illisible),
+        Ok(g) if g.origine == *origine => Ok(g.accuse),
+        Ok(_) => Err(Ecart::AutreOrigine),
+        Err(_) if serde_json::from_slice::<A>(resultat).is_ok() => Err(Ecart::SansOrigine),
+        Err(_) => Err(Ecart::Illisible),
+    }
+}
+
 /// L'accusé gardé dans `resultat`, si `commande` est bien la demande qu'il acquitte ; `None` sinon.
+///
+/// Une ligne illisible (erreur) ou sans origine (avertissement) est signalée à l'exploitant.
 #[must_use]
 pub fn reconnaitre<C: Charge, A: DeserializeOwned>(
     resultat: &[u8],
     commande: &Enveloppe,
     charge: &C,
 ) -> Option<A> {
-    let garde: Garde<A> = serde_json::from_slice(resultat).ok()?;
     let origine = Origine::de(commande, charge).ok()?;
-    (garde.v == FORME && garde.origine == origine).then_some(garde.accuse)
+    let ecart = match lire(resultat, &origine) {
+        Ok(accuse) => return Some(accuse),
+        Err(ecart) => ecart,
+    };
+    if let Some((niveau, probleme)) = ecart.avis() {
+        let module = &commande.type_message().module;
+        eprintln!("kongruenz: {niveau} : {module} : {probleme} dans messages_traites");
+    }
+    None
 }
 
 #[cfg(test)]

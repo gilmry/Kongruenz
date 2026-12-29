@@ -1540,10 +1540,10 @@ cwe = "CWE-362"
 id = "M-SEC-011-4"
 protege = "SEC-011"
 fichier = "crates/kongruenz-kernel/src/idempotence.rs"
-avant = "    let garde: Garde<A> = serde_json::from_slice(resultat).ok()?;\n"
-apres = '''    let Ok(garde) = serde_json::from_slice::<Garde<A>>(resultat) else {
-        return serde_json::from_slice(resultat).ok();
-    };
+avant = "        Err(_) if serde_json::from_slice::<A>(resultat).is_ok() => Err(Ecart::SansOrigine),\n"
+apres = '''        Err(_) if serde_json::from_slice::<A>(resultat).is_ok() => {
+            serde_json::from_slice(resultat).map_err(|_| Ecart::SansOrigine)
+        }
 '''
 tests = ["entite-application::sec_011_accuse_sans_origine_n_acquitte_rien"]
 cwe = "CWE-345"
@@ -1556,3 +1556,13 @@ fichier = "crates/kongruenz-kernel/src/idempotence.rs"
 avant = "&(commande.type_message(), commande.cause(), charge)"
 apres = "&(commande.type_message(), commande.cause(), commande.trace_id(), charge)"
 tests = ["associe-application::nfr_e04_renvoi_sous_une_autre_trace_et_a_une_autre_heure_reste_un_doublon"]
+
+# Le journal d'une ligne corrompue nomme le jeton de qui demande.
+[[mutant]]
+id = "M-NFR-E02-1"
+protege = "NFR-E02"
+fichier = "crates/kongruenz-kernel/src/idempotence.rs"
+avant = "{probleme} dans messages_traites\");"
+apres = "{probleme} dans messages_traites {}\", commande.jeton_id());"
+tests = ["kongruenz-kernel::sec_011_journal_sans_donnee_ni_identite"]
+cwe = "CWE-532"
