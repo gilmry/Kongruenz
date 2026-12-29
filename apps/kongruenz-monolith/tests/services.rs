@@ -220,8 +220,9 @@ fn deploiement(type_: &str, charge: &Value) -> Value {
 // exécutant par jetons machine, personne par son jeton), signées par OpenBao et écrites dans le
 // magasin d'audit PostgreSQL. Un agent muni de la portée d'autorisation est refusé
 // `acteur_non_humain` ; la chaîne de la demande est vérifiée par la route, intacte, trois entrées.
-// Un `message_id` déjà traité par le déploiement et rejoué vers l'associé rend le même accusé,
-// sans rien écrire (attente-l3, L3-4).
+// Un `message_id` déjà traité par le déploiement et repris vers l'associé, par une autre personne et pour
+// un autre acte, reçoit `conflit_de_version` (SEC-011, PO, 2026-12-29 ; auparavant l'accusé de la demande,
+// attente-l3, L3-4). Le renvoi de la demande par son agent reste un doublon.
 #[tokio::test]
 #[ignore = "service : KZ_SERVICES (harness/run-services.sh)"]
 async fn deploiement_branche_sur_les_services() {
@@ -301,7 +302,12 @@ async fn deploiement_branche_sur_les_services() {
     let rejoue = json!({ "message_id": demander["message_id"], "type": "associe.rfc.Consentir",
         "version": 1, "charge": { "proposition_id": Uuid::now_v7().to_string(),
         "consentement": "consentir" } });
-    let (s, accuse) = commande(&os, &personne, &rejoue).await;
+    assert_eq!(
+        commande(&os, &personne, &rejoue).await,
+        (409, json!({ "code": "conflit_de_version" }))
+    );
+
+    let (s, accuse) = commande(&os, &agent, &demander).await;
     assert_eq!(s, 202, "{accuse}");
     assert_eq!(accuse["doublon"], json!(true));
     assert_eq!(accuse["fait_id"], a1["fait_id"]);
