@@ -803,3 +803,99 @@ fn suite_invalide_refusee_au_repli() {
     });
     tous_les_cas(&cas);
 }
+
+/// Un exemple de chacun des sept objets.
+fn sept_objets() -> [Objet; 7] {
+    [
+        Objet::AdmettreMembre {
+            personne: personne(9),
+            qualite_id: qualite(9),
+        },
+        Objet::RetirerMembre {
+            qualite_id: qualite(2),
+        },
+        Objet::OuvrirMandat {
+            organe_id: administration(),
+            personne: personne(3),
+            mandat_id: mandat(3),
+        },
+        Objet::CloreMandat {
+            mandat_id: mandat(2),
+        },
+        Objet::ReecrireForme { forme: ASBL_BELGE },
+        Objet::DurcirPlafond {
+            organe_id: administration(),
+            plafond: Niveau(2),
+        },
+        Objet::Reference,
+    ]
+}
+
+// @edge — FR-E12, FR-E13, I-12 : constater ne juge pas l'objet. Chacun des sept objets se clôt sur chacun des
+// trois résultats ; `adoptee` encore quand une autre décision, de même objet, est déjà adoptée : c'est
+// l'enregistrement (E2.1) qui dira laquelle s'exécute.
+#[test]
+fn fr_e13_le_constat_ne_juge_pas_l_objet() {
+    let mut cas = Vec::new();
+    for objet in sept_objets() {
+        let p = |n| {
+            soumise(Proposition {
+                objet: objet.clone(),
+                ..proposition(n, assemblee(), q(1))
+            })
+        };
+        let depart = constitution(TypeOrgane::OrganeAdministration);
+        let seule = puis(&depart, &[p(1)]);
+        let apres_une_autre = puis(&depart, &[p(1), p(2), constat(2, q(2), Adoptee)]);
+        for resultat in RESULTATS {
+            for (nom, faits) in [
+                ("seule", &seule),
+                ("une autre, de même objet, adoptée", &apres_une_autre),
+            ] {
+                cas.push((
+                    format!("{objet:?}, {resultat:?}, {nom}"),
+                    sur(faits, |x| constater(x, 1, decision(1), q(1), resultat)),
+                    Ok(Ok(constat(1, q(1), resultat))),
+                ));
+            }
+        }
+    }
+    tous_les_cas(&cas);
+}
+
+// @edge — I-11 : une correction ne bloque rien. La première, encore ouverte, se constate après avoir été
+// corrigée ; la correction, avant la première. Une décision se corrige quel que soit son résultat.
+#[test]
+fn i11_une_correction_ne_bloque_aucun_constat() {
+    let p = Proposition {
+        corrige: Some(decision(1)),
+        ..proposition(3, assemblee(), q(1))
+    };
+    let faits = puis(&deux_decisions(), &[soumise(p.clone())]);
+    let correction_close = puis(&faits, &[constat(3, q(1), Rejetee)]);
+    let mut cas: Vec<_> = [
+        ("la première, corrigée", 1, &faits),
+        ("la correction, la première ouverte", 3, &faits),
+        ("la première, correction close", 1, &correction_close),
+    ]
+    .into_iter()
+    .map(|(nom, d, faits)| {
+        (
+            nom.to_owned(),
+            sur(faits, |x| constater(x, 2, decision(d), q(2), Adoptee)),
+            Ok(Ok(constat(d, q(2), Adoptee))),
+        )
+    })
+    .collect();
+    for resultat in RESULTATS {
+        let close = puis(&deux_decisions(), &[constat(1, q(1), resultat)]);
+        cas.push((
+            format!("corriger une décision {resultat:?}"),
+            sur(&close, |x| {
+                Entite::proposer_decision(Some(x), &personne(1), Personne, &p)
+            }),
+            Ok(Ok(soumise(p.clone()))),
+        ));
+    }
+    tous_les_cas(&cas);
+}

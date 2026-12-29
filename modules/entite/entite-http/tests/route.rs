@@ -576,3 +576,39 @@ async fn chaque_refus_de_constat_a_son_statut_et_son_code() {
         faux.join("\n")
     );
 }
+
+// @security — SEC-010 étendu, I-12, par la route : tous les titulaires votent pour, sous des jetons porteurs
+// aussi de `entite:constater`. Chaque commande laisse une seule entrée : rien, derrière la route, ne constate à
+// leur place. Le constat de 2 passe ensuite, et lui seul clôt.
+#[actix_web::test]
+async fn sec_010_rien_derriere_la_route_ne_constate_d_office() {
+    let b = Banc::new();
+    let (e, charge) = constituee(&b).await;
+    let toutes: &[&str] = &["entite:proposer", "entite:voter", "entite:constater"];
+    let j1 = b.jeton(1, Personne, toutes, 300).await;
+    let j2 = b.jeton(2, Personne, toutes, 300).await;
+    let (q1, q2) = (membre(&charge, 1), membre(&charge, 2));
+    let c = proposer_decision(e, &charge["organes"]["assemblee_generale"], &q1);
+    let d = c["charge"]["decision_id"].clone();
+    let mut faux = Vec::new();
+    for (entrees, nom, jeton, c) in [
+        (4, "proposer", &j1, c),
+        (5, "1 vote pour", &j1, voter(e, &d, &q1, "pour")),
+        (6, "2 vote pour", &j2, voter(e, &d, &q2, "pour")),
+        (7, "2 constate", &j2, constater(e, &d, &q2, "adoptee")),
+    ] {
+        let (s, corps) = b.commande(jeton, &c).await;
+        let ecrites = b.ecrites();
+        if s != StatusCode::ACCEPTED || ecrites != (entrees, 0) {
+            faux.push(format!(
+                "- {nom} : {s} {corps}, écrites {ecrites:?}, attendu ({entrees}, 0)"
+            ));
+        }
+    }
+    assert!(
+        faux.is_empty(),
+        "{} cas faux :\n{}",
+        faux.len(),
+        faux.join("\n")
+    );
+}
