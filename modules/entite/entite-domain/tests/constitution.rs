@@ -378,7 +378,7 @@ fn r7_identifiant_repete_refuse() {
 }
 
 // @negative — R-7, I-2 : l'identifiant de l'entité repris pour un organe, une qualité ou un mandat
-// (lecture stricte, en attente du PO dans `PROJET.md`).
+// (refusé, décision du PO du 2026-12-29).
 #[test]
 fn r7_identifiant_de_l_entite_repris_refuse() {
     let repris = *e().as_uuid();

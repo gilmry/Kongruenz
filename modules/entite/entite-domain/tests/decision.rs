@@ -617,20 +617,33 @@ fn r8_entite_inconnue_refusee() {
     );
 }
 
-// @negative — I-3, R-10, R-13 (lecture, en attente dans `PROJET.md`) : une entité en constitution
-// n'accepte que des consentements. Aucun titre n'y est ouvert : proposer est refusé `SansTitre`, même
-// sous la qualité ou le mandat annoncés. Aucune décision n'y existe : voter est refusé `ObjetInconnu`.
+// @negative — I-3, R-10, décision du PO du 2026-12-29 : une entité en constitution n'accepte que des
+// consentements. Aucun titre n'y est ouvert : proposer et voter sont refusés `SansTitre`, même sous la
+// qualité ou le mandat annoncés, que l'acteur ait consenti (1), pas encore (3), ou ne soit pas cité (9).
+// La constitution finie, les mêmes demandes de 1 passent, ou disent la décision inconnue.
 #[test]
 fn i3_entite_en_constitution_ni_proposition_ni_voix() {
     let x = repliee(&constitution()[..3]);
+    let finie = constituee();
     for (organe_id, titre) in [(assemblee(), q(1)), (administration(), m(1))] {
+        let p = proposition(1, organe_id, titre);
+        for n in [1, 3, 9] {
+            assert_eq!(
+                proposer(&x, n, &p),
+                Err(ErreurDomaine::SansTitre),
+                "proposer {n} {titre:?}"
+            );
+            assert_eq!(
+                voter(&x, n, decision(1), titre, ValeurVoix::Pour),
+                Err(ErreurDomaine::SansTitre),
+                "voter {n} {titre:?}"
+            );
+        }
+        assert!(proposer(&finie, 1, &p).is_ok(), "{titre:?}");
         assert_eq!(
-            proposer(&x, 1, &proposition(1, organe_id, titre)),
-            Err(ErreurDomaine::SansTitre)
-        );
-        assert_eq!(
-            voter(&x, 1, decision(1), titre, ValeurVoix::Pour),
-            Err(ErreurDomaine::ObjetInconnu)
+            voter(&finie, 1, decision(1), titre, ValeurVoix::Pour),
+            Err(ErreurDomaine::ObjetInconnu),
+            "{titre:?}"
         );
     }
 }

@@ -1415,7 +1415,7 @@ tests = ["entite-domain"]
 cwe = "CWE-862"
 
 # La portée de `Voter` est celle de `ProposerDecision`. `protege` nomme FR-E11 : SEC-014 a déjà ses cinq
-# mutants, le plafond du gate (en attente dans PROJET.md).
+# mutants, le plafond du gate (PO, 2026-12-29).
 [[mutant]]
 id = "M-SEC-014-3"
 protege = "FR-E11"

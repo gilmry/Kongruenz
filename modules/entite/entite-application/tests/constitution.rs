@@ -542,7 +542,7 @@ async fn r7_constitution_incoherente_refusee() {
         )
         .await;
     }
-    // `entite_id` repris pour un de ses objets (lecture stricte, en attente du PO dans `PROJET.md`).
+    // `entite_id` repris pour un de ses objets (refusé, décision du PO du 2026-12-29).
     for chemin in [
         "/organes/assemblee_generale",
         "/organes/organe_administration",

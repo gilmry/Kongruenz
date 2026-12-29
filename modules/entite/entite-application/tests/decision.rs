@@ -15,7 +15,7 @@ use std::sync::atomic::Ordering;
 use chrono::Duration;
 use commun::{
     Banc, CONSTITUER, Constituee, PORTEE_PROPOSER, PORTEE_VOTER, PROPOSER_DECISION, VOTER,
-    commande, id, maintenant, personne, recue_le, reference,
+    commande, consentir, id, maintenant, personne, proposer, recue_le, reference,
 };
 use entite_application::{Emetteur, ErreurCommande};
 use entite_domain::{
@@ -980,5 +980,88 @@ async fn sec_015_titre_d_autrui_sur_un_objet_inconnu_sans_titre() {
             b.refusee(&c, &p1, code, &format!("{acte} sous {titre}"))
                 .await;
         }
+    }
+}
+
+// @negative — R-14, R-7, décision du PO du 2026-12-29 : l'identifiant de l'entité ne se redonne pas à la
+// qualité ou au mandat qu'une proposition veut créer ; `schema_invalide`, comme à la constitution, où l'organe
+// est jugé aussi (une proposition n'en crée pas). Cas voisin permis : l'identifiant d'une **autre** entité, que
+// celle-ci ne connaît pas.
+#[tokio::test]
+async fn proposition_qui_reprend_l_identifiant_de_l_entite_refusee() {
+    let b = Banc::new();
+    let x = b.constituee().await;
+    let voisine = b.constituee().await;
+    let p1 = b.titulaire(1).await;
+    for (champ, mut objet) in [
+        (
+            "qualite_id",
+            json!({ "type": "admettre_membre", "personne": personne(9) }),
+        ),
+        (
+            "mandat_id",
+            json!({ "type": "ouvrir_mandat", "organe_id": x.administration,
+                    "personne": personne(3) }),
+        ),
+    ] {
+        objet[champ] = json!(x.entite.to_string());
+        let reprise = x.proposer(&x.assemblee, &x.membre(1), &objet);
+        b.refusee(&reprise, &p1, CodeRefus::SchemaInvalide, champ)
+            .await;
+        objet[champ] = json!(voisine.entite.to_string());
+        let permise = x.proposer(&x.assemblee, &x.membre(1), &objet);
+        b.executer(&permise, &p1).await.unwrap();
+    }
+}
+
+// @negative — I-3, R-10, décision du PO du 2026-12-29 : dans une entité dont un fondateur n'a pas consenti,
+// proposer et voter reçoivent `sans_titre`, sous la qualité comme sous le mandat annoncés ; rien n'est écrit.
+#[tokio::test]
+async fn i3_entite_en_constitution_sans_titre() {
+    let b = Banc::new();
+    let e = id();
+    let c = proposer(e, &[1, 2]);
+    let (p1, p2) = (b.fondateur(1).await, b.fondateur(2).await);
+    b.executer(&c, &p1).await.unwrap();
+    b.executer(&consentir(e), &p1).await.unwrap();
+    let charge = &c["charge"];
+    let mandat = &charge["administrateurs_initiaux"][0]["mandat_id"];
+    let t1 = b.titulaire(1).await;
+    let actes = || {
+        [
+            (
+                "assemblee_generale",
+                json!({ "type": "qualite_de_membre", "id": charge["qualites"][0] }),
+            ),
+            (
+                "organe_administration",
+                json!({ "type": "mandat", "id": mandat }),
+            ),
+        ]
+        .map(|(organe, titre)| {
+            let organe = &charge["organes"][organe];
+            [
+                commande(
+                    PROPOSER_DECISION,
+                    &json!({ "entite_id": e.to_string(), "decision_id": id().to_string(),
+                             "organe_id": organe, "titre": titre, "objet": reference() }),
+                ),
+                commande(
+                    VOTER,
+                    &json!({ "entite_id": e.to_string(), "decision_id": id().to_string(),
+                             "titre": titre, "voix": "pour" }),
+                ),
+            ]
+        })
+    };
+    for [propose, vote] in actes() {
+        b.refusee(&propose, &t1, CodeRefus::SansTitre, "proposer")
+            .await;
+        b.refusee(&vote, &t1, CodeRefus::SansTitre, "voter").await;
+    }
+    // Le dernier consentement ouvre les titres : la même proposition passe.
+    b.executer(&consentir(e), &p2).await.unwrap();
+    for [propose, _] in actes() {
+        b.executer(&propose, &t1).await.unwrap();
     }
 }
