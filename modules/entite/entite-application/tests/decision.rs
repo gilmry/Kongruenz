@@ -998,6 +998,8 @@ async fn proposition_qui_reprend_l_identifiant_de_l_entite_refusee() {
                          "personne": personne(3), "mandat_id": id().to_string() });
     for (chemin, objet) in [
         ("/charge/decision_id", reference()),
+        ("/charge/decision_id", admettre.clone()),
+        ("/charge/decision_id", ouvrir.clone()),
         ("/charge/objet/qualite_id", admettre),
         ("/charge/objet/mandat_id", ouvrir),
     ] {
