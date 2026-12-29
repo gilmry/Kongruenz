@@ -84,7 +84,9 @@ Aucun secret de production : les valeurs sont tirées à la levée de chaque env
 - **Option 2** : refuser un `message_id` rejoué sous un autre type. Il faudrait garder le type avec
   l'accusé et un code de refus nouveau, donc changer le contrat.
 
-**Remplacé le 2026-12-29 (PO, TE-E09).** Un `message_id` déjà employé par une autre personne ou pour un
+**Remplacé le 2026-12-29 (TE-E09) : lecture de l'équipe, PO informé.** Le PO a choisi ce jour-là, pour
+TE-E09, de refuser un message repris ; l'équipe l'applique aussi au message d'un agent repris par une
+personne. Un `message_id` déjà employé par une autre personne ou pour un
 autre acte est refusé `conflit_de_version`, code existant, contrat inchangé, dans les trois OS. L'origine
 est gardée avec l'accusé. L'option 1, retenue par la fiche des arrêts du 2026-12-15 (n° 19), ne vaut plus.
 

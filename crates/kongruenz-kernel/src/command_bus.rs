@@ -1,4 +1,8 @@
 //! CQRS — chemin **écriture** (Commands), idempotent par `message_id` (FR-002).
+//!
+//! Ce contrat ne dit rien de l'**origine** du message (SEC-011) : il ne compare ni la personne ni la
+//! demande. Tant que la story TE-E14 n'est pas faite, les cas d'usage passent par
+//! [`crate::idempotence`], pas par ce bus.
 
 use async_trait::async_trait;
 use serde::de::DeserializeOwned;
@@ -14,8 +18,8 @@ use crate::faits::ErreurMagasin;
 /// `RegisterVote`). Toujours nommée à l'impératif. Toujours sérialisable
 /// pour autoriser un routage par broker en mode micro.
 ///
-/// Son résultat est sérialisable : un message déjà traité renvoie **le même** résultat, relu,
-/// sans nouvel effet. Son erreur est typée et sait porter les erreurs du bus.
+/// Son résultat est sérialisable : un message déjà traité renvoie le résultat gardé, relu, sans
+/// nouvel effet, **à qui que ce soit et pour quelque commande que ce soit** (TE-E14). Son erreur est typée et sait porter les erreurs du bus.
 pub trait Command: Serialize + for<'de> Deserialize<'de> + Send + Sync + 'static {
     /// Résultat de la commande, mémorisé avec son `message_id`.
     type Output: Serialize + DeserializeOwned + Send + Sync + 'static;
@@ -53,8 +57,8 @@ pub trait CommandHandler<C: Command>: Send + Sync {
 /// Bus de commandes : route vers le gestionnaire du type, une seule fois par `message_id`.
 #[async_trait]
 pub trait CommandBus: Send + Sync {
-    /// Envoie une commande. Un `message_id` déjà traité, ou en cours, rend le même résultat
-    /// sans nouvel effet ; une erreur n'est pas mémorisée (le message peut être rejoué).
+    /// Envoie une commande. Un `message_id` déjà traité, ou en cours, rend le résultat du premier
+    /// envoi sans nouvel effet, sans vérifier que la personne et la demande sont les mêmes (TE-E14) ; une erreur n'est pas mémorisée (le message peut être rejoué).
     ///
     /// # Errors
     /// [`ErreurBus`] converti, ou l'erreur du gestionnaire.

@@ -268,14 +268,22 @@ mod tests {
             assert_eq!(lire(&garde, &autrui, &c), None);
             assert_eq!(lire(b"{}", &e, &c), None);
             assert_eq!(lire(&ancienne(), &e, &c), None);
+            let mut future: Value = serde_json::from_slice(&garde).unwrap();
+            future["v"] = json!(FORME + 1);
+            let future = serde_json::to_vec(&future).unwrap();
+            assert_eq!(lire(&future, &e, &c), None);
             return;
         }
         let module = &e.type_message().module;
+        let illisible =
+            format!("kongruenz: erreur : {module} : ligne illisible dans messages_traites");
         let attendu = [
-            format!("kongruenz: erreur : {module} : ligne illisible dans messages_traites"),
+            illisible.clone(),
             format!(
                 "kongruenz: avertissement : {module} : ligne sans origine dans messages_traites"
             ),
+            // Une version de forme inconnue ne se tait pas non plus.
+            illisible,
         ];
         assert_eq!(journal("ligne_corrompue_ou_ancienne_journalisee"), attendu);
     }

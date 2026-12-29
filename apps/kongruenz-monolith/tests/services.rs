@@ -221,8 +221,8 @@ fn deploiement(type_: &str, charge: &Value) -> Value {
 // magasin d'audit PostgreSQL. Un agent muni de la portée d'autorisation est refusé
 // `acteur_non_humain` ; la chaîne de la demande est vérifiée par la route, intacte, trois entrées.
 // Un `message_id` déjà traité par le déploiement et repris vers l'associé, par une autre personne et pour
-// un autre acte, reçoit `conflit_de_version` (SEC-011, PO, 2026-12-29 ; auparavant l'accusé de la demande,
-// attente-l3, L3-4). Le renvoi de la demande par son agent reste un doublon.
+// un autre acte, reçoit `conflit_de_version` (SEC-011 ; lecture par l'équipe du choix du PO du
+// 2026-12-29, PO informé ; auparavant l'accusé de la demande, attente-l3, L3-4). Le renvoi de la demande par son agent reste un doublon.
 #[tokio::test]
 #[ignore = "service : KZ_SERVICES (harness/run-services.sh)"]
 async fn deploiement_branche_sur_les_services() {

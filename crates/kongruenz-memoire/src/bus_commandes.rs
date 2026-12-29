@@ -33,6 +33,9 @@ pub struct BusCommandesMemoire {
 impl BusCommandesMemoire {
     /// Un bus sans gestionnaire, qui consulte `traites` avant tout traitement.
     #[must_use]
+    #[deprecated(
+        note = "ne compare pas l'origine d'un message (SEC-011) : à ne pas employer avant TE-E14"
+    )]
     pub fn new(traites: Arc<dyn MessagesTraites>) -> Self {
         Self {
             gestionnaires: RwLock::new(HashMap::new()),
@@ -120,6 +123,10 @@ impl CommandBus for BusCommandesMemoire {
 
 #[cfg(test)]
 mod tests {
+    #![allow(
+        deprecated,
+        reason = "le bus se teste ; son premier usage ailleurs rougit (TE-E14)"
+    )]
     use std::num::NonZeroU64;
     use std::sync::atomic::{AtomicU32, Ordering};
 
