@@ -11,6 +11,10 @@ use kongruenz_contrat::TypeMessage as T;
 
 /// Portée des deux actes de constitution.
 pub const PORTEE_CONSTITUER: &str = "entite:constituer";
+/// Portée de la proposition d'une décision.
+pub const PORTEE_PROPOSER: &str = "entite:proposer";
+/// Portée d'une voix.
+pub const PORTEE_VOTER: &str = "entite:voter";
 
 /// L'acte du domaine d'un type de commande ; `None` pour un fait, une commande de l'entité pas encore
 /// servie ou un type d'un autre module.
@@ -19,6 +23,8 @@ pub const fn acte_de(t: T) -> Option<Acte> {
     match t {
         T::EntiteProposerConstitution => Some(Acte::ProposerConstitution),
         T::EntiteConsentirConstitution => Some(Acte::ConsentirConstitution),
+        T::EntiteProposerDecision => Some(Acte::ProposerDecision),
+        T::EntiteVoter => Some(Acte::Voter),
         _ => None,
     }
 }
@@ -39,7 +45,7 @@ pub const fn fait_de(acte: Acte) -> T {
 pub const fn portee_exigee(acte: Acte) -> &'static str {
     match acte {
         Acte::ProposerConstitution | Acte::ConsentirConstitution => PORTEE_CONSTITUER,
-        // Rouge de E3.1 : aucune portée, donc aucun droit. Les deux types ne sont pas servis (`acte_de`).
-        Acte::ProposerDecision | Acte::Voter => "",
+        Acte::ProposerDecision => PORTEE_PROPOSER,
+        Acte::Voter => PORTEE_VOTER,
     }
 }

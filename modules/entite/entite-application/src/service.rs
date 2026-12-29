@@ -12,7 +12,7 @@
 use std::sync::Arc;
 
 use entite_domain::regles::exige_personne;
-use entite_domain::{Acte, Decision, Entite, EntiteId, ErreurDomaine};
+use entite_domain::{Acte, Decision, DecisionId, Entite, EntiteId, ErreurDomaine};
 use kongruenz_contrat as contrat;
 use kongruenz_contrat::vocabulaires::{
     ErreurTableTranche, VERSION_COURANTE, table_vocabulaires_entite,
@@ -81,15 +81,10 @@ impl ErreurCommande {
                 Some(C::ConflitDeVersion)
             }
             Self::SignataireIndisponible => Some(C::SignataireIndisponible),
-            Self::Magasin
-            | Self::ChaineIllisible
-            // Rouge de E3.1 : codes à écrire au vert.
-            | Self::Domaine(
-                ErreurDomaine::VoixDejaExprimee
-                | ErreurDomaine::TitreDejaOuvert
-                | ErreurDomaine::OrganeInadmis
-                | ErreurDomaine::PasEncoreEcrit,
-            ) => None,
+            Self::Magasin | Self::ChaineIllisible => None,
+            Self::Domaine(ErreurDomaine::VoixDejaExprimee) => Some(C::VoixDejaExprimee),
+            Self::Domaine(ErreurDomaine::TitreDejaOuvert) => Some(C::TitreDejaOuvert),
+            Self::Domaine(ErreurDomaine::OrganeInadmis) => Some(C::OrganeInadmis),
         }
     }
 }
@@ -367,6 +362,23 @@ fn decider(
         }
         contrat::Charge::ConsentirConstitution(_) => {
             match Entite::consentir_constitution(existante, env.acteur(), nature)? {
+                Decision::Fait(_) => Ok(None),
+                Decision::SansEffet { version } => Ok(Some(version)),
+            }
+        }
+        contrat::Charge::ProposerDecision(ch) => {
+            Entite::proposer_decision(existante, env.acteur(), nature, &repli::proposition(ch)?)?;
+            Ok(None)
+        }
+        contrat::Charge::Voter(ch) => {
+            match Entite::voter(
+                existante,
+                env.acteur(),
+                nature,
+                DecisionId::from_uuid(uuid(&ch.decision_id)?),
+                repli::titre(&ch.titre)?,
+                repli::valeur(ch.voix),
+            )? {
                 Decision::Fait(_) => Ok(None),
                 Decision::SansEffet { version } => Ok(Some(version)),
             }

@@ -55,9 +55,6 @@ pub enum ErreurDomaine {
     /// R-19 : un mandat demandé dans un organe qui n'en porte pas.
     #[error("organe sans mandat")]
     OrganeInadmis,
-    /// Rouge de E3.1 : signature sans règle. Retiré au vert.
-    #[error("pas encore écrit")]
-    PasEncoreEcrit,
 }
 
 /// Suite de faits qui ne se replie pas : la chaîne lue n'est pas celle d'une entité valide.
@@ -72,9 +69,6 @@ pub enum ErreurRepli {
     AutreEntite,
     #[error("transition hors de la table des actes")]
     TransitionInvalide,
-    /// Rouge de E3.1 : les faits d'une décision ne se replient pas encore. Retiré au vert.
-    #[error("pas encore écrit")]
-    PasEncoreEcrit,
 }
 
 /// Résultat d'une décision : un nouveau fait, ou aucun effet (l'acte est déjà tenu par le fait de

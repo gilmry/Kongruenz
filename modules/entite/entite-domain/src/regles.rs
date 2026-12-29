@@ -48,6 +48,14 @@ pub enum Garde {
     ConstitutionCoherente,
     /// I-4, R-9 : l'acteur est un fondateur cité.
     FondateurCite,
+    /// R-13 : l'organe cité est de l'entité ; l'acteur doit d'abord tenir le titre cité (SEC-015).
+    OrganeConnu,
+    /// R-13 : la décision citée est de l'entité ; l'acteur doit d'abord tenir le titre cité (SEC-015).
+    DecisionConnue,
+    /// I-9, R-10 : le titre cité est tenu par l'acteur et donne voix dans l'organe.
+    TitreDansLOrgane,
+    /// R-13 à R-15, R-17 à R-19 : la décision, adoptée, pourrait s'exécuter.
+    Executable,
 }
 
 /// L'effet d'un acte dans une situation.
@@ -103,6 +111,44 @@ pub const TABLE_DES_ACTES: &[Regle] = &[
         ],
         gardes: &[Garde::FondateurCite],
         source: "FR-E01 ; I-1, I-3, I-4 ; R-4, R-8, R-9",
+    },
+    Regle {
+        acte: Acte::ProposerDecision,
+        natures: &[NatureActeur::Personne],
+        effets: [
+            (
+                Situation::Absente,
+                Effet::Refuser(ErreurDomaine::ObjetInconnu),
+            ),
+            (
+                Situation::EnConstitution,
+                Effet::Refuser(ErreurDomaine::SansTitre),
+            ),
+            (Situation::Constituee, Effet::Enregistrer),
+        ],
+        gardes: &[
+            Garde::OrganeConnu,
+            Garde::TitreDansLOrgane,
+            Garde::Executable,
+        ],
+        source: "FR-E10 ; I-1, I-3, I-7, I-8, I-9 ; R-10, R-13 à R-15, R-17 à R-19",
+    },
+    Regle {
+        acte: Acte::Voter,
+        natures: &[NatureActeur::Personne],
+        effets: [
+            (
+                Situation::Absente,
+                Effet::Refuser(ErreurDomaine::ObjetInconnu),
+            ),
+            (
+                Situation::EnConstitution,
+                Effet::Refuser(ErreurDomaine::SansTitre),
+            ),
+            (Situation::Constituee, Effet::Enregistrer),
+        ],
+        gardes: &[Garde::DecisionConnue, Garde::TitreDansLOrgane],
+        source: "FR-E11 ; I-1, I-3, I-9, I-10 ; R-10, R-13, R-21",
     },
 ];
 

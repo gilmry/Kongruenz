@@ -1,16 +1,20 @@
 //! Agrégat `Entite` : une entité, reconstruite par repli de ses faits (ADR-011, ADR-022).
 //!
-//! Ses fonctions de décision sont ici aussi : la table des actes, puis ses gardes. Qui consent est l'acteur de l'enveloppe, jamais un champ de la charge :
-//! le cas d'usage le lit dans l'audit au repli.
+//! Ses fonctions de décision sont ici aussi : la table des actes, puis ses gardes. Qui consent est
+//! l'acteur de l'enveloppe, jamais un champ de la charge : le cas d'usage le lit dans l'audit au
+//! repli.
 
 use kongruenz_kernel::enveloppe::{ActeurId, NatureActeur};
 use kongruenz_kernel::event_store::Version;
 use kongruenz_kernel::habilitation::Niveau;
+use kongruenz_kernel::ids::AggregateId;
 
 use crate::constitution::{
     Constitution, EntiteId, Forme, MandatId, OrganeId, QualiteId, TypeOrgane,
 };
-use crate::decision::{DecisionId, DecisionOrgane, Proposition, Titre, ValeurVoix};
+use crate::decision::{
+    DecisionId, DecisionOrgane, EtatDecision, Objet, Proposition, Titre, ValeurVoix, Voix,
+};
 use crate::regles::{self, Acte, Garde, Situation};
 use crate::{Decision, ErreurDomaine, ErreurRepli};
 
@@ -131,14 +135,30 @@ impl Entite {
                 (FaitEntite::ConstitutionProposee { .. }, Some(_)) => {
                     return Err(ErreurRepli::SecondeProposition);
                 }
-                (FaitEntite::ConstitutionConsentie { .. }, None) => {
-                    return Err(ErreurRepli::PremierFaitAttendu);
-                }
                 (FaitEntite::ConstitutionConsentie { fondateur, .. }, Some(e)) => {
                     e.recevoir_consentement(fondateur)?;
                 }
-                (FaitEntite::DecisionProposee { .. } | FaitEntite::VoixExprimee { .. }, _) => {
-                    return Err(ErreurRepli::PasEncoreEcrit);
+                (
+                    FaitEntite::ConstitutionConsentie { .. }
+                    | FaitEntite::DecisionProposee { .. }
+                    | FaitEntite::VoixExprimee { .. },
+                    None,
+                ) => {
+                    return Err(ErreurRepli::PremierFaitAttendu);
+                }
+                (FaitEntite::DecisionProposee { proposition, .. }, Some(e)) => {
+                    e.recevoir_decision(proposition)?;
+                }
+                (
+                    FaitEntite::VoixExprimee {
+                        decision_id,
+                        titre,
+                        valeur,
+                        ..
+                    },
+                    Some(e),
+                ) => {
+                    e.recevoir_voix(*decision_id, *titre, *valeur)?;
                 }
             }
         }
@@ -242,7 +262,7 @@ impl Entite {
                     .coherente(entite_id)
                     .then_some(())
                     .ok_or(ErreurDomaine::ConstitutionIncoherente),
-                Garde::FondateurCite => Err(ErreurDomaine::SansTitre),
+                _ => Err(ErreurDomaine::SansTitre),
             },
         )?;
         Ok(FaitEntite::ConstitutionProposee {
@@ -269,7 +289,7 @@ impl Entite {
                     .filter(|e| e.constitution.fondateurs.contains(acteur))
                     .map(|_| ())
                     .ok_or(ErreurDomaine::SansTitre),
-                Garde::ConstitutionCoherente => Err(ErreurDomaine::ConstitutionIncoherente),
+                _ => Err(ErreurDomaine::ConstitutionIncoherente),
             },
         )?;
         let entite = existante.ok_or(ErreurDomaine::ObjetInconnu)?;
@@ -285,18 +305,233 @@ impl Entite {
         ))
     }
 
-    /// Proposer une décision à un organe, sous un titre qui y donne voix à l'acteur.
+    /// Applique une proposition : une décision nouvelle, sans voix, dans une entité constituée.
+    fn recevoir_decision(&mut self, p: &Proposition) -> Result<(), ErreurRepli> {
+        if self.situation != SituationEntite::Constituee {
+            return Err(ErreurRepli::TransitionInvalide);
+        }
+        if self
+            .decisions
+            .iter()
+            .any(|d| d.decision_id == p.decision_id)
+        {
+            return Err(ErreurRepli::TransitionInvalide);
+        }
+        self.version = self.version.next();
+        self.decisions.push(DecisionOrgane {
+            decision_id: p.decision_id,
+            organe_id: p.organe_id,
+            objet: p.objet.clone(),
+            corrige: p.corrige,
+            etat: EtatDecision::Proposee,
+            voix: Vec::new(),
+        });
+        Ok(())
+    }
+
+    /// Applique une voix : la première sous ce titre, sur une décision connue.
+    fn recevoir_voix(
+        &mut self,
+        decision_id: DecisionId,
+        titre: Titre,
+        valeur: ValeurVoix,
+    ) -> Result<(), ErreurRepli> {
+        let version = self.version.next();
+        let d = self
+            .decisions
+            .iter_mut()
+            .find(|d| d.decision_id == decision_id)
+            .ok_or(ErreurRepli::TransitionInvalide)?;
+        if d.voix.iter().any(|v| v.titre == titre) {
+            return Err(ErreurRepli::TransitionInvalide);
+        }
+        d.voix.push(Voix {
+            titre,
+            valeur,
+            exprimee_en: version,
+        });
+        self.version = version;
+        Ok(())
+    }
+
+    /// L'organe de cet identifiant dans l'entité.
+    fn organe(&self, id: OrganeId) -> Result<&Organe, ErreurDomaine> {
+        self.organes
+            .iter()
+            .find(|o| o.organe_id == id)
+            .ok_or(ErreurDomaine::ObjetInconnu)
+    }
+
+    /// La décision de cet identifiant dans l'entité.
+    fn decision(&self, id: DecisionId) -> Result<&DecisionOrgane, ErreurDomaine> {
+        self.decisions
+            .iter()
+            .find(|d| d.decision_id == id)
+            .ok_or(ErreurDomaine::ObjetInconnu)
+    }
+
+    /// Le titulaire d'un titre et l'organe où il donne voix.
+    fn titulaire(&self, titre: Titre) -> Option<(&ActeurId, OrganeId)> {
+        match titre {
+            Titre::QualiteDeMembre(id) => self
+                .qualites
+                .iter()
+                .find(|q| q.qualite_id == id)
+                .map(|q| (&q.personne, self.constitution.assemblee_generale)),
+            Titre::Mandat(id) => self
+                .mandats
+                .iter()
+                .find(|m| m.mandat_id == id)
+                .map(|m| (&m.personne, m.organe_id)),
+        }
+    }
+
+    /// Le titre cité, s'il est ouvert et tenu par l'acteur : le seul endroit où les deux se comparent.
+    fn tenu(&self, titre: Titre, acteur: &ActeurId) -> Option<(&ActeurId, OrganeId)> {
+        self.titulaire(titre)
+            .filter(|(personne, _)| *personne == acteur)
+    }
+
+    /// L'acteur tient le titre cité, quel que soit l'organe. Se juge avant tout autre défaut : qui n'a
+    /// pas de titre n'apprend rien de l'entité (SEC-015).
+    fn a_un_titre(&self, acteur: &ActeurId, titre: Titre) -> Result<(), ErreurDomaine> {
+        self.tenu(titre, acteur)
+            .map(|_| ())
+            .ok_or(ErreurDomaine::SansTitre)
+    }
+
+    /// L'acteur tient le titre cité, et ce titre donne voix dans `organe_id` (I-9, R-10).
+    fn juger_titre(
+        &self,
+        titre: Titre,
+        acteur: &ActeurId,
+        organe_id: OrganeId,
+    ) -> Result<(), ErreurDomaine> {
+        self.tenu(titre, acteur)
+            .filter(|(_, organe)| *organe == organe_id)
+            .map(|_| ())
+            .ok_or(ErreurDomaine::SansTitre)
+    }
+
+    /// R-14 : un identifiant ne désigne qu'une chose, entité comprise.
+    fn identifiants_distincts(&self, p: &Proposition) -> Result<(), ErreurDomaine> {
+        let (entite, decision) = (self.id.as_uuid(), p.decision_id.as_uuid());
+        let cree = match &p.objet {
+            Objet::AdmettreMembre { qualite_id, .. } => Some(qualite_id.as_uuid()),
+            Objet::OuvrirMandat { mandat_id, .. } => Some(mandat_id.as_uuid()),
+            _ => None,
+        };
+        if decision == entite || cree.is_some_and(|c| c == entite || c == decision) {
+            return Err(ErreurDomaine::ConstitutionIncoherente);
+        }
+        Ok(())
+    }
+
+    /// L'identifiant désigne déjà un objet de l'entité, de n'importe quel genre.
+    fn pris<M>(&self, id: AggregateId<M>) -> bool {
+        let id = id.as_uuid();
+        self.organes.iter().any(|o| o.organe_id.as_uuid() == id)
+            || self.qualites.iter().any(|q| q.qualite_id.as_uuid() == id)
+            || self.mandats.iter().any(|m| m.mandat_id.as_uuid() == id)
+            || self.decisions.iter().any(|d| d.decision_id.as_uuid() == id)
+    }
+
+    /// R-14 : l'identifiant proposé ne désigne encore rien dans l'entité.
+    fn neuf<M>(&self, id: AggregateId<M>) -> Result<(), ErreurDomaine> {
+        if self.pris(id) {
+            return Err(ErreurDomaine::ObjetExistant);
+        }
+        Ok(())
+    }
+
+    /// La décision, si elle est adoptée, peut s'exécuter : identifiants neufs, objets connus, titre pas
+    /// déjà ouvert, organe qui porte des mandats (R-13 à R-15, R-17 à R-19).
+    fn executable(&self, p: &Proposition) -> Result<(), ErreurDomaine> {
+        self.identifiants_distincts(p)?;
+        self.neuf(p.decision_id)?;
+        if let Some(c) = p.corrige {
+            self.decision(c)?;
+        }
+        match &p.objet {
+            Objet::AdmettreMembre {
+                personne,
+                qualite_id,
+            } => {
+                self.neuf(*qualite_id)?;
+                if self.qualites.iter().any(|q| q.personne == *personne) {
+                    return Err(ErreurDomaine::TitreDejaOuvert);
+                }
+            }
+            Objet::RetirerMembre { qualite_id } => {
+                if !self.qualites.iter().any(|q| q.qualite_id == *qualite_id) {
+                    return Err(ErreurDomaine::ObjetInconnu);
+                }
+            }
+            Objet::OuvrirMandat {
+                organe_id,
+                personne,
+                mandat_id,
+            } => {
+                if self.organe(*organe_id)?.type_organe != TypeOrgane::OrganeAdministration {
+                    return Err(ErreurDomaine::OrganeInadmis);
+                }
+                self.neuf(*mandat_id)?;
+                if self
+                    .mandats
+                    .iter()
+                    .any(|m| m.personne == *personne && m.organe_id == *organe_id)
+                {
+                    return Err(ErreurDomaine::TitreDejaOuvert);
+                }
+            }
+            Objet::CloreMandat { mandat_id } => {
+                if !self.mandats.iter().any(|m| m.mandat_id == *mandat_id) {
+                    return Err(ErreurDomaine::ObjetInconnu);
+                }
+            }
+            Objet::DurcirPlafond { organe_id, .. } => {
+                self.organe(*organe_id)?;
+            }
+            Objet::ReecrireForme { .. } | Objet::Reference => {}
+        }
+        Ok(())
+    }
+
+    /// Proposer une décision à un organe, sous un titre qui y donne voix. Le titre se juge avant tout
+    /// autre défaut.
     ///
     /// # Errors
-    /// Nature non admise ; entité, organe, décision corrigée ou objet cité inconnus ; acteur sans
-    /// titre dans l'organe ; identifiant déjà pris ; objet qu'on sait déjà inexécutable.
-    pub const fn proposer_decision(
-        _existante: Option<&Self>,
-        _acteur: &ActeurId,
-        _nature: NatureActeur,
-        _proposition: &Proposition,
+    /// Nature non admise ; entité inconnue ; acteur sans titre, dans l'entité ou dans cet organe ;
+    /// organe, objet ou décision corrigée inconnus ; identifiant déjà pris ou répété ; titre déjà
+    /// ouvert ; organe sans mandat.
+    pub fn proposer_decision(
+        existante: Option<&Self>,
+        acteur: &ActeurId,
+        nature: NatureActeur,
+        proposition: &Proposition,
     ) -> Result<FaitEntite, ErreurDomaine> {
-        Err(ErreurDomaine::PasEncoreEcrit)
+        let connue = || existante.ok_or(ErreurDomaine::ObjetInconnu);
+        juger(
+            Acte::ProposerDecision,
+            nature,
+            Self::situation_de(existante),
+            |g| match g {
+                Garde::OrganeConnu => {
+                    let e = connue()?;
+                    e.a_un_titre(acteur, proposition.titre)?;
+                    e.organe(proposition.organe_id).map(|_| ())
+                }
+                Garde::TitreDansLOrgane => {
+                    connue()?.juger_titre(proposition.titre, acteur, proposition.organe_id)
+                }
+                Garde::Executable => connue()?.executable(proposition),
+                _ => Err(ErreurDomaine::SansTitre),
+            },
+        )?;
+        Ok(FaitEntite::DecisionProposee {
+            entite_id: connue()?.id,
+            proposition: proposition.clone(),
+        })
     }
 
     /// Exprimer une voix sous un titre. La première est définitive ; la même valeur renvoyée est sans
@@ -305,15 +540,45 @@ impl Entite {
     /// # Errors
     /// Nature non admise ; entité ou décision inconnues ; acteur sans titre dans l'organe de la
     /// décision ; voix différente déjà exprimée sous ce titre.
-    pub const fn voter(
-        _existante: Option<&Self>,
-        _acteur: &ActeurId,
-        _nature: NatureActeur,
-        _decision_id: DecisionId,
-        _titre: Titre,
-        _valeur: ValeurVoix,
+    pub fn voter(
+        existante: Option<&Self>,
+        acteur: &ActeurId,
+        nature: NatureActeur,
+        decision_id: DecisionId,
+        titre: Titre,
+        valeur: ValeurVoix,
     ) -> Result<Decision<FaitEntite>, ErreurDomaine> {
-        Err(ErreurDomaine::PasEncoreEcrit)
+        let connue = || existante.ok_or(ErreurDomaine::ObjetInconnu);
+        juger(
+            Acte::Voter,
+            nature,
+            Self::situation_de(existante),
+            |g| match g {
+                Garde::DecisionConnue => {
+                    let e = connue()?;
+                    e.a_un_titre(acteur, titre)?;
+                    e.decision(decision_id).map(|_| ())
+                }
+                Garde::TitreDansLOrgane => {
+                    let e = connue()?;
+                    e.juger_titre(titre, acteur, e.decision(decision_id)?.organe_id)
+                }
+                _ => Err(ErreurDomaine::SansTitre),
+            },
+        )?;
+        let d = connue()?.decision(decision_id)?;
+        match d.voix.iter().find(|v| v.titre == titre) {
+            None => Ok(Decision::Fait(FaitEntite::VoixExprimee {
+                entite_id: connue()?.id,
+                decision_id,
+                titre,
+                valeur,
+            })),
+            Some(v) if v.valeur == valeur => Ok(Decision::SansEffet {
+                version: v.exprimee_en,
+            }),
+            Some(_) => Err(ErreurDomaine::VoixDejaExprimee),
+        }
     }
 
     #[must_use]

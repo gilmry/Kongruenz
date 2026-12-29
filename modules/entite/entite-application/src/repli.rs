@@ -6,8 +6,8 @@
 //! fermés du domaine.
 
 use entite_domain::{
-    AdministrateurInitial, Constitution, Entite, EntiteId, FaitEntite, Forme, MandatId, OrganeId,
-    Pays, QualiteId, TypeForme, TypeOrgane,
+    AdministrateurInitial, Constitution, DecisionId, Entite, EntiteId, FaitEntite, Forme, MandatId,
+    Objet, OrganeId, Pays, Proposition, QualiteId, Titre, TypeForme, TypeOrgane, ValeurVoix,
 };
 use kongruenz_contrat as contrat;
 use kongruenz_kernel::audit::EntreeAudit;
@@ -79,6 +79,84 @@ pub fn constitution(
     })
 }
 
+/// Le titre cité par une charge.
+///
+/// # Errors
+/// Identifiant hors forme.
+pub fn titre(t: &contrat::Titre) -> Result<Titre, ErreurCommande> {
+    let id = uuid(&t.id)?;
+    Ok(match t.type_titre {
+        contrat::TypeTitre::QualiteDeMembre => Titre::QualiteDeMembre(QualiteId::from_uuid(id)),
+        contrat::TypeTitre::Mandat => Titre::Mandat(MandatId::from_uuid(id)),
+    })
+}
+
+/// La valeur d'une voix.
+#[must_use]
+pub const fn valeur(v: contrat::ValeurVoix) -> ValeurVoix {
+    match v {
+        contrat::ValeurVoix::Pour => ValeurVoix::Pour,
+        contrat::ValeurVoix::Contre => ValeurVoix::Contre,
+        contrat::ValeurVoix::Abstention => ValeurVoix::Abstention,
+    }
+}
+
+/// L'objet d'une décision. Le domaine ne garde rien du texte d'une référence.
+fn objet(o: &contrat::ObjetDecision) -> Result<Objet, ErreurCommande> {
+    use contrat::ObjetDecision as O;
+    Ok(match o {
+        O::AdmettreMembre {
+            personne: p,
+            qualite_id,
+        } => Objet::AdmettreMembre {
+            personne: personne(p)?,
+            qualite_id: QualiteId::from_uuid(uuid(qualite_id)?),
+        },
+        O::RetirerMembre { qualite_id } => Objet::RetirerMembre {
+            qualite_id: QualiteId::from_uuid(uuid(qualite_id)?),
+        },
+        O::OuvrirMandat {
+            organe_id,
+            personne: p,
+            mandat_id,
+        } => Objet::OuvrirMandat {
+            organe_id: OrganeId::from_uuid(uuid(organe_id)?),
+            personne: personne(p)?,
+            mandat_id: MandatId::from_uuid(uuid(mandat_id)?),
+        },
+        O::CloreMandat { mandat_id } => Objet::CloreMandat {
+            mandat_id: MandatId::from_uuid(uuid(mandat_id)?),
+        },
+        O::ReecrireForme { forme: f } => Objet::ReecrireForme { forme: forme(f) },
+        O::DurcirPlafond {
+            organe_id,
+            plafond: p,
+        } => Objet::DurcirPlafond {
+            organe_id: OrganeId::from_uuid(uuid(organe_id)?),
+            plafond: plafond(*p),
+        },
+        O::Reference { .. } => Objet::Reference,
+    })
+}
+
+/// La proposition que porte une charge.
+///
+/// # Errors
+/// Identifiant hors forme.
+pub fn proposition(c: &contrat::ChargeProposerDecision) -> Result<Proposition, ErreurCommande> {
+    Ok(Proposition {
+        decision_id: DecisionId::from_uuid(uuid(&c.decision_id)?),
+        organe_id: OrganeId::from_uuid(uuid(&c.organe_id)?),
+        titre: titre(&c.titre)?,
+        objet: objet(&c.objet)?,
+        corrige: c
+            .corrige
+            .as_ref()
+            .map(|d| uuid(d).map(DecisionId::from_uuid))
+            .transpose()?,
+    })
+}
+
 /// Le fait d'une entité porté par une entrée.
 ///
 /// # Errors
@@ -99,6 +177,18 @@ fn fait_entite(e: &EntreeAudit) -> Result<FaitEntite, ErreurCommande> {
                 fondateur: e.enveloppe.acteur().clone(),
             })
         }
+        (Some(T::EntiteDecisionProposee), C::ProposerDecision(c)) => {
+            Ok(FaitEntite::DecisionProposee {
+                entite_id: EntiteId::from_uuid(uuid(&c.entite_id)?),
+                proposition: proposition(&c)?,
+            })
+        }
+        (Some(T::EntiteVoixExprimee), C::Voter(c)) => Ok(FaitEntite::VoixExprimee {
+            entite_id: EntiteId::from_uuid(uuid(&c.entite_id)?),
+            decision_id: DecisionId::from_uuid(uuid(&c.decision_id)?),
+            titre: titre(&c.titre)?,
+            valeur: valeur(c.voix),
+        }),
         _ => Err(ErreurCommande::ChaineIllisible),
     }
 }
