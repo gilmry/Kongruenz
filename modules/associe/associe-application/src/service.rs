@@ -14,10 +14,12 @@ use kongruenz_contrat::vocabulaires::{ErreurTableTranche, VERSION_COURANTE, tabl
 use kongruenz_kernel::audit::{EntreeAudit, ErreurAudit, Signataire, sceller};
 use kongruenz_kernel::enveloppe::{Enveloppe, MessageId};
 use kongruenz_kernel::event_store::{StreamId, Version};
+use kongruenz_kernel::faits::MessageTraite;
 use kongruenz_kernel::habilitation::{
     ErreurHabilitation, Exigence, Habilitations, Niveau, Plafonds, Portee,
     relire_et_verifier_revocations,
 };
+use kongruenz_kernel::idempotence::reconnaitre;
 use kongruenz_kernel::revocation::Revocations;
 use kongruenz_kernel::time::{Clock, OccurredAt};
 use kongruenz_kernel::vocabulaire::{ErreurVocabulaire, TableVocabulaires};
@@ -124,7 +126,8 @@ impl Default for Politique {
 /// attente-associe B-5]`.
 ///
 /// Le déploiement (ADR-019) n'est pas un acte de l'associé : aucune portée
-/// ici ; ses portées viennent avec son cas d'usage (story L.2, attente-l1 L1-5).
+/// ici ; ses portées viennent avec son cas d'usage (story L.2, attente-l1 L1-5). De même pour l'OS
+/// d'entité (ADR-022).
 #[must_use]
 pub const fn portee_exigee(t: contrat::TypeMessage) -> Option<&'static str> {
     use contrat::TypeMessage as T;
@@ -146,7 +149,29 @@ pub const fn portee_exigee(t: contrat::TypeMessage) -> Option<&'static str> {
         | T::DeploiementDemandee
         | T::DeploiementAutorisee
         | T::DeploiementAppliquee
-        | T::DeploiementEchouee => None,
+        | T::DeploiementEchouee
+        | T::EntiteProposerConstitution
+        | T::EntiteConsentirConstitution
+        | T::EntiteAdmettreMembre
+        | T::EntiteRetirerMembre
+        | T::EntiteOuvrirMandat
+        | T::EntiteCloreMandat
+        | T::EntiteReecrireForme
+        | T::EntiteDurcirPlafond
+        | T::EntiteProposerDecision
+        | T::EntiteVoter
+        | T::EntiteConstaterResultat
+        | T::EntiteConstitutionProposee
+        | T::EntiteConstitutionConsentie
+        | T::EntiteMembreAdmis
+        | T::EntiteMembreRetire
+        | T::EntiteMandatOuvert
+        | T::EntiteMandatClos
+        | T::EntiteFormeReecrite
+        | T::EntitePlafondDurci
+        | T::EntiteDecisionProposee
+        | T::EntiteVoixExprimee
+        | T::EntiteResultatConstate => None,
     }
 }
 
@@ -172,7 +197,29 @@ pub const fn fait_de(t: contrat::TypeMessage) -> Option<contrat::TypeMessage> {
         | T::DeploiementDemandee
         | T::DeploiementAutorisee
         | T::DeploiementAppliquee
-        | T::DeploiementEchouee => None,
+        | T::DeploiementEchouee
+        | T::EntiteProposerConstitution
+        | T::EntiteConsentirConstitution
+        | T::EntiteAdmettreMembre
+        | T::EntiteRetirerMembre
+        | T::EntiteOuvrirMandat
+        | T::EntiteCloreMandat
+        | T::EntiteReecrireForme
+        | T::EntiteDurcirPlafond
+        | T::EntiteProposerDecision
+        | T::EntiteVoter
+        | T::EntiteConstaterResultat
+        | T::EntiteConstitutionProposee
+        | T::EntiteConstitutionConsentie
+        | T::EntiteMembreAdmis
+        | T::EntiteMembreRetire
+        | T::EntiteMandatOuvert
+        | T::EntiteMandatClos
+        | T::EntiteFormeReecrite
+        | T::EntitePlafondDurci
+        | T::EntiteDecisionProposee
+        | T::EntiteVoixExprimee
+        | T::EntiteResultatConstate => None,
     }
 }
 
@@ -272,8 +319,8 @@ impl ServiceAssocie {
         )
         .await?;
         // Idempotence : le même message rend le même accusé.
-        if let Some(a) = self.journal.deja_traite(env.message_id()).await? {
-            return Ok(Accuse { doublon: true, ..a });
+        if let Some(a) = self.deja_traite(&c).await? {
+            return Ok(a);
         }
         let objet = uuid(crate::commande::objet_vise(&c.charge))?;
         if objet != env.agregat_id() {
@@ -333,12 +380,23 @@ impl ServiceAssocie {
                 Conflit::decider_escalade(c.as_ref(), nature)?;
                 Ok((entrees, Decision::Fait(())))
             }
-            // Le déploiement n'est pas un acte de l'associé : sa table le refuse avant d'arriver
+            // Ni le déploiement ni l'entité ne sont des actes de l'associé : sa table le refuse avant d'arriver
             // ici ; refus typé si elle venait à l'accepter (story L.2).
             contrat::Charge::Demander(_)
             | contrat::Charge::Autoriser(_)
             | contrat::Charge::ConstaterApplication(_)
-            | contrat::Charge::ConstaterEchec(_) => {
+            | contrat::Charge::ConstaterEchec(_)
+            | contrat::Charge::ProposerConstitution(_)
+            | contrat::Charge::ConsentirConstitution(_)
+            | contrat::Charge::AdmettreMembre(_)
+            | contrat::Charge::RetirerMembre(_)
+            | contrat::Charge::OuvrirMandat(_)
+            | contrat::Charge::CloreMandat(_)
+            | contrat::Charge::ReecrireForme(_)
+            | contrat::Charge::DurcirPlafond(_)
+            | contrat::Charge::ProposerDecision(_)
+            | contrat::Charge::Voter(_)
+            | contrat::Charge::ConstaterResultat(_) => {
                 Err(ErreurCommande::Vocabulaire(ErreurVocabulaire::TypeInconnu))
             }
         }
@@ -360,12 +418,12 @@ impl ServiceAssocie {
                     .find(|e| e.version() == version)
                     .ok_or(ErreurCommande::ChaineIllisible)?;
                 let accuse = Accuse::de(commande, tenu, false);
-                match self.journal.marquer(commande, accuse.clone()).await {
+                match self.journal.marquer(traite(c, &accuse)?).await {
                     Ok(()) => Ok(Accuse {
                         doublon: true,
                         ..accuse
                     }),
-                    Err(ErreurJournal::DejaTraite) => self.deja_traite(commande).await,
+                    Err(ErreurJournal::DejaTraite) => self.deja_traite_ou_panne(c).await,
                     Err(e) => Err(e.into()),
                 }
             }
@@ -379,7 +437,7 @@ impl ServiceAssocie {
                 let accuse = Accuse::de(commande, &entree, false);
                 match self
                     .journal
-                    .ajouter(entree.clone(), commande, accuse.clone())
+                    .ajouter(entree.clone(), traite(c, &accuse)?)
                     .await
                 {
                     Ok(sequence) => {
@@ -389,20 +447,31 @@ impl ServiceAssocie {
                         }
                         Ok(accuse)
                     }
-                    Err(ErreurJournal::DejaTraite) => self.deja_traite(commande).await,
+                    Err(ErreurJournal::DejaTraite) => self.deja_traite_ou_panne(c).await,
                     Err(e) => Err(e.into()),
                 }
             }
         }
     }
 
-    /// L'accusé d'une commande traitée par une écriture concurrente du même message.
-    async fn deja_traite(&self, commande: MessageId) -> Result<Accuse, ErreurCommande> {
+    /// L'accusé d'une commande déjà traitée, marqué doublon ; un conflit si le message est celui d'une
+    /// autre personne ou d'une autre demande, ou si son origine ne se lit pas (SEC-011).
+    async fn deja_traite(&self, c: &CommandeRecue) -> Result<Option<Accuse>, ErreurCommande> {
         self.journal
-            .deja_traite(commande)
+            .deja_traite(c.enveloppe.message_id())
             .await?
-            .map(|a| Accuse { doublon: true, ..a })
-            .ok_or(ErreurCommande::Journal)
+            .map(|octets| {
+                reconnaitre::<_, contrat::Accuse>(&octets, &c.enveloppe, &c.charge)
+                    .and_then(|a| Accuse::du_contrat(&a))
+                    .map(|a| Accuse { doublon: true, ..a })
+                    .ok_or(ErreurCommande::ConflitDeVersion)
+            })
+            .transpose()
+    }
+
+    /// L'accusé d'une commande traitée par une écriture concurrente du même message.
+    async fn deja_traite_ou_panne(&self, c: &CommandeRecue) -> Result<Accuse, ErreurCommande> {
+        self.deja_traite(c).await?.ok_or(ErreurCommande::Journal)
     }
 
     /// L'état replié d'un conflit.
@@ -420,6 +489,15 @@ impl ServiceAssocie {
     pub async fn proposition(&self, id: Uuid) -> Result<Option<Proposition>, ErreurCommande> {
         repli::proposition(&self.journal.charger(&flux("rfc", id)).await?)
     }
+}
+
+/// Le message traité d'une commande : son accusé, avec son origine.
+fn traite(c: &CommandeRecue, accuse: &Accuse) -> Result<MessageTraite, ErreurCommande> {
+    let accuse = accuse
+        .vers_contrat()
+        .ok_or(ErreurCommande::ChaineIllisible)?;
+    MessageTraite::garder(&c.enveloppe, &c.charge, &accuse)
+        .map_err(|_| ErreurCommande::SchemaInvalide)
 }
 
 /// L'enveloppe du fait causé par la commande `commande` : même acteur, rôle, jeton et trace ;

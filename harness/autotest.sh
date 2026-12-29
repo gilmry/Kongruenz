@@ -4,6 +4,8 @@
 #   mutants  tué (0), survivant non déclaré (1), survivant déclaré (0), déclaré mais tué (1),
 #            orphelin (2), sélection vide (3), mutant qui ne compile pas (3), catalogue mal formé (4) ;
 #            sélection par script du harnais : tué (0), vide (3), script introuvable (4) ;
+#            clé `protege` : FR-E<nn> et NFR-E<nn> admis, formes voisines refusées (4) (story E0.1,
+#            harness/autotest-protege.sh) ;
 #   lint     un avertissement clippy semé → rouge, nommé « lint » ;
 #   plancher une licence refusée → rouge « deny » ; un secret semé → rouge « secrets » ;
 #   verify   un domaine qui dépend d'un crate non permis → rouge « V2 » ; un binaire de tranche qui
@@ -20,6 +22,7 @@
 #   sauvegardes reconstruction (story 4.6) : archive vide refusée, amorce rendue : harness/autotest-sauvegardes.sh ;
 #   plancher les Containerfile non analysés → rouge : harness/autotest-containerfile.sh ;
 #   livraison étiquette par commit des artefacts OCI (story L.4c) : harness/autotest-etiquette.sh ;
+#   contrat   non-rupture contre 0.4.0, une altération par règle (story E0.2) : harness/autotest-non-rupture.py ;
 #   l5        constats du déploiement consenti sur les objets Flux (story L.5) : harness/autotest-l5.sh.
 set -uo pipefail
 H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -94,6 +97,9 @@ cas "script introuvable" 4 "$M
 avant = \"age >= 18\"
 apres = \"age >= 17\"
 tests = [\"script:harness/absent.sh\"]"
+
+# --- mutants : identifiants protégés du PRD de l'OS d'entité (story E0.1) ---
+bash "$H/autotest-protege.sh" || echec=1
 
 # --- lint : un avertissement semé ---
 mini
@@ -218,6 +224,8 @@ bash "$H/autotest-sauvegardes.sh" || echec=1
 bash "$H/autotest-containerfile.sh" || echec=1
 bash "$H/autotest-etiquette.sh" || echec=1
 bash "$H/autotest-l5.sh" || echec=1
+# --- contrat : la non-rupture contre 0.4.0 sait rougir (story E0.2) ---
+python3 "$H/autotest-non-rupture.py" || echec=1
 
 [ "$echec" -eq 0 ] && echo "harnais: 🟢 les gates savent rougir." || echo "harnais: 🔴 un gate passe au vert à tort."
 exit "$echec"

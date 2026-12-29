@@ -19,8 +19,9 @@ use associe_postgres::JournalPostgres;
 use chrono::{TimeZone, Utc};
 use kongruenz_contrat as contrat;
 use kongruenz_kernel::audit::{Verdict, verifier_chaine};
-use kongruenz_kernel::enveloppe::{ActeurId, JetonId, NatureActeur, Role, TraceId};
+use kongruenz_kernel::enveloppe::{ActeurId, JetonId, MessageId, NatureActeur, Role, TraceId};
 use kongruenz_kernel::event_store::StreamId;
+use kongruenz_kernel::faits::MessageTraite;
 use kongruenz_kernel::habilitation::{Habilitation, Habilitations, Niveau, Portee};
 use kongruenz_kernel::time::{FixedClock, OccurredAt};
 use kongruenz_memoire::{HabilitationsMemoire, RevocationsMemoire, SignataireLocal};
@@ -156,4 +157,62 @@ async fn service_de_l_associe_sur_postgres() {
         }
     }
     assert_eq!(vu, Some(json!("consentie")));
+}
+
+// @security @edge — SEC-011, NFR-E04 : ce qui est gardé se relit d'une connexion à l'autre : la même demande est
+// un doublon, celle d'une autre personne un conflit. Un accusé d'avant TE-E09 (sans origine) ou des octets
+// illisibles, déjà en base, sont un conflit, sans rien écrire (PO, 2026-12-29).
+#[tokio::test]
+#[ignore = "service : KZ_SERVICES (harness/run-services.sh)"]
+async fn sec_011_octets_gardes_relus_par_l_associe() {
+    let h = Arc::new(HabilitationsMemoire::new());
+    let s = Arc::new(SignataireLocal::new("local-essai").unwrap());
+    let service = |j: Arc<JournalPostgres>| {
+        ServiceAssocie::new(
+            j,
+            h.clone(),
+            Arc::new(RevocationsMemoire::new(chrono::Duration::seconds(330))),
+            s.clone(),
+            Arc::new(FixedClock::new(maintenant())),
+            Politique::default(),
+        )
+        .unwrap()
+    };
+    let (a1, a2) = (emetteur(&h, 1).await, emetteur(&h, 2).await);
+    let proposer = || {
+        json!({
+            "message_id": Uuid::now_v7().to_string(), "type": "associe.rfc.Proposer", "version": 1,
+            "charge": { "proposition_id": Uuid::now_v7().to_string(),
+                        "sujet": { "espace": "doctrine", "identifiant": "doctrine-fictive-1" } }
+        })
+    };
+    let conflit = Some(contrat::CodeRefus::ConflitDeVersion);
+    let c = proposer();
+    let premier = service(journal().await);
+    let origine = premier.executer(commande(c.clone(), &a1)).await.unwrap();
+    let neuf = journal().await;
+    let relu = service(neuf.clone());
+    let rejeu = relu.executer(commande(c.clone(), &a1)).await.unwrap();
+    assert!(rejeu.doublon);
+    assert_eq!(rejeu.fait_id, origine.fait_id);
+    assert_eq!(rejeu.hash_entree, origine.hash_entree);
+    let refus = relu.executer(commande(c, &a2)).await.unwrap_err();
+    assert_eq!(refus.code(), conflit);
+
+    let ancien = serde_json::to_vec(&origine.vers_contrat().unwrap()).unwrap();
+    for resultat in [ancien, b"{}".to_vec(), Vec::new(), b"\xff".to_vec()] {
+        let c = proposer();
+        let lire = |v: &serde_json::Value| Uuid::parse_str(v.as_str().unwrap()).unwrap();
+        let message_id = MessageId(lire(&c["message_id"]));
+        let traite = MessageTraite {
+            message_id,
+            resultat: resultat.clone(),
+        };
+        neuf.marquer(traite).await.unwrap();
+        let refus = relu.executer(commande(c.clone(), &a1)).await.unwrap_err();
+        assert_eq!(refus.code(), conflit, "{resultat:?}");
+        let flux = StreamId::new("associe.rfc", lire(&c["charge"]["proposition_id"]));
+        assert!(neuf.charger(&flux).await.unwrap().is_empty());
+        assert_eq!(neuf.deja_traite(message_id).await, Ok(Some(resultat)));
+    }
 }

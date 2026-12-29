@@ -1,0 +1,121 @@
+{
+  "message_id": "0193b8a0-0000-7000-8000-000000000010",
+  "type": "entite.entite.ProposerConstitution",
+  "version": 1,
+  "charge": {
+    "entite_id": "0193b8a0-0000-7000-8000-000000000100",
+    "forme": {
+      "pays": "be",
+      "type": "asbl"
+    },
+    "plafond": 3,
+    "fondateurs": [
+      "sujet-fictif-1",
+      "sujet-fictif-2",
+      "sujet-fictif-3",
+      "sujet-fictif-4",
+      "sujet-fictif-5",
+      "sujet-fictif-6",
+      "sujet-fictif-7",
+      "sujet-fictif-8",
+      "sujet-fictif-9",
+      "sujet-fictif-10",
+      "sujet-fictif-11",
+      "sujet-fictif-12",
+      "sujet-fictif-13",
+      "sujet-fictif-14",
+      "sujet-fictif-15",
+      "sujet-fictif-16",
+      "sujet-fictif-17"
+    ],
+    "organes": {
+      "assemblee_generale": "0193b8a0-0000-7000-8000-000000000102",
+      "organe_administration": "0193b8a0-0000-7000-8000-000000000103"
+    },
+    "organe_designe": "organe_administration",
+    "qualites": [
+      "0193b8a0-0000-7000-8000-000000000200",
+      "0193b8a0-0000-7000-8000-000000000201",
+      "0193b8a0-0000-7000-8000-000000000202",
+      "0193b8a0-0000-7000-8000-000000000203",
+      "0193b8a0-0000-7000-8000-000000000204",
+      "0193b8a0-0000-7000-8000-000000000205",
+      "0193b8a0-0000-7000-8000-000000000206",
+      "0193b8a0-0000-7000-8000-000000000207",
+      "0193b8a0-0000-7000-8000-000000000208",
+      "0193b8a0-0000-7000-8000-000000000209",
+      "0193b8a0-0000-7000-8000-00000000020a",
+      "0193b8a0-0000-7000-8000-00000000020b",
+      "0193b8a0-0000-7000-8000-00000000020c",
+      "0193b8a0-0000-7000-8000-00000000020d",
+      "0193b8a0-0000-7000-8000-00000000020e",
+      "0193b8a0-0000-7000-8000-00000000020f"
+    ],
+    "administrateurs_initiaux": [
+      {
+        "personne": "sujet-fictif-1",
+        "mandat_id": "0193b8a0-0000-7000-8000-000000000300"
+      },
+      {
+        "personne": "sujet-fictif-2",
+        "mandat_id": "0193b8a0-0000-7000-8000-000000000301"
+      },
+      {
+        "personne": "sujet-fictif-3",
+        "mandat_id": "0193b8a0-0000-7000-8000-000000000302"
+      },
+      {
+        "personne": "sujet-fictif-4",
+        "mandat_id": "0193b8a0-0000-7000-8000-000000000303"
+      },
+      {
+        "personne": "sujet-fictif-5",
+        "mandat_id": "0193b8a0-0000-7000-8000-000000000304"
+      },
+      {
+        "personne": "sujet-fictif-6",
+        "mandat_id": "0193b8a0-0000-7000-8000-000000000305"
+      },
+      {
+        "personne": "sujet-fictif-7",
+        "mandat_id": "0193b8a0-0000-7000-8000-000000000306"
+      },
+      {
+        "personne": "sujet-fictif-8",
+        "mandat_id": "0193b8a0-0000-7000-8000-000000000307"
+      },
+      {
+        "personne": "sujet-fictif-9",
+        "mandat_id": "0193b8a0-0000-7000-8000-000000000308"
+      },
+      {
+        "personne": "sujet-fictif-10",
+        "mandat_id": "0193b8a0-0000-7000-8000-000000000309"
+      },
+      {
+        "personne": "sujet-fictif-11",
+        "mandat_id": "0193b8a0-0000-7000-8000-00000000030a"
+      },
+      {
+        "personne": "sujet-fictif-12",
+        "mandat_id": "0193b8a0-0000-7000-8000-00000000030b"
+      },
+      {
+        "personne": "sujet-fictif-13",
+        "mandat_id": "0193b8a0-0000-7000-8000-00000000030c"
+      },
+      {
+        "personne": "sujet-fictif-14",
+        "mandat_id": "0193b8a0-0000-7000-8000-00000000030d"
+      },
+      {
+        "personne": "sujet-fictif-15",
+        "mandat_id": "0193b8a0-0000-7000-8000-00000000030e"
+      },
+      {
+        "personne": "sujet-fictif-16",
+        "mandat_id": "0193b8a0-0000-7000-8000-00000000030f"
+      }
+    ]
+  }
+}

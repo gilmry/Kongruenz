@@ -5,6 +5,7 @@
 //! et fait échouer le test (`@edge`). Chaque exemple valide, augmenté d'un champ inconnu, doit être
 //! refusé des deux côtés (`@negative`). Un contrôle statique refuse un type de charge sans
 //! `deny_unknown_fields` ou avec un champ `String` non contraint (`@security`).
+//! L'OS d'entité (contrat 0.5.0) a ses tests propres dans `contrat/entite.rs`.
 
 #![allow(
     clippy::unwrap_used,
@@ -17,9 +18,14 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use kongruenz_contrat::{Accuse, Commande, Deploiement, Fait, PageFaits, Refus, Verification};
+use kongruenz_contrat::{
+    Accuse, Commande, DecisionOrgane, Deploiement, Entite, Fait, PageFaits, Refus, Verification,
+};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
+
+#[path = "contrat/entite.rs"]
+mod entite;
 
 type Lecteur = fn(&Value) -> Result<Value, String>;
 
@@ -33,7 +39,9 @@ fn registre() -> BTreeMap<&'static str, Lecteur> {
     BTreeMap::from([
         ("Accuse", lire::<Accuse> as Lecteur),
         ("Commande", lire::<Commande> as Lecteur),
+        ("DecisionOrgane", lire::<DecisionOrgane> as Lecteur),
         ("Deploiement", lire::<Deploiement> as Lecteur),
+        ("Entite", lire::<Entite> as Lecteur),
         ("Fait", lire::<Fait> as Lecteur),
         ("PageFaits", lire::<PageFaits> as Lecteur),
         ("Refus", lire::<Refus> as Lecteur),
@@ -165,63 +173,124 @@ fn types_de_charge_fermes_et_sans_texte_libre() {
     );
 }
 
-/// Le contrôle statique, testé lui-même : il sait rougir.
+/// Le contrôle statique, testé lui-même : il sait rougir, variantes d'énumération comprises.
 #[test]
 fn le_controle_statique_sait_rougir() {
-    let ouvert = "#[derive(Deserialize)]\npub struct A {\n    pub x: u8,\n}\n";
-    let libre = "#[derive(Deserialize)]\n#[serde(deny_unknown_fields)]\npub struct B {\n    pub nom: String,\n}\n";
-    let contraint =
-        "#[derive(Deserialize)]\n#[serde(try_from = \"String\")]\npub struct C(String);\n";
-    assert_eq!(kongruenz_contrat_statique::fautes(ouvert).len(), 1);
-    assert_eq!(kongruenz_contrat_statique::fautes(libre).len(), 1);
-    assert!(kongruenz_contrat_statique::fautes(contraint).is_empty());
+    let ferme = "#[serde(tag = \"type\", deny_unknown_fields)]";
+    for (quoi, source, fautes) in [
+        (
+            "struct ouverte",
+            "pub struct A {\n    pub x: u8,\n}".to_owned(),
+            1,
+        ),
+        (
+            "texte libre",
+            format!("{ferme}\npub struct B {{\n    pub nom: String,\n}}"),
+            1,
+        ),
+        (
+            "texte facultatif",
+            format!("{ferme}\npub struct B {{\n    pub nom: Option<String>,\n}}"),
+            1,
+        ),
+        (
+            "newtype libre",
+            format!("{ferme}\npub struct B(String);"),
+            1,
+        ),
+        (
+            "newtype contraint",
+            "#[serde(try_from = \"String\")]\npub struct C(String);".to_owned(),
+            0,
+        ),
+        (
+            "énumération fermée",
+            "pub enum D {\n    X,\n    #[serde(rename = \"String\")]\n    Y,\n}".to_owned(),
+            0,
+        ),
+        (
+            "variantes fermées",
+            format!(
+                "{ferme}\npub enum E {{\n    X {{ a: IdUuid }},\n    Y {{\n        b: Personne,\n    }},\n}}"
+            ),
+            0,
+        ),
+        (
+            "variantes ouvertes",
+            "#[serde(tag = \"type\")]\npub enum F {\n    X { a: IdUuid },\n}".to_owned(),
+            1,
+        ),
+        (
+            "variante à texte libre",
+            format!(
+                "{ferme}\npub enum G {{\n    X {{ a: IdUuid }},\n    Y {{\n        nom: String,\n    }},\n}}"
+            ),
+            1,
+        ),
+        (
+            "variante à texte libre, sur une ligne",
+            format!("{ferme}\npub enum G {{\n    X {{ a: IdUuid, nom: String }},\n}}"),
+            1,
+        ),
+        (
+            "variante à valeur libre",
+            "#[serde(untagged)]\npub enum H {\n    X(ChargeX),\n    Y(serde_json::Value),\n}"
+                .to_owned(),
+            1,
+        ),
+    ] {
+        let source = format!("#[derive(Debug, Deserialize)]\n{source}\n");
+        let vues = kongruenz_contrat_statique::fautes(&source);
+        assert_eq!(vues.len(), fautes, "{quoi} : {vues:?}");
+    }
 }
 
 mod kongruenz_contrat_statique {
-    /// Fautes d'un source : struct désérialisable sans `deny_unknown_fields` (sauf newtype
-    /// `try_from`), ou champ `String` / `Value` hors d'un newtype `try_from`.
+    /// Fautes d'un source : struct, ou énumération dont une variante a des champs nommés,
+    /// désérialisable sans `deny_unknown_fields` ; champ `String` ou `Value`, même enveloppé
+    /// (`Option<String>`), d'une struct ou d'une variante. Un type `try_from` est contraint par sa
+    /// conversion. Une énumération `untagged` de charges se ferme par chacune de ses charges.
     pub fn fautes(source: &str) -> Vec<String> {
         let lignes: Vec<&str> = source.lines().collect();
         let mut fautes = Vec::new();
-        let mut i = 0;
-        while i < lignes.len() {
-            let l = lignes[i].trim();
-            if l.starts_with("#[derive(") && l.contains("Deserialize") {
-                let mut attrs = String::new();
-                let mut j = i;
-                while j < lignes.len() && !lignes[j].trim_start().starts_with("pub ") {
-                    attrs.push_str(lignes[j]);
-                    j += 1;
-                }
-                let Some(decl) = lignes.get(j).map(|s| s.trim()) else {
-                    break;
-                };
-                let contraint = attrs.contains("try_from");
-                if decl.starts_with("pub struct") {
-                    let nom = decl.split_whitespace().nth(2).unwrap_or("?");
-                    if !contraint && !attrs.contains("deny_unknown_fields") {
-                        fautes.push(format!("{nom} : sans deny_unknown_fields"));
-                    }
-                    if !contraint {
-                        let mut k = j;
-                        loop {
-                            let c = lignes[k];
-                            if c.contains(": String")
-                                || c.contains("(String)")
-                                || c.contains("Value")
-                            {
-                                fautes.push(format!("{nom} : champ texte libre « {} »", c.trim()));
-                            }
-                            if c.trim() == "}" || c.trim_end().ends_with(';') {
-                                break;
-                            }
-                            k += 1;
-                        }
-                    }
-                }
-                i = j;
+        for (i, l) in lignes.iter().enumerate() {
+            if !(l.trim().starts_with("#[derive(") && l.contains("Deserialize")) {
+                continue;
             }
-            i += 1;
+            let Some(j) = (i..lignes.len()).find(|&j| lignes[j].trim_start().starts_with("pub "))
+            else {
+                break;
+            };
+            let attrs = lignes[i..j].concat();
+            if attrs.contains("try_from") {
+                continue;
+            }
+            let decl = lignes[j].trim();
+            let nom = decl.split_whitespace().nth(2).unwrap_or("?");
+            // Le corps va jusqu'à l'accolade fermante de la déclaration, ou au `;` d'un newtype.
+            let mut corps = Vec::new();
+            let mut profondeur = 0;
+            for c in &lignes[j..] {
+                corps.push(c.trim());
+                profondeur += c.matches('{').count();
+                profondeur -= c.matches('}').count();
+                if profondeur == 0 {
+                    break;
+                }
+            }
+            corps.retain(|c| !c.starts_with("#[") && !c.starts_with("//"));
+            let a_champs =
+                decl.starts_with("pub struct") || corps.iter().skip(1).any(|c| c.contains('{'));
+            if a_champs && !attrs.contains("deny_unknown_fields") {
+                fautes.push(format!("{nom} : sans deny_unknown_fields"));
+            }
+            for c in corps {
+                if c.split(|x: char| !x.is_alphanumeric() && x != '_')
+                    .any(|mot| ["String", "Value"].contains(&mot))
+                {
+                    fautes.push(format!("{nom} : champ texte libre « {c} »"));
+                }
+            }
         }
         fautes
     }

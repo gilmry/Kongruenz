@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Kongruenz — OS rôle d'associé (première tranche)
-  version: 0.4.0
+  version: 0.5.0
   description: >
     Contrat écrit en conception (ADR-013), avant le code. Le code le rejoint.
     Toute charge est fermée (additionalProperties: false) ; aucun champ de texte libre.
@@ -19,6 +19,17 @@ info:
     Un sens se précise sans changer de schéma : `PageFaits.chaine` de `GET /v1/faits` ne rejoue plus
     que les flux de l'associé ; la chaîne d'une demande de déploiement se lit sur sa vue (`chaine`)
     et par la vérification de son flux (attente-l3b, L3b-2).
+    v0.5.0 (story E0.2, ADR-022, architecture de l'OS d'entité § 9) : ajout des types de l'OS
+    d'entité, `entite.entite.*` (onze commandes et leurs onze faits, tous dans la chaîne ADCON, en
+    version 1), du flux `entite.entite`, de onze charges fermées, de deux lectures,
+    `GET /v1/entites/{entite_id}` (type `Entite`) et
+    `GET /v1/entites/{entite_id}/decisions/{decision_id}` (type `DecisionOrgane`), et de six codes
+    de refus (`sans_titre`, `voix_deja_exprimee`, `decision_non_adoptee`, `plafond_affaibli`,
+    `titre_deja_ouvert`, `organe_inadmis`). Ajout seul, prouvé contre la copie figée de 0.4.0
+    (`docs/contrat/reference/`) : aucun type, champ, valeur, code ni route existant ne change ni ne
+    disparaît. Aucune charge ne porte de date ni d'acteur : la date d'un fait est l'horloge du
+    serveur, l'acteur est le sujet du jeton. Les bornes de taille sont des limites contre l'abus,
+    jamais des règles de droit.
   license:
     name: AGPL-3.0-or-later
 servers:
@@ -103,6 +114,43 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Deploiement' }
+        '401': { $ref: '#/components/responses/Refus' }
+        '404': { $ref: '#/components/responses/Refus' }
+  /v1/entites/{entite_id}:
+    get:
+      operationId: lireEntite
+      summary: Vue d'une entité, en lecture seule (v0.5.0, ADR-022)
+      description: >
+        Projection des faits audités du flux `entite.entite` de l'entité : sa forme, ses organes,
+        ses fondateurs, ses qualités de membre, ses mandats et ses décisions. Même jeton que les
+        autres lectures, sans portée. Une entité inconnue, ou un identifiant hors forme : 404.
+      parameters:
+        - { name: entite_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: L'entité, telle que ses faits la portent
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Entite' }
+        '401': { $ref: '#/components/responses/Refus' }
+        '404': { $ref: '#/components/responses/Refus' }
+  /v1/entites/{entite_id}/decisions/{decision_id}:
+    get:
+      operationId: lireDecisionOrgane
+      summary: Vue d'une décision d'organe, en lecture seule (v0.5.0, ADR-022)
+      description: >
+        Une décision d'un organe de l'entité, avec son objet, ses voix et son constat. Même jeton que
+        les autres lectures, sans portée. Une entité ou une décision inconnue, ou un identifiant
+        hors forme : 404.
+      parameters:
+        - { name: entite_id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: decision_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: La décision, ses voix et son constat
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DecisionOrgane' }
         '401': { $ref: '#/components/responses/Refus' }
         '404': { $ref: '#/components/responses/Refus' }
   /v1/revocations:
@@ -190,9 +238,31 @@ components:
         - deploiement.demande.Autorisee
         - deploiement.demande.Appliquee
         - deploiement.demande.Echouee
+        - entite.entite.ProposerConstitution
+        - entite.entite.ConsentirConstitution
+        - entite.entite.AdmettreMembre
+        - entite.entite.RetirerMembre
+        - entite.entite.OuvrirMandat
+        - entite.entite.CloreMandat
+        - entite.entite.ReecrireForme
+        - entite.entite.DurcirPlafond
+        - entite.entite.ProposerDecision
+        - entite.entite.Voter
+        - entite.entite.ConstaterResultat
+        - entite.entite.ConstitutionProposee
+        - entite.entite.ConstitutionConsentie
+        - entite.entite.MembreAdmis
+        - entite.entite.MembreRetire
+        - entite.entite.MandatOuvert
+        - entite.entite.MandatClos
+        - entite.entite.FormeReecrite
+        - entite.entite.PlafondDurci
+        - entite.entite.DecisionProposee
+        - entite.entite.VoixExprimee
+        - entite.entite.ResultatConstate
     FluxType:
       type: string
-      enum: [associe.rfc, associe.conflit, deploiement.demande]
+      enum: [associe.rfc, associe.conflit, deploiement.demande, entite.entite]
     Vocabulaire:
       type: string
       enum: [adcon.commande, adcon.evenement, opcon.commande, opcon.evenement]
@@ -234,6 +304,17 @@ components:
             - { $ref: '#/components/schemas/ChargeAutoriser' }
             - { $ref: '#/components/schemas/ChargeConstaterApplication' }
             - { $ref: '#/components/schemas/ChargeConstaterEchec' }
+            - { $ref: '#/components/schemas/ChargeProposerConstitution' }
+            - { $ref: '#/components/schemas/ChargeConsentirConstitution' }
+            - { $ref: '#/components/schemas/ChargeAdmettreMembre' }
+            - { $ref: '#/components/schemas/ChargeRetirerMembre' }
+            - { $ref: '#/components/schemas/ChargeOuvrirMandat' }
+            - { $ref: '#/components/schemas/ChargeCloreMandat' }
+            - { $ref: '#/components/schemas/ChargeReecrireForme' }
+            - { $ref: '#/components/schemas/ChargeDurcirPlafond' }
+            - { $ref: '#/components/schemas/ChargeProposerDecision' }
+            - { $ref: '#/components/schemas/ChargeVoter' }
+            - { $ref: '#/components/schemas/ChargeConstaterResultat' }
     ChargeProposer:
       type: object
       additionalProperties: false
@@ -397,6 +478,453 @@ components:
           properties:
             derniere_verification: { type: string, format: date-time }
             resultat: { type: string, enum: [intacte, rompue] }
+    Personne:
+      description: >
+        Personne, par l'identifiant opaque qu'est le sujet d'un jeton (forme d'`ActeurId` du noyau) ;
+        jamais un nom.
+      type: string
+      pattern: '^[A-Za-z0-9._:-]{1,128}$'
+    Plafond:
+      description: Niveau maximal d'habilitation qu'un maillon de la chaîne admet (ADR-012 § 3).
+      type: integer
+      minimum: 1
+      maximum: 3
+    TypeOrgane:
+      description: Les deux organes d'une entité, un de chaque.
+      type: string
+      enum: [assemblee_generale, organe_administration]
+    ValeurVoix:
+      description: Valeur d'une voix.
+      type: string
+      enum: [pour, contre, abstention]
+    ResultatDecision:
+      description: Résultat constaté par une personne ; jamais calculé des voix.
+      type: string
+      enum: [adoptee, rejetee, sans_suite]
+    EtatDecision:
+      description: État d'une décision d'organe ; aucune ne se clôt par le temps.
+      type: string
+      enum: [proposee, close]
+    Forme:
+      description: >
+        Forme juridique, liste fermée à une seule forme dans cette version.
+      type: object
+      additionalProperties: false
+      required: [pays, type]
+      properties:
+        pays: { type: string, enum: [be] }
+        type: { type: string, enum: [asbl] }
+    VersionDeForme:
+      description: >
+        Une version de la forme : 1 à la constitution, puis une de plus à chaque réécriture.
+      type: object
+      additionalProperties: false
+      required: [version, pays, type]
+      properties:
+        version: { type: integer, minimum: 1 }
+        pays: { type: string, enum: [be] }
+        type: { type: string, enum: [asbl] }
+    Titre:
+      description: >
+        Ce qui donne voix dans un organe : une qualité de membre à l'assemblée générale, un mandat à
+        l'organe d'administration.
+      type: object
+      additionalProperties: false
+      required: [type, id]
+      properties:
+        type: { type: string, enum: [qualite_de_membre, mandat] }
+        id: { $ref: '#/components/schemas/Uuid' }
+    ObjetDecision:
+      description: >
+        Ce sur quoi porte une décision, liste fermée reconnue par `type`. L'enregistrement qui exécute
+        la décision répète l'objet décidé, champ à champ ; `reference` n'a pas d'enregistrement, la
+        décision est son propre effet.
+      oneOf:
+        - { $ref: '#/components/schemas/ObjetAdmettreMembre' }
+        - { $ref: '#/components/schemas/ObjetRetirerMembre' }
+        - { $ref: '#/components/schemas/ObjetOuvrirMandat' }
+        - { $ref: '#/components/schemas/ObjetCloreMandat' }
+        - { $ref: '#/components/schemas/ObjetReecrireForme' }
+        - { $ref: '#/components/schemas/ObjetDurcirPlafond' }
+        - { $ref: '#/components/schemas/ObjetReference' }
+    ObjetAdmettreMembre:
+      type: object
+      additionalProperties: false
+      required: [type, personne, qualite_id]
+      properties:
+        type: { type: string, const: admettre_membre }
+        personne: { $ref: '#/components/schemas/Personne' }
+        qualite_id: { $ref: '#/components/schemas/Uuid' }
+    ObjetRetirerMembre:
+      type: object
+      additionalProperties: false
+      required: [type, qualite_id]
+      properties:
+        type: { type: string, const: retirer_membre }
+        qualite_id: { $ref: '#/components/schemas/Uuid' }
+    ObjetOuvrirMandat:
+      type: object
+      additionalProperties: false
+      required: [type, organe_id, personne, mandat_id]
+      properties:
+        type: { type: string, const: ouvrir_mandat }
+        organe_id: { $ref: '#/components/schemas/Uuid' }
+        personne: { $ref: '#/components/schemas/Personne' }
+        mandat_id: { $ref: '#/components/schemas/Uuid' }
+    ObjetCloreMandat:
+      type: object
+      additionalProperties: false
+      required: [type, mandat_id]
+      properties:
+        type: { type: string, const: clore_mandat }
+        mandat_id: { $ref: '#/components/schemas/Uuid' }
+    ObjetReecrireForme:
+      type: object
+      additionalProperties: false
+      required: [type, forme]
+      properties:
+        type: { type: string, const: reecrire_forme }
+        forme: { $ref: '#/components/schemas/Forme' }
+    ObjetDurcirPlafond:
+      type: object
+      additionalProperties: false
+      required: [type, organe_id, plafond]
+      properties:
+        type: { type: string, const: durcir_plafond }
+        organe_id: { $ref: '#/components/schemas/Uuid' }
+        plafond: { $ref: '#/components/schemas/Plafond' }
+    ObjetReference:
+      type: object
+      additionalProperties: false
+      required: [type, reference]
+      properties:
+        type: { type: string, const: reference }
+        reference: { $ref: '#/components/schemas/Reference' }
+    OrganesProposes:
+      description: >
+        Les identifiants des deux organes, choisis à la proposition.
+      type: object
+      additionalProperties: false
+      required: [assemblee_generale, organe_administration]
+      properties:
+        assemblee_generale: { $ref: '#/components/schemas/Uuid' }
+        organe_administration: { $ref: '#/components/schemas/Uuid' }
+    AdministrateurInitial:
+      description: >
+        Un administrateur désigné à la constitution, et l'identifiant du mandat qui s'ouvrira.
+      type: object
+      additionalProperties: false
+      required: [personne, mandat_id]
+      properties:
+        personne: { $ref: '#/components/schemas/Personne' }
+        mandat_id: { $ref: '#/components/schemas/Uuid' }
+    ChargeProposerConstitution:
+      description: >
+        Charge de `entite.entite.ProposerConstitution` (et du fait `ConstitutionProposee`) :
+        la structure complète de l'entité à constituer. Elle l'est au consentement du dernier
+        fondateur cité.
+      type: object
+      additionalProperties: false
+      required: [entite_id, forme, plafond, fondateurs, organes, organe_designe, qualites, administrateurs_initiaux]
+      properties:
+        entite_id: { $ref: '#/components/schemas/Uuid' }
+        forme: { $ref: '#/components/schemas/Forme' }
+        plafond: { $ref: '#/components/schemas/Plafond' }
+        fondateurs:
+          type: array
+          minItems: 1
+          maxItems: 16
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/Personne' }
+        organes: { $ref: '#/components/schemas/OrganesProposes' }
+        organe_designe: { $ref: '#/components/schemas/TypeOrgane' }
+        qualites:
+          description: >
+            Une qualité de membre par fondateur, dans l'ordre de `fondateurs` : la n-ième qualité est
+            celle du n-ième fondateur.
+          type: array
+          minItems: 1
+          maxItems: 16
+          items: { $ref: '#/components/schemas/Uuid' }
+        administrateurs_initiaux:
+          type: array
+          maxItems: 16
+          items: { $ref: '#/components/schemas/AdministrateurInitial' }
+    ChargeConsentirConstitution:
+      description: >
+        Charge de `entite.entite.ConsentirConstitution` (et du fait `ConstitutionConsentie`) :
+        le consentement d'un fondateur cité, avec une valeur unique.
+      type: object
+      additionalProperties: false
+      required: [entite_id, consentement]
+      properties:
+        entite_id: { $ref: '#/components/schemas/Uuid' }
+        consentement: { type: string, const: consentir_constitution }
+    ChargeAdmettreMembre:
+      description: >
+        Charge de `entite.entite.AdmettreMembre` (et du fait `MembreAdmis`) :
+        l'enregistrement d'une décision adoptée d'objet `admettre_membre`.
+      type: object
+      additionalProperties: false
+      required: [entite_id, decision_id, titre, personne, qualite_id]
+      properties:
+        entite_id: { $ref: '#/components/schemas/Uuid' }
+        decision_id: { $ref: '#/components/schemas/Uuid' }
+        titre: { $ref: '#/components/schemas/Titre' }
+        personne: { $ref: '#/components/schemas/Personne' }
+        qualite_id: { $ref: '#/components/schemas/Uuid' }
+    ChargeRetirerMembre:
+      description: >
+        Charge de `entite.entite.RetirerMembre` (et du fait `MembreRetire`) :
+        l'enregistrement d'une décision adoptée d'objet `retirer_membre`.
+      type: object
+      additionalProperties: false
+      required: [entite_id, decision_id, titre, qualite_id]
+      properties:
+        entite_id: { $ref: '#/components/schemas/Uuid' }
+        decision_id: { $ref: '#/components/schemas/Uuid' }
+        titre: { $ref: '#/components/schemas/Titre' }
+        qualite_id: { $ref: '#/components/schemas/Uuid' }
+    ChargeOuvrirMandat:
+      description: >
+        Charge de `entite.entite.OuvrirMandat` (et du fait `MandatOuvert`) :
+        l'enregistrement d'une décision adoptée d'objet `ouvrir_mandat`.
+      type: object
+      additionalProperties: false
+      required: [entite_id, decision_id, titre, organe_id, personne, mandat_id]
+      properties:
+        entite_id: { $ref: '#/components/schemas/Uuid' }
+        decision_id: { $ref: '#/components/schemas/Uuid' }
+        titre: { $ref: '#/components/schemas/Titre' }
+        organe_id: { $ref: '#/components/schemas/Uuid' }
+        personne: { $ref: '#/components/schemas/Personne' }
+        mandat_id: { $ref: '#/components/schemas/Uuid' }
+    ChargeCloreMandat:
+      description: >
+        Charge de `entite.entite.CloreMandat` (et du fait `MandatClos`) :
+        l'enregistrement d'une décision adoptée d'objet `clore_mandat`.
+      type: object
+      additionalProperties: false
+      required: [entite_id, decision_id, titre, mandat_id]
+      properties:
+        entite_id: { $ref: '#/components/schemas/Uuid' }
+        decision_id: { $ref: '#/components/schemas/Uuid' }
+        titre: { $ref: '#/components/schemas/Titre' }
+        mandat_id: { $ref: '#/components/schemas/Uuid' }
+    ChargeReecrireForme:
+      description: >
+        Charge de `entite.entite.ReecrireForme` (et du fait `FormeReecrite`) :
+        l'enregistrement d'une décision adoptée d'objet `reecrire_forme`.
+      type: object
+      additionalProperties: false
+      required: [entite_id, decision_id, titre, forme]
+      properties:
+        entite_id: { $ref: '#/components/schemas/Uuid' }
+        decision_id: { $ref: '#/components/schemas/Uuid' }
+        titre: { $ref: '#/components/schemas/Titre' }
+        forme: { $ref: '#/components/schemas/Forme' }
+    ChargeDurcirPlafond:
+      description: >
+        Charge de `entite.entite.DurcirPlafond` (et du fait `PlafondDurci`) :
+        l'enregistrement d'une décision adoptée d'objet `durcir_plafond`.
+      type: object
+      additionalProperties: false
+      required: [entite_id, decision_id, titre, organe_id, plafond]
+      properties:
+        entite_id: { $ref: '#/components/schemas/Uuid' }
+        decision_id: { $ref: '#/components/schemas/Uuid' }
+        titre: { $ref: '#/components/schemas/Titre' }
+        organe_id: { $ref: '#/components/schemas/Uuid' }
+        plafond: { $ref: '#/components/schemas/Plafond' }
+    ChargeProposerDecision:
+      description: >
+        Charge de `entite.entite.ProposerDecision` (et du fait `DecisionProposee`) :
+        une proposition soumise à un organe, sous un titre qui y donne voix. `corrige` cite la
+        décision antérieure que celle-ci corrige.
+      type: object
+      additionalProperties: false
+      required: [entite_id, decision_id, organe_id, titre, objet]
+      properties:
+        entite_id: { $ref: '#/components/schemas/Uuid' }
+        decision_id: { $ref: '#/components/schemas/Uuid' }
+        organe_id: { $ref: '#/components/schemas/Uuid' }
+        titre: { $ref: '#/components/schemas/Titre' }
+        objet: { $ref: '#/components/schemas/ObjetDecision' }
+        corrige: { $ref: '#/components/schemas/Uuid' }
+    ChargeVoter:
+      description: >
+        Charge de `entite.entite.Voter` (et du fait `VoixExprimee`) :
+        une voix, sous le titre qui la porte.
+      type: object
+      additionalProperties: false
+      required: [entite_id, decision_id, titre, voix]
+      properties:
+        entite_id: { $ref: '#/components/schemas/Uuid' }
+        decision_id: { $ref: '#/components/schemas/Uuid' }
+        titre: { $ref: '#/components/schemas/Titre' }
+        voix: { $ref: '#/components/schemas/ValeurVoix' }
+    ChargeConstaterResultat:
+      description: >
+        Charge de `entite.entite.ConstaterResultat` (et du fait `ResultatConstate`) :
+        le résultat constaté par une personne, qui clôt la décision.
+      type: object
+      additionalProperties: false
+      required: [entite_id, decision_id, titre, resultat]
+      properties:
+        entite_id: { $ref: '#/components/schemas/Uuid' }
+        decision_id: { $ref: '#/components/schemas/Uuid' }
+        titre: { $ref: '#/components/schemas/Titre' }
+        resultat: { $ref: '#/components/schemas/ResultatDecision' }
+    FormeEntite:
+      description: >
+        La forme courante et les précédentes.
+      type: object
+      additionalProperties: false
+      required: [courante, versions]
+      properties:
+        courante: { $ref: '#/components/schemas/VersionDeForme' }
+        versions:
+          description: >
+            Les versions anciennes seulement, jamais la courante.
+          type: array
+          maxItems: 200
+          items: { $ref: '#/components/schemas/VersionDeForme' }
+    OrganeEntite:
+      description: >
+        Un organe de l'entité.
+      type: object
+      additionalProperties: false
+      required: [organe_id, type, plafond, designe]
+      properties:
+        organe_id: { $ref: '#/components/schemas/Uuid' }
+        type: { $ref: '#/components/schemas/TypeOrgane' }
+        plafond:
+          description: >
+            Plafond effectif : celui de l'organe s'il est durci, sinon celui de l'entité.
+          $ref: '#/components/schemas/Plafond'
+        designe: { type: boolean, description: vrai pour l'organe désigné à la constitution }
+    FondateurEntite:
+      description: >
+        Un fondateur cité, et s'il a consenti.
+      type: object
+      additionalProperties: false
+      required: [personne, consenti]
+      properties:
+        personne: { $ref: '#/components/schemas/Personne' }
+        consenti: { type: boolean }
+    QualiteDeMembre:
+      description: >
+        Une qualité de membre, ouverte tant que `close_le` est absent.
+      type: object
+      additionalProperties: false
+      required: [qualite_id, personne, ouverte_le]
+      properties:
+        qualite_id: { $ref: '#/components/schemas/Uuid' }
+        personne: { $ref: '#/components/schemas/Personne' }
+        ouverte_le: { type: string, format: date-time }
+        close_le: { type: string, format: date-time }
+    Mandat:
+      description: >
+        Un mandat dans un organe, ouvert tant que `clos_le` est absent.
+      type: object
+      additionalProperties: false
+      required: [mandat_id, organe_id, personne, ouvert_le]
+      properties:
+        mandat_id: { $ref: '#/components/schemas/Uuid' }
+        organe_id: { $ref: '#/components/schemas/Uuid' }
+        personne: { $ref: '#/components/schemas/Personne' }
+        ouvert_le: { type: string, format: date-time }
+        clos_le: { type: string, format: date-time }
+    DecisionEntite:
+      description: >
+        Une décision, en bref ; le détail se lit sur sa propre route.
+      type: object
+      additionalProperties: false
+      required: [decision_id, organe_id, etat]
+      properties:
+        decision_id: { $ref: '#/components/schemas/Uuid' }
+        organe_id: { $ref: '#/components/schemas/Uuid' }
+        etat: { $ref: '#/components/schemas/EtatDecision' }
+    Entite:
+      description: >
+        Vue d'une entité (v0.5.0) ; ni acteur d'enveloppe, ni identifiant de jeton, ni charge brute.
+        `chaine` est l'état de la chaîne de la seule entité, vérifiée à l'instant de la lecture.
+      type: object
+      additionalProperties: false
+      required: [entite_id, situation, version, forme, plafond, organes, fondateurs, qualites, mandats, decisions, chaine]
+      properties:
+        entite_id: { $ref: '#/components/schemas/Uuid' }
+        situation: { type: string, enum: [en_constitution, constituee] }
+        version: { type: integer, minimum: 1, description: version du dernier fait de la vue }
+        forme: { $ref: '#/components/schemas/FormeEntite' }
+        plafond: { $ref: '#/components/schemas/Plafond' }
+        organes:
+          type: array
+          maxItems: 200
+          items: { $ref: '#/components/schemas/OrganeEntite' }
+        fondateurs:
+          type: array
+          maxItems: 200
+          items: { $ref: '#/components/schemas/FondateurEntite' }
+        qualites:
+          type: array
+          maxItems: 200
+          items: { $ref: '#/components/schemas/QualiteDeMembre' }
+        mandats:
+          type: array
+          maxItems: 200
+          items: { $ref: '#/components/schemas/Mandat' }
+        decisions:
+          type: array
+          maxItems: 200
+          items: { $ref: '#/components/schemas/DecisionEntite' }
+        chaine:
+          type: object
+          additionalProperties: false
+          required: [derniere_verification, resultat]
+          properties:
+            derniere_verification: { type: string, format: date-time }
+            resultat: { type: string, enum: [intacte, rompue] }
+    VoixDecision:
+      description: >
+        Une voix exprimée, sous son titre, et la version du fait qui la porte.
+      type: object
+      additionalProperties: false
+      required: [titre, valeur, version]
+      properties:
+        titre: { $ref: '#/components/schemas/Titre' }
+        valeur: { $ref: '#/components/schemas/ValeurVoix' }
+        version: { type: integer, minimum: 1 }
+    ConstatDecision:
+      description: >
+        Le résultat constaté, le titre de qui l'a constaté, et la version du fait.
+      type: object
+      additionalProperties: false
+      required: [resultat, titre, version]
+      properties:
+        resultat: { $ref: '#/components/schemas/ResultatDecision' }
+        titre: { $ref: '#/components/schemas/Titre' }
+        version: { type: integer, minimum: 1 }
+    DecisionOrgane:
+      description: >
+        Vue d'une décision d'organe (v0.5.0) ; qui a voté ou constaté se lit par le titre. `constat` est
+        présent dès que la décision est close ; `executee_a` est la version de l'enregistrement qui l'a
+        exécutée.
+      type: object
+      additionalProperties: false
+      required: [decision_id, organe_id, objet, etat, voix]
+      properties:
+        decision_id: { $ref: '#/components/schemas/Uuid' }
+        organe_id: { $ref: '#/components/schemas/Uuid' }
+        objet: { $ref: '#/components/schemas/ObjetDecision' }
+        corrige: { $ref: '#/components/schemas/Uuid' }
+        etat: { $ref: '#/components/schemas/EtatDecision' }
+        voix:
+          type: array
+          maxItems: 200
+          items: { $ref: '#/components/schemas/VoixDecision' }
+        constat: { $ref: '#/components/schemas/ConstatDecision' }
+        executee_a: { type: integer, minimum: 1 }
     Accuse:
       type: object
       additionalProperties: false
@@ -488,3 +1016,9 @@ components:
             - non_autorisee
             - cible_differente
             - meme_demandeur
+            - sans_titre
+            - voix_deja_exprimee
+            - decision_non_adoptee
+            - plafond_affaibli
+            - titre_deja_ouvert
+            - organe_inadmis

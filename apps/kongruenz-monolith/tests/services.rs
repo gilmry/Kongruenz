@@ -8,12 +8,16 @@
 //! Story L.3b : la vue des demandes lue par l'exécutant contre PostgreSQL, et reconstruite à
 //! l'identique au redémarrage du binaire sur la même base. Les cinq flux de bout en bout sont
 //! rejoués dans la grappe (`harness/flux-os.py`).
+//! TE-E09 : les courses sous un même message, sur PostgreSQL seul (`services/courses.rs`).
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
     reason = "cible de test : un échec est l'échec voulu du gate"
 )]
+
+#[path = "services/courses.rs"]
+mod courses;
 
 use std::net::TcpListener;
 use std::process::{Child, Command, Stdio};
@@ -216,8 +220,9 @@ fn deploiement(type_: &str, charge: &Value) -> Value {
 // exécutant par jetons machine, personne par son jeton), signées par OpenBao et écrites dans le
 // magasin d'audit PostgreSQL. Un agent muni de la portée d'autorisation est refusé
 // `acteur_non_humain` ; la chaîne de la demande est vérifiée par la route, intacte, trois entrées.
-// Un `message_id` déjà traité par le déploiement et rejoué vers l'associé rend le même accusé,
-// sans rien écrire (attente-l3, L3-4).
+// Un `message_id` déjà traité par le déploiement et repris vers l'associé, par une autre personne et pour
+// un autre acte, reçoit `conflit_de_version` (SEC-011 ; lecture par l'équipe du choix du PO du
+// 2026-12-29, PO informé ; auparavant l'accusé de la demande, attente-l3, L3-4). Le renvoi de la demande par son agent reste un doublon.
 #[tokio::test]
 #[ignore = "service : KZ_SERVICES (harness/run-services.sh)"]
 async fn deploiement_branche_sur_les_services() {
@@ -297,7 +302,12 @@ async fn deploiement_branche_sur_les_services() {
     let rejoue = json!({ "message_id": demander["message_id"], "type": "associe.rfc.Consentir",
         "version": 1, "charge": { "proposition_id": Uuid::now_v7().to_string(),
         "consentement": "consentir" } });
-    let (s, accuse) = commande(&os, &personne, &rejoue).await;
+    assert_eq!(
+        commande(&os, &personne, &rejoue).await,
+        (409, json!({ "code": "conflit_de_version" }))
+    );
+
+    let (s, accuse) = commande(&os, &agent, &demander).await;
     assert_eq!(s, 202, "{accuse}");
     assert_eq!(accuse["doublon"], json!(true));
     assert_eq!(accuse["fait_id"], a1["fait_id"]);
@@ -351,5 +361,67 @@ async fn vue_reconstruite_au_redemarrage(
     assert_eq!(
         lire_deploiement(&os, &executant, &Uuid::now_v7().to_string()).await,
         (404, json!({ "code": "objet_inconnu" }))
+    );
+}
+
+// @happy @security — TE-E08 (story E1.1, SEC-014) : l'OS d'entité est monté au binaire. Ses commandes
+// arrivent à ses cas d'usage, sous les habilitations déposées par la vérification du jeton : une
+// personne sans la portée reçoit `hors_portee`, un agent `acteur_non_humain`. Non monté, l'associé
+// répondrait `type_inconnu` ; monté sur d'autres habilitations, `jeton_absent`. Une commande que
+// ni E1.1, ni E3.1, ni E3.2 ne sert reste `type_inconnu`. Le royaume d'essai n'accorde pas encore les portées `entite:*`
+// (story E5.2) : la constitution acceptée contre les vrais services se joue là.
+#[tokio::test]
+#[ignore = "service : KZ_SERVICES (harness/run-services.sh)"]
+async fn entite_branchee_sur_les_services() {
+    let kc = var("KZ_KC_ADRESSE");
+    let (_garde, os) = lancer(&kc).await;
+    let personne = jeton(&kc).await;
+    let agent = jeton_machine(&kc, "kz-agent-deploiement", &var("KZ_KC_SECRET_AGENT"), "").await;
+    let id = || Uuid::now_v7().to_string();
+    let entite = |type_: &str, charge: &Value| json!({ "message_id": id(), "type": type_, "version": 1, "charge": charge });
+    let proposer = entite(
+        "entite.entite.ProposerConstitution",
+        &json!({ "entite_id": id(), "forme": { "pays": "be", "type": "asbl" }, "plafond": 3,
+            "fondateurs": ["sujet-fictif-1"],
+            "organes": { "assemblee_generale": id(), "organe_administration": id() },
+            "organe_designe": "organe_administration", "qualites": [id()],
+            "administrateurs_initiaux": [] }),
+    );
+    let consentir = entite(
+        "entite.entite.ConsentirConstitution",
+        &json!({ "entite_id": id(), "consentement": "consentir_constitution" }),
+    );
+    let titre = || json!({ "type": "mandat", "id": id() });
+    let decider = entite(
+        "entite.entite.ProposerDecision",
+        &json!({ "entite_id": id(), "decision_id": id(), "organe_id": id(), "titre": titre(),
+            "objet": { "type": "clore_mandat", "mandat_id": id() } }),
+    );
+    let voter = entite(
+        "entite.entite.Voter",
+        &json!({ "entite_id": id(), "decision_id": id(), "titre": titre(), "voix": "pour" }),
+    );
+    let constater = entite(
+        "entite.entite.ConstaterResultat",
+        &json!({ "entite_id": id(), "decision_id": id(), "titre": titre(),
+            "resultat": "adoptee" }),
+    );
+    for c in [&proposer, &consentir, &decider, &voter, &constater] {
+        assert_eq!(
+            commande(&os, &personne, c).await,
+            (403, json!({ "code": "hors_portee" }))
+        );
+        assert_eq!(
+            commande(&os, &agent, c).await,
+            (403, json!({ "code": "acteur_non_humain" }))
+        );
+    }
+    let retirer = entite(
+        "entite.entite.RetirerMembre",
+        &json!({ "entite_id": id(), "decision_id": id(), "titre": titre(), "qualite_id": id() }),
+    );
+    assert_eq!(
+        commande(&os, &personne, &retirer).await,
+        (400, json!({ "code": "type_inconnu" }))
     );
 }

@@ -37,14 +37,20 @@ const fn statut_attendu(code: CodeRefus) -> u16 {
         | C::NiveauInsuffisant
         | C::ActeurNonHumain
         | C::NatureNonAdmise
-        | C::MemeDemandeur => 403,
+        | C::MemeDemandeur
+        | C::SansTitre => 403,
         C::FluxInconnu => 404,
         C::ConflitDeVersion => 409,
         C::ObjetInconnu
         | C::ObjetClos
         | C::ConflitNonEscalade
         | C::NonAutorisee
-        | C::CibleDifferente => 422,
+        | C::CibleDifferente
+        | C::VoixDejaExprimee
+        | C::DecisionNonAdoptee
+        | C::PlafondAffaibli
+        | C::TitreDejaOuvert
+        | C::OrganeInadmis => 422,
         C::SignataireIndisponible => 503,
     }
 }

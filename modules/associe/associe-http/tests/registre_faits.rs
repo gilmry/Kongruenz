@@ -26,7 +26,7 @@ use std::time::Duration;
 use actix_web::dev::ServerHandle;
 use actix_web::{App, HttpServer, web};
 use associe_application::lecture::SourceTrousseau;
-use associe_application::{Accuse, ErreurJournal, JournalAudit, Lecture};
+use associe_application::{ErreurJournal, JournalAudit, Lecture};
 use associe_http::{Assemblage, configurer};
 use async_trait::async_trait;
 use commun::*;
@@ -35,6 +35,7 @@ use kongruenz_contrat::PageFaits;
 use kongruenz_kernel::audit::EntreeAudit;
 use kongruenz_kernel::enveloppe::{MessageId, NatureActeur};
 use kongruenz_kernel::event_store::StreamId;
+use kongruenz_kernel::faits::MessageTraite;
 use kongruenz_kernel::time::FixedClock;
 use serde_json::Value;
 
@@ -80,18 +81,13 @@ impl JournalAudit for JournalEnPanne {
     async fn charger(&self, _f: &StreamId) -> Result<Vec<EntreeAudit>, ErreurJournal> {
         Err(ErreurJournal::Indisponible)
     }
-    async fn deja_traite(&self, _c: MessageId) -> Result<Option<Accuse>, ErreurJournal> {
+    async fn deja_traite(&self, _c: MessageId) -> Result<Option<Vec<u8>>, ErreurJournal> {
         Err(ErreurJournal::Indisponible)
     }
-    async fn ajouter(
-        &self,
-        _e: EntreeAudit,
-        _c: MessageId,
-        _a: Accuse,
-    ) -> Result<u64, ErreurJournal> {
+    async fn ajouter(&self, _e: EntreeAudit, _t: MessageTraite) -> Result<u64, ErreurJournal> {
         Err(ErreurJournal::Indisponible)
     }
-    async fn marquer(&self, _c: MessageId, _a: Accuse) -> Result<(), ErreurJournal> {
+    async fn marquer(&self, _t: MessageTraite) -> Result<(), ErreurJournal> {
         Err(ErreurJournal::Indisponible)
     }
     async fn lire(&self, _a: u64, _l: usize) -> Result<Vec<(u64, EntreeAudit)>, ErreurJournal> {

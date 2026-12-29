@@ -466,7 +466,7 @@ tests = ["associe-domain"]
 id = "M-DoD-5-1"
 protege = "DoD-5"
 fichier = "modules/associe/associe-application/src/service.rs"
-avant = "        if let Some(a) = self.journal.deja_traite(env.message_id()).await? {\n"
+avant = "        if let Some(a) = self.deja_traite(&c).await? {\n"
 apres = "        if let Some(a) = None::<Accuse> {\n"
 tests = ["associe-application::le_meme_message_rejoue_un_seul_effet"]
 
@@ -1035,3 +1035,699 @@ fichier = "harness/juge-images.py"
 avant = "        facteur = 2 if str(e.get(\"arbitrage\") or \"\").strip() else 1\n"
 apres = "        facteur = 2\n"
 tests = ["script:harness/autotest-plancher.sh"]
+
+# Story E0.1 — squelette de l'OS d'entité (ADR-022, A-3 ; décision du PO du 2026-12-20, C-1).
+# Règle V5 : le binaire n'admet que les trois crates nommés de l'entité, rien d'autre (pas de
+# entite-postgres, ADR-022). Juge : harness/autotest-tranche.sh (cas entite-postgres, N-1).
+[[mutant]]
+id = "M-ADR-022-1"
+protege = "ADR-022"
+fichier = "harness/verify.sh"
+avant = '"entite-domain", "entite-application", "entite-http"}'
+apres = '"entite-domain", "entite-application", "entite-http", "entite-postgres"}'
+tests = ["script:harness/autotest-tranche.sh"]
+
+# Règle R-mutants-protege : la clé `protege` n'admet que les formes nommées, FR-E<nn> et NFR-E<nn>
+# comprises ; une forme voisine rougit en code 4. Juge : harness/autotest-protege.sh, joué dans la
+# copie, donc sur le mutants.py muté.
+[[mutant]]
+id = "M-R-mutants-protege-1"
+protege = "R-mutants-protege"
+fichier = "harness/mutants.py"
+avant = 'PROTEGE = re.compile(r"^(SEC-\d{3}|R-[\w.-]+|FR-\d+[\w.-]*|FR-E\d{2}|NFR-E\d{2}|ADR-\d+|DoD-\d)$")'
+apres = 'PROTEGE = re.compile(r"^.+$")'
+tests = ["script:harness/autotest-protege.sh"]
+
+# Même règle : ni suffixe libre, ni saut de ligne final (constats 1 et 3 du gardien de tags, E0.1).
+[[mutant]]
+id = "M-R-mutants-protege-2"
+protege = "R-mutants-protege"
+fichier = "harness/mutants.py"
+avant = '|FR-E\d{2}|NFR-E\d{2}|'
+apres = '|FR-E\d{2}[\w.-]*|NFR-E\d{2}|'
+tests = ["script:harness/autotest-protege.sh"]
+
+[[mutant]]
+id = "M-R-mutants-protege-3"
+protege = "R-mutants-protege"
+fichier = "harness/mutants.py"
+avant = 'PROTEGE.fullmatch('
+apres = 'PROTEGE.match('
+tests = ["script:harness/autotest-protege.sh"]
+
+# Règle R-V5-transitive : V5 suit les dépendances des crates liés, pas seulement celles du binaire
+# (constat 2 du gardien de tags, E0.1).
+[[mutant]]
+id = "M-R-V5-transitive-1"
+protege = "R-V5-transitive"
+fichier = "harness/verify.sh"
+avant = 'pile.extend(locaux.get(n, ()))'
+apres = 'pass'
+tests = ["script:harness/autotest-tranche.sh"]
+
+# Story E0.2 — contrat 0.5.0 en ajout seul (ADR-022). M-NFR-E05-* : chacun viole une règle de
+# non-rupture contre 0.4.0 ; jugé par harness/contrat-non-rupture.py seul (C-7). M-SEC-019 à 021 :
+# la forme autonome des schémas, que lisent les tests Rust, ou le type de transport.
+# un chemin de 0.4.0 retiré.
+[[mutant]]
+id = "M-NFR-E05-1"
+protege = "NFR-E05"
+fichier = "docs/contrat/openapi.yaml"
+avant = "  /sante:\n    get:\n      operationId: sante\n      security: []\n      responses:\n        '200': { description: processus vivant }\n"
+apres = ""
+tests = ["script:harness/contrat-non-rupture.py"]
+
+# une valeur d'énumération de 0.4.0 retirée.
+[[mutant]]
+id = "M-NFR-E05-2"
+protege = "NFR-E05"
+fichier = "docs/contrat/openapi.yaml"
+avant = "            - meme_demandeur\n"
+apres = ""
+tests = ["script:harness/contrat-non-rupture.py"]
+
+# un additionalProperties changé.
+[[mutant]]
+id = "M-NFR-E05-3"
+protege = "NFR-E05"
+fichier = "docs/contrat/openapi.yaml"
+avant = "    Accuse:\n      type: object\n      additionalProperties: false\n"
+apres = "    Accuse:\n      type: object\n      additionalProperties: true\n"
+tests = ["script:harness/contrat-non-rupture.py"]
+
+# un champ requis de plus dans un schéma de 0.4.0.
+[[mutant]]
+id = "M-NFR-E05-4"
+protege = "NFR-E05"
+fichier = "docs/contrat/openapi.yaml"
+avant = "      required: [message_id, type, version, charge]\n"
+apres = "      required: [message_id, type, version, trace_id, charge]\n"
+tests = ["script:harness/contrat-non-rupture.py"]
+
+# une borne de 0.4.0 changée.
+[[mutant]]
+id = "M-NFR-E05-5"
+protege = "NFR-E05"
+fichier = "docs/contrat/openapi.yaml"
+avant = "        faits:\n          type: array\n          maxItems: 200\n"
+apres = "        faits:\n          type: array\n          maxItems: 201\n"
+tests = ["script:harness/contrat-non-rupture.py"]
+
+# ChargeAdmettreMembre admet une date choisie par l'émetteur.
+[[mutant]]
+id = "M-SEC-019-1"
+protege = "SEC-019"
+cwe = "CWE-345"
+fichier = "docs/contrat/schemas/Commande.1.json"
+avant = "          \"$ref\": \"#/$defs/Titre\"\n        },\n        \"personne\": {\n"
+apres = "          \"$ref\": \"#/$defs/Titre\"\n        },\n        \"survenu_le\": {\n          \"type\": \"string\",\n          \"format\": \"date-time\"\n        },\n        \"personne\": {\n"
+tests = ["kongruenz-contrat::exemples_et_contre_exemples"]
+
+# liste de fondateurs sans borne.
+[[mutant]]
+id = "M-SEC-020-1"
+protege = "SEC-020"
+cwe = "CWE-770"
+fichier = "docs/contrat/schemas/Commande.1.json"
+avant = "        \"fondateurs\": {\n          \"type\": \"array\",\n          \"minItems\": 1,\n          \"maxItems\": 16,\n"
+apres = "        \"fondateurs\": {\n          \"type\": \"array\",\n          \"minItems\": 1,\n"
+tests = ["kongruenz-contrat::exemples_et_contre_exemples"]
+
+# `personne` n'est plus requise de ChargeAdmettreMembre, qui recouvre alors ChargeRetirerMembre.
+[[mutant]]
+id = "M-SEC-021-1"
+protege = "SEC-021"
+cwe = "CWE-20"
+fichier = "docs/contrat/schemas/Commande.1.json"
+avant = "        \"titre\",\n        \"personne\",\n"
+apres = "        \"titre\",\n"
+tests = ["kongruenz-contrat"]
+
+# ChargeVoter admet un champ inconnu.
+[[mutant]]
+id = "M-SEC-021-3"
+protege = "SEC-021"
+cwe = "CWE-20"
+fichier = "crates/kongruenz-contrat/src/lib.rs"
+avant = "#[serde(deny_unknown_fields)]\npub struct ChargeVoter {\n"
+apres = "pub struct ChargeVoter {\n"
+tests = ["kongruenz-contrat"]
+
+# TE-E01 — isolement des OS entre eux (règle V7 du gate `verify`) : ni les domaines seuls, ni les
+# seules dépendances directes.
+[[mutant]]
+id = "M-R-V7-isolement-1"
+protege = "R-V7-isolement"
+fichier = "harness/verify.sh"
+avant = '    if os_de(c) is None:'
+apres = '    if os_de(c) is None or not c.endswith("-domain"):'
+tests = ["script:harness/autotest-tranche.sh"]
+
+[[mutant]]
+id = "M-R-V7-isolement-2"
+protege = "R-V7-isolement"
+fichier = "harness/verify.sh"
+avant = 'pile += liens.get(n, ())'
+apres = 'pass'
+tests = ["script:harness/autotest-tranche.sh"]
+
+# TE-E01 — entite-domain ne prend pas serde (architecture de l'OS d'entité § 0 et § 1, ADR-022).
+[[mutant]]
+id = "M-ADR-022-2"
+protege = "ADR-022"
+fichier = "harness/verify.sh"
+avant = 'permis_de = {"entite-domain": permis - {"serde"}}'
+apres = 'permis_de = {}'
+tests = ["script:harness/autotest-tranche.sh"]
+
+# TE-E01 — V5 ne voit pas une dépendance git : c'est `cargo deny` qui la refuse.
+[[mutant]]
+id = "M-R-V5-git-1"
+protege = "R-V5-git"
+fichier = "deny.toml"
+avant = 'unknown-git = "deny"'
+apres = 'unknown-git = "allow"'
+tests = ["script:harness/autotest-tranche.sh"]
+
+# TE-E01 — `protege` nomme une exigence qui existe dans un document, pas seulement bien formée.
+[[mutant]]
+id = "M-R-mutants-protege-4"
+protege = "R-mutants-protege"
+fichier = "harness/mutants.py"
+avant = '    return bool(DOCUMENTEE.match(exigence)'
+apres = '    return bool(False'
+tests = ["script:harness/autotest-protege.sh"]
+
+# Story E1.1 — constituer une entité (OS d'entité, ADR-022).
+[[mutant]]
+id = "M-FR-E01-1"
+protege = "FR-E01"
+fichier = "modules/entite/entite-domain/src/regles.rs"
+avant = '''        acte: Acte::ProposerConstitution,
+        natures: &[NatureActeur::Personne],'''
+apres = '''        acte: Acte::ProposerConstitution,
+        natures: &[NatureActeur::Personne, NatureActeur::Agent],'''
+tests = ["entite-domain"]
+cwe = "CWE-862"
+
+[[mutant]]
+id = "M-FR-E01-2"
+protege = "FR-E01"
+fichier = "modules/entite/entite-domain/src/regles.rs"
+avant = '''        acte: Acte::ConsentirConstitution,
+        natures: &[NatureActeur::Personne],'''
+apres = '''        acte: Acte::ConsentirConstitution,
+        natures: &[NatureActeur::Personne, NatureActeur::Agent],'''
+tests = ["entite-domain"]
+cwe = "CWE-862"
+
+# Constituée au premier consentement au lieu du dernier.
+[[mutant]]
+id = "M-FR-E01-3"
+protege = "FR-E01"
+fichier = "modules/entite/entite-domain/src/entite.rs"
+avant = 'self.fondateurs.iter().all(|(_, consenti)| *consenti)'
+apres = 'self.fondateurs.iter().any(|(_, consenti)| *consenti)'
+tests = ["entite-domain"]
+
+# Consentement d'une personne non citée admis.
+[[mutant]]
+id = "M-FR-E01-4"
+protege = "FR-E01"
+fichier = "modules/entite/entite-domain/src/entite.rs"
+avant = '.filter(|e| e.constitution.fondateurs.contains(acteur))'
+apres = '.filter(|_| true)'
+tests = ["entite-domain"]
+cwe = "CWE-863"
+
+# Administrateur initial hors des fondateurs admis.
+[[mutant]]
+id = "M-FR-E01-5"
+protege = "FR-E01"
+fichier = "modules/entite/entite-domain/src/constitution.rs"
+avant = '.all(|a| self.fondateurs.contains(&a.personne))'
+apres = '.all(|_| true)'
+tests = ["entite-domain"]
+
+# L'exigence « personne seulement » n'est plus tirée de la table des actes.
+[[mutant]]
+id = "M-SEC-014-1"
+protege = "SEC-014"
+fichier = "modules/entite/entite-application/src/service.rs"
+avant = 'personne_seulement: exige_personne(acte),'
+apres = 'personne_seulement: exige_personne(acte) && false,'
+tests = ["entite-application"]
+cwe = "CWE-862"
+
+# Idempotence lue avant les droits : l'accusé se rend à un jeton sans droits.
+[[mutant]]
+id = "M-SEC-014-4"
+protege = "SEC-014"
+fichier = "modules/entite/entite-application/src/service.rs"
+avant = '''        let role = self.politique.plafond_role;
+        let du_role'''
+apres = '''        if let Some(a) = self.deja_traite(&c).await? {
+            return Ok(a);
+        }
+        let role = self.politique.plafond_role;
+        let du_role'''
+tests = ["entite-application"]
+cwe = "CWE-862"
+
+# Droits non jugés avant la lecture : un porteur sans droit voit la panne d'un flux illisible.
+[[mutant]]
+id = "M-SEC-014-5"
+protege = "SEC-014"
+fichier = "modules/entite/entite-application/src/service.rs"
+avant = 'self.juger_droits(env, acte, du_role, maintenant).await?;'
+apres = 'let _ = self.juger_droits(env, acte, du_role, maintenant).await;'
+tests = ["entite-application"]
+cwe = "CWE-209"
+
+# Droits jugés après la lecture : un porteur sans droit voit la panne du magasin.
+[[mutant]]
+id = "M-SEC-014-6"
+protege = "SEC-014"
+fichier = "modules/entite/entite-application/src/service.rs"
+avant = '''        self.juger_droits(env, acte, du_role, maintenant).await?;
+        let entrees = self.magasin.charger(&flux(id)).await?;
+'''
+apres = '''        let entrees = self.magasin.charger(&flux(id)).await?;
+        self.juger_droits(env, acte, du_role, maintenant).await?;
+'''
+tests = ["entite-application"]
+cwe = "CWE-209"
+
+# Idempotence lue avant le second jugement : l'accusé échappe au plafond de l'entité.
+[[mutant]]
+id = "M-SEC-014-7"
+protege = "SEC-014"
+fichier = "modules/entite/entite-application/src/service.rs"
+avant = '''        let de_l_entite = self.plafonds(existante.as_ref(), &c.charge);'''
+apres = '''        if let Some(a) = self.deja_traite(&c).await? {
+            return Ok(a);
+        }
+        let de_l_entite = self.plafonds(existante.as_ref(), &c.charge);'''
+tests = ["entite-application"]
+cwe = "CWE-862"
+
+# Premier jugement sans le plafond du rôle.
+[[mutant]]
+id = "M-SEC-017-5"
+protege = "SEC-017"
+fichier = "modules/entite/entite-application/src/service.rs"
+avant = '''        let du_role = Plafonds { role, entite: role };'''
+apres = '''        let haut = kongruenz_kernel::habilitation::Niveau(u8::MAX);
+        let _ = role;
+        let du_role = Plafonds {
+            role: haut,
+            entite: haut,
+        };'''
+tests = ["entite-application"]
+cwe = "CWE-863"
+
+# Révocations ignorées au second jugement : une session fermée entre-temps écrit un fait.
+[[mutant]]
+id = "M-SEC-001-E1"
+protege = "SEC-001"
+fichier = "modules/entite/entite-application/src/service.rs"
+avant = '''        self.juger_droits(env, acte, de_l_entite, maintenant)
+            .await?;'''
+apres = '''        if let Err(refus) = self.juger_droits(env, acte, de_l_entite, maintenant).await
+            && refus.code() != Some(contrat::CodeRefus::JetonRevoque)
+        {
+            return Err(refus);
+        }'''
+tests = ["entite-application"]
+cwe = "CWE-613"
+
+# Plafond de l'entité non relu de l'agrégat.
+[[mutant]]
+id = "M-SEC-017-4"
+protege = "SEC-017"
+fichier = "modules/entite/entite-application/src/service.rs"
+avant = '(Some(e), _) => e.plafond(),'
+apres = '(Some(_), _) => role,'
+tests = ["entite-application"]
+cwe = "CWE-863"
+
+# Concordance type ↔ charge retirée du cas d'usage.
+[[mutant]]
+id = "M-SEC-021-2"
+protege = "SEC-021"
+fichier = "modules/entite/entite-application/src/service.rs"
+avant = 'self.table.verifier_message(env, &c.charge)?;'
+apres = 'self.table.verifier(env.type_message(), env.vocabulaire())?;'
+tests = ["entite-application"]
+cwe = "CWE-20"
+
+# TE-E07 — la vue de l'associé applique les faits de l'entité.
+[[mutant]]
+id = "M-FR-E30-1"
+protege = "FR-E30"
+fichier = "modules/associe/associe-application/src/lecture.rs"
+avant = 'Some(contrat::FluxType::DeploiementDemande | contrat::FluxType::Entite)'
+apres = 'Some(contrat::FluxType::DeploiementDemande)'
+tests = ["associe-application"]
+
+# Story E3.1 — proposer une décision, voter sous son titre. Déclarés au rouge : `avant` est l'ancre que le
+# vert pose (vérifiée sur une réalisation jetable) ; jusque-là, orphelins, et le gate `mutants` est rouge.
+[[mutant]]
+id = "M-FR-E10-1"
+protege = "FR-E10"
+fichier = "modules/entite/entite-domain/src/regles.rs"
+avant = '''        acte: Acte::ProposerDecision,
+        natures: &[NatureActeur::Personne],'''
+apres = '''        acte: Acte::ProposerDecision,
+        natures: &[NatureActeur::Personne, NatureActeur::Agent],'''
+tests = ["entite-domain"]
+cwe = "CWE-862"
+
+[[mutant]]
+id = "M-FR-E11-1"
+protege = "FR-E11"
+fichier = "modules/entite/entite-domain/src/regles.rs"
+avant = '''        acte: Acte::Voter,
+        natures: &[NatureActeur::Personne],'''
+apres = '''        acte: Acte::Voter,
+        natures: &[NatureActeur::Personne, NatureActeur::Agent],'''
+tests = ["entite-domain"]
+cwe = "CWE-862"
+
+# La portée de `Voter` est celle de `ProposerDecision`. `protege` nomme FR-E11 : SEC-014 a déjà ses cinq
+# mutants, le plafond du gate (PO, 2026-12-29).
+[[mutant]]
+id = "M-SEC-014-3"
+protege = "FR-E11"
+fichier = "modules/entite/entite-application/src/portees.rs"
+avant = '''Acte::Voter => PORTEE_VOTER,'''
+apres = '''Acte::Voter => PORTEE_PROPOSER,'''
+tests = ["entite-application"]
+cwe = "CWE-285"
+
+# Le symétrique : la portée de `ProposerDecision` est celle de `Voter`.
+[[mutant]]
+id = "M-FR-E10-4"
+protege = "FR-E10"
+fichier = "modules/entite/entite-application/src/portees.rs"
+avant = '''Acte::ProposerDecision => PORTEE_PROPOSER,'''
+apres = '''Acte::ProposerDecision => PORTEE_VOTER,'''
+tests = ["entite-application"]
+cwe = "CWE-285"
+
+# Le titre d'une autre personne donne voix.
+[[mutant]]
+id = "M-SEC-015-1"
+protege = "SEC-015"
+fichier = "modules/entite/entite-domain/src/entite.rs"
+avant = '''.filter(|(personne, _)| *personne == acteur)'''
+apres = '''.filter(|(personne, _)| *personne == acteur || true)'''
+tests = ["entite-domain"]
+cwe = "CWE-639"
+
+# Un titre d'un autre organe donne voix.
+[[mutant]]
+id = "M-SEC-015-3"
+protege = "SEC-015"
+fichier = "modules/entite/entite-domain/src/entite.rs"
+avant = '''.filter(|(_, organe)| *organe == organe_id)'''
+apres = '''.filter(|(_, organe)| *organe == organe_id || true)'''
+tests = ["entite-domain"]
+cwe = "CWE-863"
+
+# L'objet jugé avant le titre : le refus apprend à qui n'a pas voix ce que l'entité contient.
+[[mutant]]
+id = "M-SEC-015-4"
+protege = "SEC-015"
+fichier = "modules/entite/entite-domain/src/regles.rs"
+avant = '''            Garde::TitreDansLOrgane,
+            Garde::Executable,'''
+apres = '''            Garde::Executable,
+            Garde::TitreDansLOrgane,'''
+tests = ["entite-domain"]
+cwe = "CWE-209"
+
+# Une seconde voix, différente, est enregistrée.
+[[mutant]]
+id = "M-SEC-016-1"
+protege = "SEC-016"
+fichier = "modules/entite/entite-domain/src/entite.rs"
+avant = '''Some(_) => Err(ErreurDomaine::VoixDejaExprimee),'''
+apres = '''Some(_) => Ok(Decision::Fait(FaitEntite::VoixExprimee {
+                entite_id: connue()?.id,
+                decision_id,
+                titre,
+                valeur,
+            })),'''
+tests = ["entite-domain"]
+cwe = "CWE-863"
+
+# I-7 : une personne déjà membre se propose à l'admission.
+[[mutant]]
+id = "M-FR-E10-2"
+protege = "FR-E10"
+fichier = "modules/entite/entite-domain/src/entite.rs"
+avant = '''if self.qualites.iter().any(|q| q.personne == *personne) {'''
+apres = '''if self.qualites.iter().any(|q| q.personne == *personne) && false {'''
+tests = ["entite-domain"]
+
+# I-8, QP3 : un mandat se propose à l'assemblée générale.
+[[mutant]]
+id = "M-FR-E10-3"
+protege = "FR-E10"
+fichier = "modules/entite/entite-domain/src/entite.rs"
+avant = '''if self.organe(*organe_id)?.type_organe != TypeOrgane::OrganeAdministration {'''
+apres = '''if self.organe(*organe_id)?.type_organe != TypeOrgane::OrganeAdministration && false {'''
+tests = ["entite-domain"]
+
+# TE-E09 — SEC-011 : ce qui décide d'un doublon, défini une fois au noyau pour les trois OS.
+# L'accusé d'autrui rendu à qui reprend son message.
+[[mutant]]
+id = "M-SEC-011-1"
+protege = "SEC-011"
+fichier = "crates/kongruenz-kernel/src/idempotence.rs"
+avant = "            acteur: commande.acteur().clone(),\n"
+apres = "            acteur: ActeurId::try_from(\"tous\").map_err(|_| ErreurAudit::Serialisation)?,\n"
+tests = ["deploiement-application::sec_011_demande_d_un_autre_agent_sous_un_message_connu_refusee"]
+cwe = "CWE-639"
+
+# Une autre demande, sur le même objet, acquittée sans être enregistrée.
+[[mutant]]
+id = "M-SEC-011-2"
+protege = "SEC-011"
+fichier = "crates/kongruenz-kernel/src/idempotence.rs"
+avant = "&(commande.type_message(), commande.cause(), charge)"
+apres = "&(commande.type_message(), commande.cause())"
+tests = ["deploiement-application::sec_011_autre_revision_de_la_meme_demande_refusee"]
+cwe = "CWE-345"
+
+# Deux personnes au même instant : le chemin de la course ne compare plus.
+[[mutant]]
+id = "M-SEC-011-3"
+protege = "SEC-011"
+fichier = "modules/associe/associe-application/src/service.rs"
+avant = '''                        Ok(accuse)
+                    }
+                    Err(ErreurJournal::DejaTraite) => self.deja_traite_ou_panne(c).await,'''
+apres = '''                        Ok(accuse)
+                    }
+                    Err(ErreurJournal::DejaTraite) => Ok(Accuse { doublon: true, ..accuse }),'''
+tests = ["associe-application::sec_011_meme_commande_de_deux_personnes_en_concurrence"]
+cwe = "CWE-362"
+
+# Un accusé d'avant TE-E09, sans origine, vaut encore doublon.
+[[mutant]]
+id = "M-SEC-011-4"
+protege = "SEC-011"
+fichier = "crates/kongruenz-kernel/src/idempotence.rs"
+avant = "        Err(_) if serde_json::from_slice::<A>(resultat).is_ok() => Err(Ecart::SansOrigine),\n"
+apres = '''        Err(_) if serde_json::from_slice::<A>(resultat).is_ok() => {
+            serde_json::from_slice(resultat).map_err(|_| Ecart::SansOrigine)
+        }
+'''
+tests = ["entite-application::sec_011_accuse_sans_origine_n_acquitte_rien"]
+cwe = "CWE-345"
+
+# La trace entre dans l'empreinte : un renvoi honnête, sous une autre trace, est refusé (NFR-E04).
+[[mutant]]
+id = "M-SEC-011-5"
+protege = "SEC-011"
+fichier = "crates/kongruenz-kernel/src/idempotence.rs"
+avant = "&(commande.type_message(), commande.cause(), charge)"
+apres = "&(commande.type_message(), commande.cause(), commande.trace_id(), charge)"
+tests = ["associe-application::nfr_e04_renvoi_sous_une_autre_trace_et_a_une_autre_heure_reste_un_doublon"]
+
+# Le journal d'une ligne corrompue nomme le jeton de qui demande.
+[[mutant]]
+id = "M-NFR-E02-1"
+protege = "NFR-E02"
+fichier = "crates/kongruenz-kernel/src/idempotence.rs"
+avant = "{probleme} dans messages_traites\");"
+apres = "{probleme} dans messages_traites {}\", commande.jeton_id());"
+tests = ["kongruenz-kernel::sec_011_journal_sans_donnee_ni_identite"]
+cwe = "CWE-532"
+
+# E3.1 — SEC-015, le titre d'abord : des identifiants confondus se disent à qui n'a pas de titre.
+[[mutant]]
+id = "M-SEC-015-5"
+protege = "SEC-015"
+fichier = "modules/entite/entite-domain/src/entite.rs"
+avant = '''e.a_un_titre(acteur, proposition.titre)?;'''
+apres = '''e.identifiants_distincts(proposition)?;
+                    e.a_un_titre(acteur, proposition.titre)?;'''
+tests = ["entite-domain::sec_015_sans_titre_le_refus_ne_dit_rien_de_l_objet"]
+cwe = "CWE-209"
+
+# E3.1 — R-14 : une décision porte l'identifiant de l'entité (PO, 2026-12-29).
+[[mutant]]
+id = "M-R-14-1"
+protege = "R-14"
+fichier = "modules/entite/entite-domain/src/entite.rs"
+avant = '''if decision == entite || cree'''
+apres = '''if cree'''
+tests = ["entite-application::proposition_qui_reprend_l_identifiant_de_l_entite_refusee"]
+
+# E3.1 — R-14 : une qualité ou un mandat porte l'identifiant de l'entité (PO, 2026-12-29).
+[[mutant]]
+id = "M-R-14-2"
+protege = "R-14"
+fichier = "modules/entite/entite-domain/src/entite.rs"
+avant = '''|c| c == entite || c == decision'''
+apres = '''|c| c == decision'''
+tests = ["entite-application::proposition_qui_reprend_l_identifiant_de_l_entite_refusee"]
+
+# E3.1 — I-3 : en constitution, voter dit que la décision est inconnue au lieu de « sans titre ».
+[[mutant]]
+id = "M-FR-E11-2"
+protege = "FR-E11"
+fichier = "modules/entite/entite-domain/src/regles.rs"
+avant = '''        acte: Acte::Voter,
+        natures: &[NatureActeur::Personne],
+        effets: [
+            (
+                Situation::Absente,
+                Effet::Refuser(ErreurDomaine::ObjetInconnu),
+            ),
+            (
+                Situation::EnConstitution,
+                Effet::Refuser(ErreurDomaine::SansTitre),
+            ),'''
+apres = '''        acte: Acte::Voter,
+        natures: &[NatureActeur::Personne],
+        effets: [
+            (
+                Situation::Absente,
+                Effet::Refuser(ErreurDomaine::ObjetInconnu),
+            ),
+            (
+                Situation::EnConstitution,
+                Effet::Refuser(ErreurDomaine::ObjetInconnu),
+            ),'''
+tests = ["entite-domain::i3_entite_en_constitution_ni_proposition_ni_voix"]
+cwe = "CWE-209"
+
+# Story E3.2 — constater le résultat et clore, sans calcul. Déclarés au rouge : `avant` est l'ancre que le vert
+# pose (vérifiée sur une réalisation jetable).
+[[mutant]]
+id = "M-FR-E12-1"
+protege = "FR-E12"
+fichier = "modules/entite/entite-domain/src/regles.rs"
+avant = '''        acte: Acte::ConstaterResultat,
+        natures: &[NatureActeur::Personne],'''
+apres = '''        acte: Acte::ConstaterResultat,
+        natures: &[NatureActeur::Personne, NatureActeur::Agent],'''
+tests = ["entite-domain"]
+cwe = "CWE-862"
+
+# La portée de `Voter` suffit pour constater. `protege` nomme FR-E12 : SEC-014 a déjà ses cinq mutants.
+[[mutant]]
+id = "M-FR-E12-2"
+protege = "FR-E12"
+fichier = "modules/entite/entite-application/src/portees.rs"
+avant = '''Acte::ConstaterResultat => PORTEE_CONSTATER,'''
+apres = '''Acte::ConstaterResultat => PORTEE_VOTER,'''
+tests = ["entite-application"]
+cwe = "CWE-285"
+
+# La clôture jugée avant le titre : qui n'a pas voix apprend que la décision est close. `protege` nomme
+# FR-E12 : SEC-015 a quatre mutants, et sa cinquième place est à `M-SEC-015-2` (E2.1).
+[[mutant]]
+id = "M-FR-E12-3"
+protege = "FR-E12"
+fichier = "modules/entite/entite-domain/src/regles.rs"
+avant = '''            Garde::TitreDansLOrgane,
+            Garde::DecisionOuverte,
+        ],
+        source: "FR-E12 ;'''
+apres = '''            Garde::DecisionOuverte,
+            Garde::TitreDansLOrgane,
+        ],
+        source: "FR-E12 ;'''
+tests = ["entite-domain"]
+cwe = "CWE-209"
+
+# La même faute sur la voix : qui n'a pas voix dans l'organe apprend que la décision est close.
+[[mutant]]
+id = "M-FR-E11-3"
+protege = "FR-E11"
+fichier = "modules/entite/entite-domain/src/regles.rs"
+avant = '''            Garde::TitreDansLOrgane,
+            Garde::DecisionOuverte,
+        ],
+        source: "FR-E11 ;'''
+apres = '''            Garde::DecisionOuverte,
+            Garde::TitreDansLOrgane,
+        ],
+        source: "FR-E11 ;'''
+tests = ["entite-domain"]
+cwe = "CWE-209"
+
+# Une voix passe sur une décision close.
+[[mutant]]
+id = "M-SEC-016-2"
+protege = "SEC-016"
+fichier = "modules/entite/entite-domain/src/regles.rs"
+avant = '''            Garde::DecisionOuverte,
+        ],
+        source: "FR-E11 ;'''
+apres = '''        ],
+        source: "FR-E11 ;'''
+tests = ["entite-domain"]
+cwe = "CWE-863"
+
+# Un second constat passe.
+[[mutant]]
+id = "M-SEC-016-3"
+protege = "SEC-016"
+fichier = "modules/entite/entite-domain/src/regles.rs"
+avant = '''            Garde::DecisionOuverte,
+        ],
+        source: "FR-E12 ;'''
+apres = '''        ],
+        source: "FR-E12 ;'''
+tests = ["entite-domain"]
+cwe = "CWE-362"
+
+# Mutant d'absence (RP1) : une règle de majorité des voix exprimées, que personne n'a décidée.
+[[mutant]]
+id = "M-FR-E13-1"
+protege = "FR-E13"
+fichier = "modules/entite/entite-domain/src/entite.rs"
+avant = '''        Ok(FaitEntite::ResultatConstate {'''
+apres = '''        let voix = &connue()?.decision(decision_id)?.voix;
+        let pour = voix.iter().filter(|v| v.valeur == ValeurVoix::Pour).count();
+        if resultat == ResultatDecision::Adoptee && pour * 2 <= voix.len() {
+            return Err(ErreurDomaine::ObjetClos);
+        }
+        Ok(FaitEntite::ResultatConstate {'''
+tests = ["entite-domain"]
+
+# Une voix produit un résultat : personne ne l'a constaté.
+[[mutant]]
+id = "M-SEC-010-3"
+protege = "SEC-010"
+fichier = "modules/entite/entite-application/src/portees.rs"
+avant = '''Acte::Voter => T::EntiteVoixExprimee,'''
+apres = '''Acte::Voter => T::EntiteResultatConstate,'''
+tests = ["entite-application::aucun_fait_de_resultat_sans_constat_humain"]
+cwe = "CWE-284"

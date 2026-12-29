@@ -58,11 +58,61 @@
         },
         {
           "$ref": "#/$defs/ChargeConstaterEchec"
+        },
+        {
+          "$ref": "#/$defs/ChargeProposerConstitution"
+        },
+        {
+          "$ref": "#/$defs/ChargeConsentirConstitution"
+        },
+        {
+          "$ref": "#/$defs/ChargeAdmettreMembre"
+        },
+        {
+          "$ref": "#/$defs/ChargeRetirerMembre"
+        },
+        {
+          "$ref": "#/$defs/ChargeOuvrirMandat"
+        },
+        {
+          "$ref": "#/$defs/ChargeCloreMandat"
+        },
+        {
+          "$ref": "#/$defs/ChargeReecrireForme"
+        },
+        {
+          "$ref": "#/$defs/ChargeDurcirPlafond"
+        },
+        {
+          "$ref": "#/$defs/ChargeProposerDecision"
+        },
+        {
+          "$ref": "#/$defs/ChargeVoter"
+        },
+        {
+          "$ref": "#/$defs/ChargeConstaterResultat"
         }
       ]
     }
   },
   "$defs": {
+    "AdministrateurInitial": {
+      "description": "Un administrateur désigné à la constitution, et l'identifiant du mandat qui s'ouvrira.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "personne",
+        "mandat_id"
+      ],
+      "properties": {
+        "personne": {
+          "$ref": "#/$defs/Personne"
+        },
+        "mandat_id": {
+          "$ref": "#/$defs/Uuid"
+        }
+      }
+    },
     "Application": {
       "description": "Application déployable, liste fermée (ADR-019), décidée par le PO le 2026-12-12 (docs/pilotage/attente-l1.md, L1-1) : `kongruenz-tranche`, le binaire de l'OS d'associé ; `taginy` et `carnet`, les deux premières applications déployées en essai. Toute autre application est un ajout au contrat (version mineure).\n",
       "type": "string",
@@ -71,6 +121,35 @@
         "taginy",
         "carnet"
       ]
+    },
+    "ChargeAdmettreMembre": {
+      "description": "Charge de `entite.entite.AdmettreMembre` (et du fait `MembreAdmis`) : l'enregistrement d'une décision adoptée d'objet `admettre_membre`.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entite_id",
+        "decision_id",
+        "titre",
+        "personne",
+        "qualite_id"
+      ],
+      "properties": {
+        "entite_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "decision_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "titre": {
+          "$ref": "#/$defs/Titre"
+        },
+        "personne": {
+          "$ref": "#/$defs/Personne"
+        },
+        "qualite_id": {
+          "$ref": "#/$defs/Uuid"
+        }
+      }
     },
     "ChargeAutoriser": {
       "description": "Charge de `deploiement.demande.Autoriser` (et du fait `Autorisee`) : le consentement d'un humain nommé nomme la cible (ADR-019, précision 2), avec une valeur unique `autoriser`.\n",
@@ -106,6 +185,31 @@
         }
       }
     },
+    "ChargeCloreMandat": {
+      "description": "Charge de `entite.entite.CloreMandat` (et du fait `MandatClos`) : l'enregistrement d'une décision adoptée d'objet `clore_mandat`.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entite_id",
+        "decision_id",
+        "titre",
+        "mandat_id"
+      ],
+      "properties": {
+        "entite_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "decision_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "titre": {
+          "$ref": "#/$defs/Titre"
+        },
+        "mandat_id": {
+          "$ref": "#/$defs/Uuid"
+        }
+      }
+    },
     "ChargeConsentir": {
       "type": "object",
       "additionalProperties": false,
@@ -120,6 +224,24 @@
         "consentement": {
           "type": "string",
           "const": "consentir"
+        }
+      }
+    },
+    "ChargeConsentirConstitution": {
+      "description": "Charge de `entite.entite.ConsentirConstitution` (et du fait `ConstitutionConsentie`) : le consentement d'un fondateur cité, avec une valeur unique.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entite_id",
+        "consentement"
+      ],
+      "properties": {
+        "entite_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "consentement": {
+          "type": "string",
+          "const": "consentir_constitution"
         }
       }
     },
@@ -162,6 +284,31 @@
         },
         "motif": {
           "$ref": "#/$defs/MotifEchec"
+        }
+      }
+    },
+    "ChargeConstaterResultat": {
+      "description": "Charge de `entite.entite.ConstaterResultat` (et du fait `ResultatConstate`) : le résultat constaté par une personne, qui clôt la décision.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entite_id",
+        "decision_id",
+        "titre",
+        "resultat"
+      ],
+      "properties": {
+        "entite_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "decision_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "titre": {
+          "$ref": "#/$defs/Titre"
+        },
+        "resultat": {
+          "$ref": "#/$defs/ResultatDecision"
         }
       }
     },
@@ -211,6 +358,35 @@
         }
       }
     },
+    "ChargeDurcirPlafond": {
+      "description": "Charge de `entite.entite.DurcirPlafond` (et du fait `PlafondDurci`) : l'enregistrement d'une décision adoptée d'objet `durcir_plafond`.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entite_id",
+        "decision_id",
+        "titre",
+        "organe_id",
+        "plafond"
+      ],
+      "properties": {
+        "entite_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "decision_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "titre": {
+          "$ref": "#/$defs/Titre"
+        },
+        "organe_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "plafond": {
+          "$ref": "#/$defs/Plafond"
+        }
+      }
+    },
     "ChargeObjecter": {
       "type": "object",
       "additionalProperties": false,
@@ -236,6 +412,39 @@
         }
       }
     },
+    "ChargeOuvrirMandat": {
+      "description": "Charge de `entite.entite.OuvrirMandat` (et du fait `MandatOuvert`) : l'enregistrement d'une décision adoptée d'objet `ouvrir_mandat`.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entite_id",
+        "decision_id",
+        "titre",
+        "organe_id",
+        "personne",
+        "mandat_id"
+      ],
+      "properties": {
+        "entite_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "decision_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "titre": {
+          "$ref": "#/$defs/Titre"
+        },
+        "organe_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "personne": {
+          "$ref": "#/$defs/Personne"
+        },
+        "mandat_id": {
+          "$ref": "#/$defs/Uuid"
+        }
+      }
+    },
     "ChargeProposer": {
       "type": "object",
       "additionalProperties": false,
@@ -251,6 +460,145 @@
           "$ref": "#/$defs/Reference"
         },
         "conflit_escalade": {
+          "$ref": "#/$defs/Uuid"
+        }
+      }
+    },
+    "ChargeProposerConstitution": {
+      "description": "Charge de `entite.entite.ProposerConstitution` (et du fait `ConstitutionProposee`) : la structure complète de l'entité à constituer. Elle l'est au consentement du dernier fondateur cité.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entite_id",
+        "forme",
+        "plafond",
+        "fondateurs",
+        "organes",
+        "organe_designe",
+        "qualites",
+        "administrateurs_initiaux"
+      ],
+      "properties": {
+        "entite_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "forme": {
+          "$ref": "#/$defs/Forme"
+        },
+        "plafond": {
+          "$ref": "#/$defs/Plafond"
+        },
+        "fondateurs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/Personne"
+          }
+        },
+        "organes": {
+          "$ref": "#/$defs/OrganesProposes"
+        },
+        "organe_designe": {
+          "$ref": "#/$defs/TypeOrgane"
+        },
+        "qualites": {
+          "description": "Une qualité de membre par fondateur, dans l'ordre de `fondateurs` : la n-ième qualité est celle du n-ième fondateur.\n",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/Uuid"
+          }
+        },
+        "administrateurs_initiaux": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/AdministrateurInitial"
+          }
+        }
+      }
+    },
+    "ChargeProposerDecision": {
+      "description": "Charge de `entite.entite.ProposerDecision` (et du fait `DecisionProposee`) : une proposition soumise à un organe, sous un titre qui y donne voix. `corrige` cite la décision antérieure que celle-ci corrige.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entite_id",
+        "decision_id",
+        "organe_id",
+        "titre",
+        "objet"
+      ],
+      "properties": {
+        "entite_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "decision_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "organe_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "titre": {
+          "$ref": "#/$defs/Titre"
+        },
+        "objet": {
+          "$ref": "#/$defs/ObjetDecision"
+        },
+        "corrige": {
+          "$ref": "#/$defs/Uuid"
+        }
+      }
+    },
+    "ChargeReecrireForme": {
+      "description": "Charge de `entite.entite.ReecrireForme` (et du fait `FormeReecrite`) : l'enregistrement d'une décision adoptée d'objet `reecrire_forme`.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entite_id",
+        "decision_id",
+        "titre",
+        "forme"
+      ],
+      "properties": {
+        "entite_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "decision_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "titre": {
+          "$ref": "#/$defs/Titre"
+        },
+        "forme": {
+          "$ref": "#/$defs/Forme"
+        }
+      }
+    },
+    "ChargeRetirerMembre": {
+      "description": "Charge de `entite.entite.RetirerMembre` (et du fait `MembreRetire`) : l'enregistrement d'une décision adoptée d'objet `retirer_membre`.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entite_id",
+        "decision_id",
+        "titre",
+        "qualite_id"
+      ],
+      "properties": {
+        "entite_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "decision_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "titre": {
+          "$ref": "#/$defs/Titre"
+        },
+        "qualite_id": {
           "$ref": "#/$defs/Uuid"
         }
       }
@@ -271,6 +619,31 @@
         }
       }
     },
+    "ChargeVoter": {
+      "description": "Charge de `entite.entite.Voter` (et du fait `VoixExprimee`) : une voix, sous le titre qui la porte.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entite_id",
+        "decision_id",
+        "titre",
+        "voix"
+      ],
+      "properties": {
+        "entite_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "decision_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "titre": {
+          "$ref": "#/$defs/Titre"
+        },
+        "voix": {
+          "$ref": "#/$defs/ValeurVoix"
+        }
+      }
+    },
     "ContexteSchemaOrg": {
       "description": "Contexte schema.org optionnel (lot 3)",
       "type": "string",
@@ -285,6 +658,29 @@
         "production"
       ]
     },
+    "Forme": {
+      "description": "Forme juridique, liste fermée à une seule forme dans cette version.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pays",
+        "type"
+      ],
+      "properties": {
+        "pays": {
+          "type": "string",
+          "enum": [
+            "be"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "asbl"
+          ]
+        }
+      }
+    },
     "MotifEchec": {
       "description": "Motif d'échec rendu par l'exécutant, fermé ; jamais un message libre.",
       "type": "string",
@@ -296,6 +692,195 @@
         "chaine_rompue",
         "depot_non_conforme"
       ]
+    },
+    "ObjetAdmettreMembre": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "personne",
+        "qualite_id"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "admettre_membre"
+        },
+        "personne": {
+          "$ref": "#/$defs/Personne"
+        },
+        "qualite_id": {
+          "$ref": "#/$defs/Uuid"
+        }
+      }
+    },
+    "ObjetCloreMandat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "mandat_id"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "clore_mandat"
+        },
+        "mandat_id": {
+          "$ref": "#/$defs/Uuid"
+        }
+      }
+    },
+    "ObjetDecision": {
+      "description": "Ce sur quoi porte une décision, liste fermée reconnue par `type`. L'enregistrement qui exécute la décision répète l'objet décidé, champ à champ ; `reference` n'a pas d'enregistrement, la décision est son propre effet.\n",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ObjetAdmettreMembre"
+        },
+        {
+          "$ref": "#/$defs/ObjetRetirerMembre"
+        },
+        {
+          "$ref": "#/$defs/ObjetOuvrirMandat"
+        },
+        {
+          "$ref": "#/$defs/ObjetCloreMandat"
+        },
+        {
+          "$ref": "#/$defs/ObjetReecrireForme"
+        },
+        {
+          "$ref": "#/$defs/ObjetDurcirPlafond"
+        },
+        {
+          "$ref": "#/$defs/ObjetReference"
+        }
+      ]
+    },
+    "ObjetDurcirPlafond": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "organe_id",
+        "plafond"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "durcir_plafond"
+        },
+        "organe_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "plafond": {
+          "$ref": "#/$defs/Plafond"
+        }
+      }
+    },
+    "ObjetOuvrirMandat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "organe_id",
+        "personne",
+        "mandat_id"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "ouvrir_mandat"
+        },
+        "organe_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "personne": {
+          "$ref": "#/$defs/Personne"
+        },
+        "mandat_id": {
+          "$ref": "#/$defs/Uuid"
+        }
+      }
+    },
+    "ObjetReecrireForme": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "forme"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "reecrire_forme"
+        },
+        "forme": {
+          "$ref": "#/$defs/Forme"
+        }
+      }
+    },
+    "ObjetReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reference"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "reference"
+        },
+        "reference": {
+          "$ref": "#/$defs/Reference"
+        }
+      }
+    },
+    "ObjetRetirerMembre": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "qualite_id"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "retirer_membre"
+        },
+        "qualite_id": {
+          "$ref": "#/$defs/Uuid"
+        }
+      }
+    },
+    "OrganesProposes": {
+      "description": "Les identifiants des deux organes, choisis à la proposition.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "assemblee_generale",
+        "organe_administration"
+      ],
+      "properties": {
+        "assemblee_generale": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "organe_administration": {
+          "$ref": "#/$defs/Uuid"
+        }
+      }
+    },
+    "Personne": {
+      "description": "Personne, par l'identifiant opaque qu'est le sujet d'un jeton (forme d'`ActeurId` du noyau) ; jamais un nom.\n",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+    },
+    "Plafond": {
+      "description": "Niveau maximal d'habilitation qu'un maillon de la chaîne admet (ADR-012 § 3).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3
     },
     "Reference": {
       "description": "Référence fermée à un objet ou à une doctrine ; jamais un texte.",
@@ -326,6 +911,15 @@
         }
       }
     },
+    "ResultatDecision": {
+      "description": "Résultat constaté par une personne ; jamais calculé des voix.",
+      "type": "string",
+      "enum": [
+        "adoptee",
+        "rejetee",
+        "sans_suite"
+      ]
+    },
     "Revision": {
       "description": "Commit Git complet (SHA-1, 40 hexadécimaux minuscules) ; jamais une branche ni un préfixe.",
       "type": "string",
@@ -342,6 +936,27 @@
         "zones-eclatees",
         "federation"
       ]
+    },
+    "Titre": {
+      "description": "Ce qui donne voix dans un organe : une qualité de membre à l'assemblée générale, un mandat à l'organe d'administration.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "qualite_de_membre",
+            "mandat"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/Uuid"
+        }
+      }
     },
     "TypeMessage": {
       "type": "string",
@@ -363,12 +978,51 @@
         "deploiement.demande.Demandee",
         "deploiement.demande.Autorisee",
         "deploiement.demande.Appliquee",
-        "deploiement.demande.Echouee"
+        "deploiement.demande.Echouee",
+        "entite.entite.ProposerConstitution",
+        "entite.entite.ConsentirConstitution",
+        "entite.entite.AdmettreMembre",
+        "entite.entite.RetirerMembre",
+        "entite.entite.OuvrirMandat",
+        "entite.entite.CloreMandat",
+        "entite.entite.ReecrireForme",
+        "entite.entite.DurcirPlafond",
+        "entite.entite.ProposerDecision",
+        "entite.entite.Voter",
+        "entite.entite.ConstaterResultat",
+        "entite.entite.ConstitutionProposee",
+        "entite.entite.ConstitutionConsentie",
+        "entite.entite.MembreAdmis",
+        "entite.entite.MembreRetire",
+        "entite.entite.MandatOuvert",
+        "entite.entite.MandatClos",
+        "entite.entite.FormeReecrite",
+        "entite.entite.PlafondDurci",
+        "entite.entite.DecisionProposee",
+        "entite.entite.VoixExprimee",
+        "entite.entite.ResultatConstate"
+      ]
+    },
+    "TypeOrgane": {
+      "description": "Les deux organes d'une entité, un de chaque.",
+      "type": "string",
+      "enum": [
+        "assemblee_generale",
+        "organe_administration"
       ]
     },
     "Uuid": {
       "type": "string",
       "format": "uuid"
+    },
+    "ValeurVoix": {
+      "description": "Valeur d'une voix.",
+      "type": "string",
+      "enum": [
+        "pour",
+        "contre",
+        "abstention"
+      ]
     }
   }
 }

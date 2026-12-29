@@ -1,7 +1,7 @@
 //! Branchement des adaptateurs réels (story 4.5b, attente-4.5 E-1) : base de l'OS (journal
 //! d'audit, rôle applicatif), OpenBao transit (signature), Keycloak (jetons et déconnexions). Le
 //! déploiement consenti (story L.3) écrit dans le même magasin d'audit, sous les mêmes jetons et
-//! la même signature que l'associé. Sa vue des demandes (story L.3b) se reconstruit depuis le
+//! la même signature que l'associé ; l'OS d'entité (story E1.1) aussi. La vue des demandes (story L.3b) se reconstruit depuis le
 //! même magasin au démarrage, avec celle de l'associé, puis suit les faits qu'il écrit.
 //! Habilitations et révocations restent en mémoire du processus, comme le veut la tranche
 //! (ADR-012 : bornées par `exp`). Un redémarrage vide les habilitations (la commande suivante
@@ -24,6 +24,7 @@ use associe_http::{Assemblage, Sonde};
 use associe_postgres::JournalPostgres;
 use async_trait::async_trait;
 use deploiement_application::{LectureDeploiements, ServiceDeploiement, VueDeploiements};
+use entite_application::ServiceEntite;
 use kongruenz_kernel::audit::{CleId, ErreurSignataire, Signataire, SignatureEntree, Trousseau};
 use kongruenz_kernel::event_store::Hash32;
 use kongruenz_kernel::time::{Clock, SystemClock};
@@ -32,7 +33,7 @@ use kongruenz_memoire::{HabilitationsMemoire, RevocationsMemoire};
 use kongruenz_openbao::{JetonAcces, SignataireOpenBao};
 use kongruenz_postgres::MagasinAuditPostgres;
 
-use crate::aiguillage::{PontDeploiement, PontLecture};
+use crate::aiguillage::{PontDeploiement, PontEntite, PontLecture};
 use crate::config::Configuration;
 
 /// Période des tâches de fond : purge des habilitations et révocations échues, relecture de la
@@ -220,6 +221,16 @@ pub fn assembler(config: &Configuration) -> Result<Assemblage, &'static str> {
         deploiement_application::Politique::default(),
     )
     .map_err(|_| "table des vocabulaires du déploiement")?;
+    // L'OS d'entité (story E1.1) : les mêmes ports encore. Aucune vue à reconstruire (story E5.1).
+    let entite = ServiceEntite::new(
+        Arc::new(magasin.clone()),
+        habilitations.clone(),
+        revocations.clone(),
+        signataire.clone(),
+        horloge.clone(),
+        entite_application::Politique::default(),
+    )
+    .map_err(|_| "table des vocabulaires de l'entité")?;
     let projection = Arc::new(Projection::new(trousseau.clone()));
     service.abonner(projection.clone());
     let vue = Arc::new(VueDeploiements::new(trousseau.clone()));
@@ -262,7 +273,10 @@ pub fn assembler(config: &Configuration) -> Result<Assemblage, &'static str> {
             vue_prete,
         }),
         revocations: Arc::new(RevocationsNoyau::new(verificateur, revocations)),
-        modules: vec![Arc::new(PontDeploiement::new(Arc::new(deploiement)))],
+        modules: vec![
+            Arc::new(PontDeploiement::new(Arc::new(deploiement))),
+            Arc::new(PontEntite::new(Arc::new(entite))),
+        ],
         deploiements: Some(Arc::new(PontLecture::new(Arc::new(lecture_deploiements)))),
     })
 }
@@ -330,4 +344,38 @@ fn lancer_taches(
             revocations.purger(maintenant);
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, reason = "cible de test")]
+    use super::*;
+    use crate::tests::un_seul_prend;
+    use kongruenz_contrat::TypeMessage as T;
+
+    // @happy — TE-E08 (story E1.1) : l'assemblage sur les adaptateurs réels monte l'entité. Aucun
+    // service n'est joint : les adresses ne mènent nulle part, l'assemblage est paresseux. Que
+    // l'entité partage les habilitations du binaire se prouve au gate `services`.
+    #[actix_web::test]
+    async fn l_entite_est_montee_sur_les_adaptateurs_reels() {
+        let config = crate::config::lire(|n| {
+            let v = match n {
+                "KZ_BASE_URL" => "postgres://essai@127.0.0.1:1/essai",
+                "KZ_BAO_ADRESSE" | "KZ_KC_EMETTEUR" | "KZ_KC_JWKS" => "http://127.0.0.1:1",
+                "KZ_BAO_JETON" | "KZ_BAO_CLE" | "KZ_KC_AUDIENCES_DECONNEXION" => "essai",
+                _ => return None,
+            };
+            Some(v.to_owned())
+        })
+        .unwrap()
+        .unwrap();
+        let a = assembler(&config).unwrap();
+        for t in [
+            T::EntiteProposerConstitution,
+            T::EntiteConsentirConstitution,
+            T::DeploiementDemander,
+        ] {
+            assert!(un_seul_prend(&a, t), "{t:?}");
+        }
+    }
 }

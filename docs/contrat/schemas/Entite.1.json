@@ -1,0 +1,303 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kongruenz.example/contrat/Entite.1.json",
+  "description": "Vue d'une entité (v0.5.0) ; ni acteur d'enveloppe, ni identifiant de jeton, ni charge brute. `chaine` est l'état de la chaîne de la seule entité, vérifiée à l'instant de la lecture.\n",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "entite_id",
+    "situation",
+    "version",
+    "forme",
+    "plafond",
+    "organes",
+    "fondateurs",
+    "qualites",
+    "mandats",
+    "decisions",
+    "chaine"
+  ],
+  "properties": {
+    "entite_id": {
+      "$ref": "#/$defs/Uuid"
+    },
+    "situation": {
+      "type": "string",
+      "enum": [
+        "en_constitution",
+        "constituee"
+      ]
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "version du dernier fait de la vue"
+    },
+    "forme": {
+      "$ref": "#/$defs/FormeEntite"
+    },
+    "plafond": {
+      "$ref": "#/$defs/Plafond"
+    },
+    "organes": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/OrganeEntite"
+      }
+    },
+    "fondateurs": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/FondateurEntite"
+      }
+    },
+    "qualites": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/QualiteDeMembre"
+      }
+    },
+    "mandats": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/Mandat"
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/DecisionEntite"
+      }
+    },
+    "chaine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "derniere_verification",
+        "resultat"
+      ],
+      "properties": {
+        "derniere_verification": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resultat": {
+          "type": "string",
+          "enum": [
+            "intacte",
+            "rompue"
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecisionEntite": {
+      "description": "Une décision, en bref ; le détail se lit sur sa propre route.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "decision_id",
+        "organe_id",
+        "etat"
+      ],
+      "properties": {
+        "decision_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "organe_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "etat": {
+          "$ref": "#/$defs/EtatDecision"
+        }
+      }
+    },
+    "EtatDecision": {
+      "description": "État d'une décision d'organe ; aucune ne se clôt par le temps.",
+      "type": "string",
+      "enum": [
+        "proposee",
+        "close"
+      ]
+    },
+    "FondateurEntite": {
+      "description": "Un fondateur cité, et s'il a consenti.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "personne",
+        "consenti"
+      ],
+      "properties": {
+        "personne": {
+          "$ref": "#/$defs/Personne"
+        },
+        "consenti": {
+          "type": "boolean"
+        }
+      }
+    },
+    "FormeEntite": {
+      "description": "La forme courante et les précédentes.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "courante",
+        "versions"
+      ],
+      "properties": {
+        "courante": {
+          "$ref": "#/$defs/VersionDeForme"
+        },
+        "versions": {
+          "description": "Les versions anciennes seulement, jamais la courante.\n",
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "$ref": "#/$defs/VersionDeForme"
+          }
+        }
+      }
+    },
+    "Mandat": {
+      "description": "Un mandat dans un organe, ouvert tant que `clos_le` est absent.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mandat_id",
+        "organe_id",
+        "personne",
+        "ouvert_le"
+      ],
+      "properties": {
+        "mandat_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "organe_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "personne": {
+          "$ref": "#/$defs/Personne"
+        },
+        "ouvert_le": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "clos_le": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "OrganeEntite": {
+      "description": "Un organe de l'entité.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "organe_id",
+        "type",
+        "plafond",
+        "designe"
+      ],
+      "properties": {
+        "organe_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "type": {
+          "$ref": "#/$defs/TypeOrgane"
+        },
+        "plafond": {
+          "description": "Plafond effectif : celui de l'organe s'il est durci, sinon celui de l'entité.\n",
+          "$ref": "#/$defs/Plafond"
+        },
+        "designe": {
+          "type": "boolean",
+          "description": "vrai pour l'organe désigné à la constitution"
+        }
+      }
+    },
+    "Personne": {
+      "description": "Personne, par l'identifiant opaque qu'est le sujet d'un jeton (forme d'`ActeurId` du noyau) ; jamais un nom.\n",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+    },
+    "Plafond": {
+      "description": "Niveau maximal d'habilitation qu'un maillon de la chaîne admet (ADR-012 § 3).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3
+    },
+    "QualiteDeMembre": {
+      "description": "Une qualité de membre, ouverte tant que `close_le` est absent.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "qualite_id",
+        "personne",
+        "ouverte_le"
+      ],
+      "properties": {
+        "qualite_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "personne": {
+          "$ref": "#/$defs/Personne"
+        },
+        "ouverte_le": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "close_le": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "TypeOrgane": {
+      "description": "Les deux organes d'une entité, un de chaque.",
+      "type": "string",
+      "enum": [
+        "assemblee_generale",
+        "organe_administration"
+      ]
+    },
+    "Uuid": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "VersionDeForme": {
+      "description": "Une version de la forme : 1 à la constitution, puis une de plus à chaque réécriture.\n",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "pays",
+        "type"
+      ],
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pays": {
+          "type": "string",
+          "enum": [
+            "be"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "asbl"
+          ]
+        }
+      }
+    }
+  }
+}

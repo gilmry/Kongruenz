@@ -17,7 +17,7 @@ cd "$KZ_RACINE"
 
 KZ_PG_IMAGE="${KZ_PG_IMAGE:-postgres:18-alpine}"
 KZ_BAO_IMAGE="${KZ_BAO_IMAGE:-quay.io/openbao/openbao:2.7.3}"
-KZ_KC_IMAGE="${KZ_KC_IMAGE:-quay.io/keycloak/keycloak:26.8.2}"
+KZ_KC_IMAGE="${KZ_KC_IMAGE:-quay.io/keycloak/keycloak:26.8.4}"
 LANCES=()
 nettoyer() {
   local c
@@ -132,7 +132,7 @@ export KZ_KC_SECRET_EXECUTANT="$secret_executant"
 export KZ_KC_HOTE_DECONNEXION="$hote_dec"
 export KZ_KC_PORT_DECONNEXION="$port_dec"
 
-lourd cargo test --quiet -p kongruenz-postgres -p kongruenz-openbao -p kongruenz-keycloak -p associe-postgres -p kongruenz-monolith --test services \
+lourd cargo test -p kongruenz-postgres -p kongruenz-openbao -p kongruenz-keycloak -p associe-postgres -p kongruenz-monolith --test services \
   -- --ignored --test-threads=1 \
   2>&1 | tee "$journal" || { echo "services: 🔴 un test échoue (voir ci-dessus)."; exit 1; }
 

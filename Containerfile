@@ -40,9 +40,13 @@ COPY apps apps
 COPY docs/contrat/schemas docs/contrat/schemas
 ENV CARGO_TERM_COLOR=never
 ARG CARGO_BUILD_JOBS=4
+# Le cache de `target` sert à toutes les branches et cargo juge la fraîcheur à la date des fichiers :
+# sans `touch`, un crate compilé depuis une autre branche, à une date plus récente, resterait en place
+# (constaté le 2026-12-27, E1.1). Les crates du dépôt se recompilent donc toujours, pas les dépendances.
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target \
-    cargo build --release --locked -p kongruenz-monolith \
+    find crates modules apps docs -type f -exec touch {} + \
+ && cargo build --release --locked -p kongruenz-monolith \
  && install -D -m 0555 target/release/kongruenz-monolith /sortie/kongruenz-monolith
 
 FROM ${OS_BASE_IMAGE}

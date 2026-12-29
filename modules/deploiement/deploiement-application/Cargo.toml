@@ -20,6 +20,8 @@ thiserror = { workspace = true }
 uuid = { workspace = true }
 
 [dev-dependencies]
+# Développement seulement (TE-E09) : un magasin de test qui entrelace deux commandes.
+async-trait = { workspace = true }
 chrono = { workspace = true }
 kongruenz-memoire = { workspace = true }
 tokio = { workspace = true }

@@ -98,7 +98,7 @@ fn demarre_annonce_les_modules_et_sert_ferme() {
     };
     assert_eq!(
         ligne,
-        "modules montés : noyau, bus, associe, deploiement, http"
+        "modules montés : noyau, bus, associe, deploiement, entite, http"
     );
 
     let (statut, corps) = get(&adresse, "/sante", debut);

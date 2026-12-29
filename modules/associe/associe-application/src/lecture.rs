@@ -113,37 +113,65 @@ const fn flux_type(t: contrat::TypeMessage) -> contrat::FluxType {
         | T::DeploiementAutorisee
         | T::DeploiementAppliquee
         | T::DeploiementEchouee => contrat::FluxType::DeploiementDemande,
+        T::EntiteProposerConstitution
+        | T::EntiteConsentirConstitution
+        | T::EntiteAdmettreMembre
+        | T::EntiteRetirerMembre
+        | T::EntiteOuvrirMandat
+        | T::EntiteCloreMandat
+        | T::EntiteReecrireForme
+        | T::EntiteDurcirPlafond
+        | T::EntiteProposerDecision
+        | T::EntiteVoter
+        | T::EntiteConstaterResultat
+        | T::EntiteConstitutionProposee
+        | T::EntiteConstitutionConsentie
+        | T::EntiteMembreAdmis
+        | T::EntiteMembreRetire
+        | T::EntiteMandatOuvert
+        | T::EntiteMandatClos
+        | T::EntiteFormeReecrite
+        | T::EntitePlafondDurci
+        | T::EntiteDecisionProposee
+        | T::EntiteVoixExprimee
+        | T::EntiteResultatConstate => contrat::FluxType::Entite,
     }
 }
 
-/// Le nom du flux du contrat (`associe.rfc`, `associe.conflit`, `deploiement.demande`).
+/// Le nom du flux du contrat (`associe.rfc`, `associe.conflit`, `deploiement.demande`,
+/// `entite.entite`).
 #[must_use]
 pub const fn nom_flux(t: contrat::FluxType) -> &'static str {
     match t {
         contrat::FluxType::Rfc => "associe.rfc",
         contrat::FluxType::Conflit => "associe.conflit",
         contrat::FluxType::DeploiementDemande => "deploiement.demande",
+        contrat::FluxType::Entite => "entite.entite",
     }
 }
 
 /// Le type de flux du contrat d'un nom de flux (`associe.rfc`, `associe.conflit`,
-/// `deploiement.demande`).
+/// `deploiement.demande`, `entite.entite`).
 #[must_use]
 pub fn flux_type_de(nom: &str) -> Option<contrat::FluxType> {
     [
         contrat::FluxType::Rfc,
         contrat::FluxType::Conflit,
         contrat::FluxType::DeploiementDemande,
+        contrat::FluxType::Entite,
     ]
     .into_iter()
     .find(|t| nom_flux(*t) == nom)
 }
 
-/// Vrai si l'entrée n'est pas d'un flux du déploiement consenti : la vue et l'état des chaînes de
-/// l'associé les laissent à la vue du déploiement (story L.3b). Un flux inconnu reste à l'associé,
+/// Vrai si l'entrée n'est pas d'un flux connu d'un autre module, le déploiement consenti (story L.3b)
+/// ou l'entité (TE-E07) : la vue et l'état des chaînes de l'associé les laissent. Un flux inconnu reste à l'associé,
 /// qui le refuse et le compte comme avant.
 fn de_l_associe(e: &EntreeAudit) -> bool {
-    flux_type_de(&e.flux().aggregate_type) != Some(contrat::FluxType::DeploiementDemande)
+    !matches!(
+        flux_type_de(&e.flux().aggregate_type),
+        Some(contrat::FluxType::DeploiementDemande | contrat::FluxType::Entite)
+    )
 }
 
 /// La date d'une enveloppe, au format du contrat.
@@ -178,7 +206,7 @@ impl Projection {
     /// [`RefusProjection`] : le fait n'est pas appliqué et le refus est compté.
     pub fn appliquer(&self, sequence: u64, e: &EntreeAudit) -> Result<(), RefusProjection> {
         if !de_l_associe(e) {
-            // Un fait d'un autre module (le déploiement) : ni appliqué, ni compté (L3b-2).
+            // Un fait d'un autre module (le déploiement, l'entité) : ni appliqué, ni compté (L3b-2).
             return Ok(());
         }
         let r = self.verifier_et_appliquer(sequence, e);
@@ -246,7 +274,9 @@ impl Projection {
                 etat_conflit(c.etat())
             }
             // Écarté par `appliquer` avant toute vérification (L3b-2) ; s'il passait, refusé.
-            contrat::FluxType::DeploiementDemande => return Err(RefusProjection::Illisible),
+            contrat::FluxType::DeploiementDemande | contrat::FluxType::Entite => {
+                return Err(RefusProjection::Illisible);
+            }
         };
         let ligne = contrat::Fait {
             sequence: sequence_vue,

@@ -29,7 +29,13 @@
         "nature_non_admise",
         "non_autorisee",
         "cible_differente",
-        "meme_demandeur"
+        "meme_demandeur",
+        "sans_titre",
+        "voix_deja_exprimee",
+        "decision_non_adoptee",
+        "plafond_affaibli",
+        "titre_deja_ouvert",
+        "organe_inadmis"
       ]
     }
   }

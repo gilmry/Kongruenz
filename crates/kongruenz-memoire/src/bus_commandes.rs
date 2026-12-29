@@ -4,6 +4,11 @@
 //! le premier et reçoivent son résultat ; un message déjà traité (mémoire du processus, ou
 //! [`MessagesTraites`] qui survit au processus) rend le même résultat sans nouvel effet. Une
 //! erreur n'est pas mémorisée : le message peut être rejoué.
+//!
+//! **À ne pas employer avant la story TE-E14** : ce bus ne compare pas l'origine du message (SEC-011).
+//! Qui reprend le `message_id` d'autrui, ou l'emploie pour une autre commande, reçoit le résultat
+//! d'origine, comme si sa demande avait été traitée. Aucun OS ne l'emploie à ce jour ; les trois
+//! passent par `kongruenz_kernel::idempotence`.
 
 use std::any::{Any, TypeId};
 use std::collections::HashMap;
@@ -17,7 +22,8 @@ use tokio::sync::OnceCell;
 
 type Gestionnaire = Arc<dyn Any + Send + Sync>;
 
-/// Bus de commandes en mémoire, idempotent par `message_id`.
+/// Bus de commandes en mémoire, idempotent par `message_id` seul : l'origine n'est pas comparée, ne
+/// pas l'employer avant TE-E14 (voir le module).
 pub struct BusCommandesMemoire {
     gestionnaires: RwLock<HashMap<TypeId, Gestionnaire>>,
     en_cours: Mutex<HashMap<MessageId, Arc<OnceCell<Vec<u8>>>>>,
@@ -27,6 +33,9 @@ pub struct BusCommandesMemoire {
 impl BusCommandesMemoire {
     /// Un bus sans gestionnaire, qui consulte `traites` avant tout traitement.
     #[must_use]
+    #[deprecated(
+        note = "ne compare pas l'origine d'un message (SEC-011) : à ne pas employer avant TE-E14"
+    )]
     pub fn new(traites: Arc<dyn MessagesTraites>) -> Self {
         Self {
             gestionnaires: RwLock::new(HashMap::new()),
@@ -114,6 +123,10 @@ impl CommandBus for BusCommandesMemoire {
 
 #[cfg(test)]
 mod tests {
+    #![allow(
+        deprecated,
+        reason = "le bus se teste ; son premier usage ailleurs rougit (TE-E14)"
+    )]
     use std::num::NonZeroU64;
     use std::sync::atomic::{AtomicU32, Ordering};
 

@@ -13,7 +13,8 @@ RACINE = pathlib.Path(__file__).resolve().parent.parent
 OPENAPI = RACINE / "docs/contrat/openapi.yaml"
 DOSSIER = RACINE / "docs/contrat/schemas"
 # Types de message qui passent la frontière ; leurs dépendances vont en $defs.
-RACINES = ["Commande", "Accuse", "Fait", "PageFaits", "Verification", "Refus", "Deploiement"]
+RACINES = ["Commande", "Accuse", "Fait", "PageFaits", "Verification", "Refus", "Deploiement",
+           "Entite", "DecisionOrgane"]
 
 
 def construire():

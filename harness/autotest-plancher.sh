@@ -47,7 +47,7 @@ juge "exception d'une autre image → rouge" 1 "CVE-0000-0001 HIGH"
 exception "$V"$'    paths: ["usr/bin/autre"]\n    expired_at: 2026-12-22\n'
 juge "exception d'un autre binaire de l'image → rouge" 1 "CVE-0000-0001 HIGH"
 exception "${V/    images: \[\"img:1\"\]$'\n'/}"$'    expired_at: 2026-12-22\n'
-juge "exception sans image → rouge" 1 "sans `images`"
+juge "exception sans image → rouge" 1 'sans `images`'
 exception "${V/constate_le: 2026-12-12/constate_le: 2026-11-20}"$'    expired_at: 2026-12-11\n'
 juge "exception échue → rouge" 1 "échue le"
 exception "${V/statement: chemin de correction vérifié/statement: \"\"}"$'    expired_at: 2026-12-22\n'

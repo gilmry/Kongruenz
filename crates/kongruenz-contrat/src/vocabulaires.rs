@@ -1,12 +1,14 @@
 //! Les types du contrat et leur vocabulaire (FR-005, story 1.2) : **le** point où la table
 //! type → vocabulaire est écrite, et les conversions vers le noyau, par `match` exhaustifs.
 //!
-//! Dix types de l'associé ; huit du déploiement consenti (story L.1, ADR-019), tous en OPCON.
+//! Dix types de l'associé ; huit du déploiement consenti (story L.1, ADR-019), tous en OPCON ;
+//! vingt-deux de l'OS d'entité (story E0.2, ADR-022), tous en ADCON.
 //!
 //! Placement : ce crate possède les types de transport ; la table vit avec eux en attendant
 //! `associe-domain` (épopée 2), qui la reprendra. Le noyau ne dépend jamais de ce crate. Chaque
 //! module a sa table : celle de l'associé ([`table_vocabulaires`]) ignore le déploiement, que
-//! l'OS d'associé refuse donc comme type inconnu tant qu'aucun cas d'usage ne le traite (L.2).
+//! l'OS d'associé refuse donc comme type inconnu tant qu'aucun cas d'usage ne le traite (L.2). De
+//! même pour l'entité ([`table_vocabulaires_entite`]).
 //!
 //! Le bus d'un type n'est pas un champ : c'est le genre de son vocabulaire
 //! ([`noyau::Vocabulaire::est_commande`]) ; une commande descend par le bus de commandes, un fait
@@ -57,8 +59,34 @@ impl TypeMessage {
         Self::DeploiementEchouee,
     ];
 
+    /// Les vingt-deux types de l'OS d'entité (ADR-022), chaque commande suivie de son fait.
+    pub const ENTITE: [Self; 22] = [
+        Self::EntiteProposerConstitution,
+        Self::EntiteConstitutionProposee,
+        Self::EntiteConsentirConstitution,
+        Self::EntiteConstitutionConsentie,
+        Self::EntiteAdmettreMembre,
+        Self::EntiteMembreAdmis,
+        Self::EntiteRetirerMembre,
+        Self::EntiteMembreRetire,
+        Self::EntiteOuvrirMandat,
+        Self::EntiteMandatOuvert,
+        Self::EntiteCloreMandat,
+        Self::EntiteMandatClos,
+        Self::EntiteReecrireForme,
+        Self::EntiteFormeReecrite,
+        Self::EntiteDurcirPlafond,
+        Self::EntitePlafondDurci,
+        Self::EntiteProposerDecision,
+        Self::EntiteDecisionProposee,
+        Self::EntiteVoter,
+        Self::EntiteVoixExprimee,
+        Self::EntiteConstaterResultat,
+        Self::EntiteResultatConstate,
+    ];
+
     /// Tous les types du contrat.
-    pub const TOUS: [Self; 18] = [
+    pub const TOUS: [Self; 40] = [
         Self::RfcProposer,
         Self::RfcProposee,
         Self::RfcConsentir,
@@ -77,6 +105,28 @@ impl TypeMessage {
         Self::DeploiementAppliquee,
         Self::DeploiementConstaterEchec,
         Self::DeploiementEchouee,
+        Self::EntiteProposerConstitution,
+        Self::EntiteConstitutionProposee,
+        Self::EntiteConsentirConstitution,
+        Self::EntiteConstitutionConsentie,
+        Self::EntiteAdmettreMembre,
+        Self::EntiteMembreAdmis,
+        Self::EntiteRetirerMembre,
+        Self::EntiteMembreRetire,
+        Self::EntiteOuvrirMandat,
+        Self::EntiteMandatOuvert,
+        Self::EntiteCloreMandat,
+        Self::EntiteMandatClos,
+        Self::EntiteReecrireForme,
+        Self::EntiteFormeReecrite,
+        Self::EntiteDurcirPlafond,
+        Self::EntitePlafondDurci,
+        Self::EntiteProposerDecision,
+        Self::EntiteDecisionProposee,
+        Self::EntiteVoter,
+        Self::EntiteVoixExprimee,
+        Self::EntiteConstaterResultat,
+        Self::EntiteResultatConstate,
     ];
 
     /// Le vocabulaire du type : la table, écrite une seule fois.
@@ -108,6 +158,29 @@ impl TypeMessage {
             | Self::DeploiementAutorisee
             | Self::DeploiementAppliquee
             | Self::DeploiementEchouee => Vocabulaire::OpconEvenement,
+            // ADR-022 : l'entité, ses organes et ses mandats relèvent du contrôle administratif.
+            Self::EntiteProposerConstitution
+            | Self::EntiteConsentirConstitution
+            | Self::EntiteAdmettreMembre
+            | Self::EntiteRetirerMembre
+            | Self::EntiteOuvrirMandat
+            | Self::EntiteCloreMandat
+            | Self::EntiteReecrireForme
+            | Self::EntiteDurcirPlafond
+            | Self::EntiteProposerDecision
+            | Self::EntiteVoter
+            | Self::EntiteConstaterResultat => Vocabulaire::AdconCommande,
+            Self::EntiteConstitutionProposee
+            | Self::EntiteConstitutionConsentie
+            | Self::EntiteMembreAdmis
+            | Self::EntiteMembreRetire
+            | Self::EntiteMandatOuvert
+            | Self::EntiteMandatClos
+            | Self::EntiteFormeReecrite
+            | Self::EntitePlafondDurci
+            | Self::EntiteDecisionProposee
+            | Self::EntiteVoixExprimee
+            | Self::EntiteResultatConstate => Vocabulaire::AdconEvenement,
         }
     }
 
@@ -133,6 +206,28 @@ impl TypeMessage {
             | Self::DeploiementAutorisee
             | Self::DeploiementAppliquee
             | Self::DeploiementEchouee => "deploiement",
+            Self::EntiteProposerConstitution
+            | Self::EntiteConsentirConstitution
+            | Self::EntiteAdmettreMembre
+            | Self::EntiteRetirerMembre
+            | Self::EntiteOuvrirMandat
+            | Self::EntiteCloreMandat
+            | Self::EntiteReecrireForme
+            | Self::EntiteDurcirPlafond
+            | Self::EntiteProposerDecision
+            | Self::EntiteVoter
+            | Self::EntiteConstaterResultat
+            | Self::EntiteConstitutionProposee
+            | Self::EntiteConstitutionConsentie
+            | Self::EntiteMembreAdmis
+            | Self::EntiteMembreRetire
+            | Self::EntiteMandatOuvert
+            | Self::EntiteMandatClos
+            | Self::EntiteFormeReecrite
+            | Self::EntitePlafondDurci
+            | Self::EntiteDecisionProposee
+            | Self::EntiteVoixExprimee
+            | Self::EntiteResultatConstate => "entite",
         }
     }
 
@@ -170,6 +265,28 @@ impl TypeMessage {
             Self::DeploiementAutorisee => ("demande", "Autorisee"),
             Self::DeploiementAppliquee => ("demande", "Appliquee"),
             Self::DeploiementEchouee => ("demande", "Echouee"),
+            Self::EntiteProposerConstitution => ("entite", "ProposerConstitution"),
+            Self::EntiteConsentirConstitution => ("entite", "ConsentirConstitution"),
+            Self::EntiteAdmettreMembre => ("entite", "AdmettreMembre"),
+            Self::EntiteRetirerMembre => ("entite", "RetirerMembre"),
+            Self::EntiteOuvrirMandat => ("entite", "OuvrirMandat"),
+            Self::EntiteCloreMandat => ("entite", "CloreMandat"),
+            Self::EntiteReecrireForme => ("entite", "ReecrireForme"),
+            Self::EntiteDurcirPlafond => ("entite", "DurcirPlafond"),
+            Self::EntiteProposerDecision => ("entite", "ProposerDecision"),
+            Self::EntiteVoter => ("entite", "Voter"),
+            Self::EntiteConstaterResultat => ("entite", "ConstaterResultat"),
+            Self::EntiteConstitutionProposee => ("entite", "ConstitutionProposee"),
+            Self::EntiteConstitutionConsentie => ("entite", "ConstitutionConsentie"),
+            Self::EntiteMembreAdmis => ("entite", "MembreAdmis"),
+            Self::EntiteMembreRetire => ("entite", "MembreRetire"),
+            Self::EntiteMandatOuvert => ("entite", "MandatOuvert"),
+            Self::EntiteMandatClos => ("entite", "MandatClos"),
+            Self::EntiteFormeReecrite => ("entite", "FormeReecrite"),
+            Self::EntitePlafondDurci => ("entite", "PlafondDurci"),
+            Self::EntiteDecisionProposee => ("entite", "DecisionProposee"),
+            Self::EntiteVoixExprimee => ("entite", "VoixExprimee"),
+            Self::EntiteResultatConstate => ("entite", "ResultatConstate"),
         }
     }
 
@@ -244,6 +361,14 @@ pub fn table_vocabulaires_deploiement() -> Result<TableVocabulaires, ErreurTable
     table_de(&TypeMessage::DEPLOIEMENT)
 }
 
+/// La table du noyau pour les vingt-deux types de l'OS d'entité, en version courante.
+///
+/// # Errors
+/// Si la table n'est pas une fonction type → vocabulaire (impossible par construction ; testé).
+pub fn table_vocabulaires_entite() -> Result<TableVocabulaires, ErreurTableTranche> {
+    table_de(&TypeMessage::ENTITE)
+}
+
 fn table_de(types: &[TypeMessage]) -> Result<TableVocabulaires, ErreurTableTranche> {
     let entrees = types
         .iter()
@@ -293,6 +418,39 @@ impl voc::Charge for Charge {
             ) | (
                 Self::ConstaterEchec(_),
                 TypeMessage::DeploiementConstaterEchec | TypeMessage::DeploiementEchouee
+            ) | (
+                Self::ProposerConstitution(_),
+                TypeMessage::EntiteProposerConstitution | TypeMessage::EntiteConstitutionProposee
+            ) | (
+                Self::ConsentirConstitution(_),
+                TypeMessage::EntiteConsentirConstitution | TypeMessage::EntiteConstitutionConsentie
+            ) | (
+                Self::AdmettreMembre(_),
+                TypeMessage::EntiteAdmettreMembre | TypeMessage::EntiteMembreAdmis
+            ) | (
+                Self::RetirerMembre(_),
+                TypeMessage::EntiteRetirerMembre | TypeMessage::EntiteMembreRetire
+            ) | (
+                Self::OuvrirMandat(_),
+                TypeMessage::EntiteOuvrirMandat | TypeMessage::EntiteMandatOuvert
+            ) | (
+                Self::CloreMandat(_),
+                TypeMessage::EntiteCloreMandat | TypeMessage::EntiteMandatClos
+            ) | (
+                Self::ReecrireForme(_),
+                TypeMessage::EntiteReecrireForme | TypeMessage::EntiteFormeReecrite
+            ) | (
+                Self::DurcirPlafond(_),
+                TypeMessage::EntiteDurcirPlafond | TypeMessage::EntitePlafondDurci
+            ) | (
+                Self::ProposerDecision(_),
+                TypeMessage::EntiteProposerDecision | TypeMessage::EntiteDecisionProposee
+            ) | (
+                Self::Voter(_),
+                TypeMessage::EntiteVoter | TypeMessage::EntiteVoixExprimee
+            ) | (
+                Self::ConstaterResultat(_),
+                TypeMessage::EntiteConstaterResultat | TypeMessage::EntiteResultatConstate
             )
         )
     }
@@ -601,7 +759,7 @@ mod tests {
             VERSION_COURANTE,
         );
         assert_eq!(TypeMessage::depuis_noyau(&deguise), None);
-        assert_eq!(TypeMessage::TOUS.len(), 18);
+        assert_eq!(TypeMessage::TOUS.len(), 40);
     }
 
     // @security — un fait de déploiement présenté comme ADCON est refusé ; la charge d'une
@@ -654,5 +812,43 @@ mod tests {
             "motif": "substrat_different"
         }));
         assert!(matches!(ech, Charge::ConstaterEchec(_)));
+    }
+
+    // @happy et @negative — les vingt-deux types de l'entité (ADR-022) : chaîne ADCON, version 1,
+    // chaque commande suivie de son fait, parent ADCON du même genre, nom de transport égal au nom
+    // du noyau ; la table de l'entité ne partage aucun type avec celles des deux autres modules.
+    #[test]
+    fn table_vocabulaires_entite_adcon_et_disjointe() {
+        let table = table_vocabulaires_entite().unwrap();
+        assert_eq!(table.len(), 22);
+        for (i, t) in TypeMessage::ENTITE.into_iter().enumerate() {
+            let n = t.vers_noyau(VERSION_COURANTE).unwrap();
+            assert_eq!(
+                serde_json::to_value(t).unwrap(),
+                serde_json::json!(n.nom_qualifie())
+            );
+            assert!(n.nom_qualifie().starts_with("entite.entite."), "{t:?}");
+            assert_eq!(TypeMessage::depuis_noyau(&n), Some(t));
+            let (v, parent) = if i % 2 == 0 {
+                (Vocabulaire::AdconCommande, "kongruenz.adcon.Commande")
+            } else {
+                (Vocabulaire::AdconEvenement, "kongruenz.adcon.Evenement")
+            };
+            assert_eq!(table.vocabulaire(&n), Ok(v.into()), "{t:?}");
+            assert_eq!(table.parent(&n).unwrap().nom(), parent, "{t:?}");
+            for autre in [
+                table_vocabulaires().unwrap(),
+                table_vocabulaires_deploiement().unwrap(),
+            ] {
+                assert_eq!(autre.vocabulaire(&n), Err(ErreurVocabulaire::TypeInconnu));
+            }
+        }
+        for t in TypeMessage::ASSOCIE
+            .into_iter()
+            .chain(TypeMessage::DEPLOIEMENT)
+        {
+            let n = t.vers_noyau(VERSION_COURANTE).unwrap();
+            assert_eq!(table.vocabulaire(&n), Err(ErreurVocabulaire::TypeInconnu));
+        }
     }
 }

@@ -1,0 +1,490 @@
+openapi: 3.1.0
+info:
+  title: Kongruenz — OS rôle d'associé (première tranche)
+  version: 0.4.0
+  description: >
+    Contrat écrit en conception (ADR-013), avant le code. Le code le rejoint.
+    Toute charge est fermée (additionalProperties: false) ; aucun champ de texte libre.
+    Rattachements ADCON/OPCON : hypothèse à valider en phase B.
+    v0.3.0 (story L.1, ADR-019) : ajout des types du déploiement consenti, `deploiement.demande.*`,
+    tous dans la chaîne OPCON, en version 1 ; ajout du flux `deploiement.demande`. Ajout seul :
+    aucun type ni champ existant ne change. Les cas d'usage qui les traitent sont ceux des stories
+    L.2 (domaine) et L.3 (route des commandes).
+    v0.4.0 (story L.3b, décision du PO du 2026-12-14, attente-l3 L3-7 et attente-l2 L2-5, option 2
+    des deux) : ajout de la lecture d'une demande de déploiement, `GET /v1/deploiements/{demande_id}`
+    (type `Deploiement` : état, cible demandée, cible autorisée lue dans le fait `Autorisee` avec sa
+    version et son hachage d'entrée, état de la chaîne de la demande) ; ajout de quatre codes de
+    refus propres au déploiement (`nature_non_admise`, `non_autorisee`, `cible_differente`,
+    `meme_demandeur`). Ajout seul : aucun type, champ ni code existant ne change ni ne disparaît.
+    Un sens se précise sans changer de schéma : `PageFaits.chaine` de `GET /v1/faits` ne rejoue plus
+    que les flux de l'associé ; la chaîne d'une demande de déploiement se lit sur sa vue (`chaine`)
+    et par la vérification de son flux (attente-l3b, L3b-2).
+  license:
+    name: AGPL-3.0-or-later
+servers:
+  - url: http://localhost:8080
+    description: cluster k3d local
+security:
+  - jeton: []
+paths:
+  /v1/commandes:
+    post:
+      operationId: soumettreCommande
+      summary: Soumettre une commande sur le bus de commandes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Commande' }
+      responses:
+        '202':
+          description: Commande acceptée ; le fait est audité. Rejouer le même message_id renvoie la même réponse.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Accuse' }
+        '400': { $ref: '#/components/responses/Refus' }
+        '401': { $ref: '#/components/responses/Refus' }
+        '403': { $ref: '#/components/responses/Refus' }
+        '409': { $ref: '#/components/responses/Refus' }
+        '422': { $ref: '#/components/responses/Refus' }
+        '503': { $ref: '#/components/responses/Refus' }
+  /v1/faits:
+    get:
+      operationId: lireFaits
+      summary: Projection de vue, en lecture seule (contrat lu par le cockpit Foyer)
+      parameters:
+        - name: apres
+          in: query
+          required: false
+          schema: { type: integer, format: int64, minimum: 0 }
+          description: séquence à partir de laquelle lire (exclue)
+        - name: limite
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+      responses:
+        '200':
+          description: Page de faits
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageFaits' }
+        '400': { $ref: '#/components/responses/Refus' }
+        '401': { $ref: '#/components/responses/Refus' }
+  /v1/audit/{flux_type}/{flux_id}/verification:
+    get:
+      operationId: verifierChaine
+      summary: Rejouer et vérifier la chaîne d'audit d'un flux
+      parameters:
+        - { name: flux_type, in: path, required: true, schema: { $ref: '#/components/schemas/FluxType' } }
+        - { name: flux_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Résultat de la vérification (intacte ou rompue)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Verification' }
+        '401': { $ref: '#/components/responses/Refus' }
+        '404': { $ref: '#/components/responses/Refus' }
+  /v1/deploiements/{demande_id}:
+    get:
+      operationId: lireDeploiement
+      summary: Vue d'une demande de déploiement, en lecture seule (v0.4.0, ADR-019 § 3)
+      description: >
+        Projection des faits audités du flux `deploiement.demande` de la demande, reconstruite au
+        démarrage. L'exécutant y lit la cible autorisée dans la charge du fait `Autorisee` lui-même,
+        avec la version et le hachage d'entrée de ce fait, qu'il confronte à
+        `GET /v1/audit/deploiement.demande/{demande_id}/verification` avant d'agir. Même jeton que
+        les autres lectures, sans portée. Une demande inconnue, ou un identifiant hors forme : 404.
+      parameters:
+        - { name: demande_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: La demande, son état et sa cible
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Deploiement' }
+        '401': { $ref: '#/components/responses/Refus' }
+        '404': { $ref: '#/components/responses/Refus' }
+  /v1/revocations:
+    post:
+      operationId: recevoirRevocation
+      summary: Déconnexion back-channel reçue de Keycloak (v0.2, I-2 ; mécanisme à confirmer)
+      description: >
+        Le logout_token est vérifié comme un jeton (signature, iss, aud, exp) ; il désigne un sujet
+        ou une session, inscrits comme révoqués jusqu'à l'expiration maximale des jetons d'accès.
+        Flux réseau ouvert depuis l'espace de noms confiance seulement.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [logout_token]
+              properties:
+                logout_token: { type: string, maxLength: 8192 }
+      responses:
+        '200': { description: révocation inscrite }
+        '400': { $ref: '#/components/responses/Refus' }
+  /v1/schemas/{type}/{version}:
+    get:
+      operationId: lireSchema
+      summary: Publier le schéma JSON fermé d'un type de message
+      security: []
+      parameters:
+        - { name: type, in: path, required: true, schema: { $ref: '#/components/schemas/TypeMessage' } }
+        - { name: version, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: Schéma JSON (draft 2020-12)
+          content:
+            application/schema+json:
+              schema: { type: object }
+        '404': { $ref: '#/components/responses/Refus' }
+  /sante:
+    get:
+      operationId: sante
+      security: []
+      responses:
+        '200': { description: processus vivant }
+  /pret:
+    get:
+      operationId: pret
+      security: []
+      responses:
+        '200': { description: base, signataire et clés publiques joignables }
+        '503': { description: une dépendance manque }
+components:
+  securitySchemes:
+    jeton:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT (Keycloak, durée courte ; seul son jti voyage sur le bus)
+  responses:
+    Refus:
+      description: Refus typé, sans écho de la charge ni du jeton
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Refus' }
+  schemas:
+    Uuid: { type: string, format: uuid }
+    TypeMessage:
+      type: string
+      enum:
+        - associe.rfc.Proposer
+        - associe.rfc.Consentir
+        - associe.rfc.Objecter
+        - associe.conflit.Signaler
+        - associe.conflit.DeciderEscalade
+        - associe.rfc.Proposee
+        - associe.rfc.ConsentementDonne
+        - associe.rfc.ObjectionLevee
+        - associe.conflit.Signale
+        - associe.conflit.EscaladeDecidee
+        - deploiement.demande.Demander
+        - deploiement.demande.Autoriser
+        - deploiement.demande.ConstaterApplication
+        - deploiement.demande.ConstaterEchec
+        - deploiement.demande.Demandee
+        - deploiement.demande.Autorisee
+        - deploiement.demande.Appliquee
+        - deploiement.demande.Echouee
+    FluxType:
+      type: string
+      enum: [associe.rfc, associe.conflit, deploiement.demande]
+    Vocabulaire:
+      type: string
+      enum: [adcon.commande, adcon.evenement, opcon.commande, opcon.evenement]
+    Reference:
+      description: Référence fermée à un objet ou à une doctrine ; jamais un texte.
+      type: object
+      additionalProperties: false
+      required: [espace, identifiant]
+      properties:
+        espace: { type: string, enum: [doctrine, rfc, conflit, document] }
+        identifiant: { type: string, pattern: '^[a-z0-9][a-z0-9._-]{0,63}$' }
+        empreinte:
+          description: SHA-256 hexadécimal d'un document hors bus, si la référence en désigne un
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+    ContexteSchemaOrg:
+      description: Contexte schema.org optionnel (lot 3)
+      type: string
+      const: https://schema.org
+    Commande:
+      type: object
+      additionalProperties: false
+      required: [message_id, type, version, charge]
+      properties:
+        message_id: { $ref: '#/components/schemas/Uuid' }
+        type: { $ref: '#/components/schemas/TypeMessage' }
+        version: { type: integer, minimum: 1 }
+        trace_id: { type: string, pattern: '^[0-9a-f]{32}$' }
+        cause: { $ref: '#/components/schemas/Uuid' }
+        '@context': { $ref: '#/components/schemas/ContexteSchemaOrg' }
+        charge:
+          oneOf:
+            - { $ref: '#/components/schemas/ChargeProposer' }
+            - { $ref: '#/components/schemas/ChargeConsentir' }
+            - { $ref: '#/components/schemas/ChargeObjecter' }
+            - { $ref: '#/components/schemas/ChargeSignaler' }
+            - { $ref: '#/components/schemas/ChargeDeciderEscalade' }
+            - { $ref: '#/components/schemas/ChargeDemander' }
+            - { $ref: '#/components/schemas/ChargeAutoriser' }
+            - { $ref: '#/components/schemas/ChargeConstaterApplication' }
+            - { $ref: '#/components/schemas/ChargeConstaterEchec' }
+    ChargeProposer:
+      type: object
+      additionalProperties: false
+      required: [proposition_id, sujet]
+      properties:
+        proposition_id: { $ref: '#/components/schemas/Uuid' }
+        sujet: { $ref: '#/components/schemas/Reference' }
+        conflit_escalade: { $ref: '#/components/schemas/Uuid' }
+    ChargeConsentir:
+      type: object
+      additionalProperties: false
+      required: [proposition_id, consentement]
+      properties:
+        proposition_id: { $ref: '#/components/schemas/Uuid' }
+        consentement: { type: string, const: consentir }
+    ChargeObjecter:
+      type: object
+      additionalProperties: false
+      required: [proposition_id, motif, reference]
+      properties:
+        proposition_id: { $ref: '#/components/schemas/Uuid' }
+        motif: { type: string, enum: [alterite, reversibilite, doctrine] }
+        reference: { $ref: '#/components/schemas/Reference' }
+    ChargeSignaler:
+      type: object
+      additionalProperties: false
+      required: [conflit_id, objet]
+      properties:
+        conflit_id: { $ref: '#/components/schemas/Uuid' }
+        objet: { $ref: '#/components/schemas/Reference' }
+    ChargeDeciderEscalade:
+      type: object
+      additionalProperties: false
+      required: [conflit_id, decision]
+      properties:
+        conflit_id: { $ref: '#/components/schemas/Uuid' }
+        decision: { type: string, const: escalader }
+    Application:
+      description: >
+        Application déployable, liste fermée (ADR-019), décidée par le PO le 2026-12-12
+        (docs/pilotage/attente-l1.md, L1-1) : `kongruenz-tranche`, le binaire de l'OS d'associé ;
+        `taginy` et `carnet`, les deux premières applications déployées en essai. Toute autre
+        application est un ajout au contrat (version mineure).
+      type: string
+      enum: [kongruenz-tranche, taginy, carnet]
+    Revision:
+      description: Commit Git complet (SHA-1, 40 hexadécimaux minuscules) ; jamais une branche ni un préfixe.
+      type: string
+      pattern: '^[0-9a-f]{40}$'
+    Environnement:
+      description: Environnement visé (ADR-015, décision A10).
+      type: string
+      enum: [dev, staging, production]
+    Substrat:
+      description: Substrat visé, exactement ceux d'ADR-018 (deploiement/plomberie/substrats/).
+      type: string
+      enum: [poste-k3d, vps-k3d, vps-k3s, grappe-k3s, zones-eclatees, federation]
+    MotifEchec:
+      description: Motif d'échec rendu par l'exécutant, fermé ; jamais un message libre.
+      type: string
+      enum:
+        - revision_introuvable
+        - reconciliation_echouee
+        - point_irreversible
+        - substrat_different
+        - chaine_rompue
+        - depot_non_conforme
+    ChargeDemander:
+      description: >
+        Charge de `deploiement.demande.Demander` (et du fait `Demandee`) : la cible complète.
+        Portée par un jeton d'agent, la demande reste une proposition (ADR-019 § 2).
+      type: object
+      additionalProperties: false
+      required: [demande_id, application, revision, environnement, substrat]
+      properties:
+        demande_id: { $ref: '#/components/schemas/Uuid' }
+        application: { $ref: '#/components/schemas/Application' }
+        revision: { $ref: '#/components/schemas/Revision' }
+        environnement: { $ref: '#/components/schemas/Environnement' }
+        substrat: { $ref: '#/components/schemas/Substrat' }
+    ChargeAutoriser:
+      description: >
+        Charge de `deploiement.demande.Autoriser` (et du fait `Autorisee`) : le consentement d'un
+        humain nommé nomme la cible (ADR-019, précision 2), avec une valeur unique `autoriser`.
+      type: object
+      additionalProperties: false
+      required: [demande_id, application, revision, environnement, substrat, autorisation]
+      properties:
+        demande_id: { $ref: '#/components/schemas/Uuid' }
+        application: { $ref: '#/components/schemas/Application' }
+        revision: { $ref: '#/components/schemas/Revision' }
+        environnement: { $ref: '#/components/schemas/Environnement' }
+        substrat: { $ref: '#/components/schemas/Substrat' }
+        autorisation: { type: string, const: autoriser }
+    ChargeConstaterApplication:
+      description: >
+        Charge de `deploiement.demande.ConstaterApplication` (et du fait `Appliquee`), rendue par
+        l'exécutant : la révision réconciliée, sur son substrat.
+      type: object
+      additionalProperties: false
+      required: [demande_id, revision, substrat]
+      properties:
+        demande_id: { $ref: '#/components/schemas/Uuid' }
+        revision: { $ref: '#/components/schemas/Revision' }
+        substrat: { $ref: '#/components/schemas/Substrat' }
+    ChargeConstaterEchec:
+      description: >
+        Charge de `deploiement.demande.ConstaterEchec` (et du fait `Echouee`), rendue par
+        l'exécutant : un motif fermé, jamais un message.
+      type: object
+      additionalProperties: false
+      required: [demande_id, substrat, motif]
+      properties:
+        demande_id: { $ref: '#/components/schemas/Uuid' }
+        substrat: { $ref: '#/components/schemas/Substrat' }
+        motif: { $ref: '#/components/schemas/MotifEchec' }
+    EtatDeploiement:
+      description: État d'une demande de déploiement, celui de son dernier fait (ADR-019 § 1).
+      type: string
+      enum: [demandee, autorisee, appliquee, echouee]
+    CibleDeploiement:
+      description: La cible d'un déploiement, telle qu'un fait signé la porte (ADR-019 § 1, précision 2).
+      type: object
+      additionalProperties: false
+      required: [application, revision, environnement, substrat]
+      properties:
+        application: { $ref: '#/components/schemas/Application' }
+        revision: { $ref: '#/components/schemas/Revision' }
+        environnement: { $ref: '#/components/schemas/Environnement' }
+        substrat: { $ref: '#/components/schemas/Substrat' }
+    AutorisationDeploiement:
+      description: >
+        Le fait `deploiement.demande.Autorisee` d'une demande : la cible lue dans sa propre charge
+        (jamais recopiée de la demande), sa version dans le flux et son hachage d'entrée (ADR-019
+        § 3 : l'exécutant vérifie signature et chaînage de ce fait avant d'agir).
+      type: object
+      additionalProperties: false
+      required: [cible, version, hash_entree]
+      properties:
+        cible: { $ref: '#/components/schemas/CibleDeploiement' }
+        version: { type: integer, minimum: 1 }
+        hash_entree: { type: string, pattern: '^[0-9a-f]{64}$' }
+    Deploiement:
+      description: >
+        Vue d'une demande de déploiement (v0.4.0) ; ni acteur, ni identifiant de jeton, ni charge
+        brute. `autorisation` est présente dès que la demande est autorisée. `chaine` est l'état de
+        la chaîne de la seule demande, vérifiée à l'instant de la lecture.
+      type: object
+      additionalProperties: false
+      required: [demande_id, etat, version, cible, chaine]
+      properties:
+        demande_id: { $ref: '#/components/schemas/Uuid' }
+        etat: { $ref: '#/components/schemas/EtatDeploiement' }
+        version: { type: integer, minimum: 1, description: version du dernier fait de la vue }
+        cible: { $ref: '#/components/schemas/CibleDeploiement' }
+        autorisation: { $ref: '#/components/schemas/AutorisationDeploiement' }
+        chaine:
+          type: object
+          additionalProperties: false
+          required: [derniere_verification, resultat]
+          properties:
+            derniere_verification: { type: string, format: date-time }
+            resultat: { type: string, enum: [intacte, rompue] }
+    Accuse:
+      type: object
+      additionalProperties: false
+      required: [message_id, fait_id, flux_type, flux_id, version, hash_entree, doublon]
+      properties:
+        message_id: { $ref: '#/components/schemas/Uuid' }
+        fait_id: { $ref: '#/components/schemas/Uuid' }
+        flux_type: { $ref: '#/components/schemas/FluxType' }
+        flux_id: { $ref: '#/components/schemas/Uuid' }
+        version: { type: integer, minimum: 1 }
+        hash_entree: { type: string, pattern: '^[0-9a-f]{64}$' }
+        doublon: { type: boolean, description: vrai si le message avait déjà été traité }
+    Fait:
+      description: Ligne de projection ; ni nom, ni identifiant de jeton, ni charge brute.
+      type: object
+      additionalProperties: false
+      required: [sequence, type, vocabulaire, survenu_le, flux_type, flux_id, version, role, etat]
+      properties:
+        sequence: { type: integer, format: int64 }
+        type: { $ref: '#/components/schemas/TypeMessage' }
+        vocabulaire: { $ref: '#/components/schemas/Vocabulaire' }
+        survenu_le: { type: string, format: date-time }
+        flux_type: { $ref: '#/components/schemas/FluxType' }
+        flux_id: { $ref: '#/components/schemas/Uuid' }
+        version: { type: integer, minimum: 1 }
+        role: { type: string, enum: [associe] }
+        etat:
+          type: string
+          enum: [ouverte, consentie, objectee, conflit_en_attente_de_decision, conflit_escalade]
+    PageFaits:
+      type: object
+      additionalProperties: false
+      required: [faits, chaine]
+      properties:
+        faits:
+          type: array
+          maxItems: 200
+          items: { $ref: '#/components/schemas/Fait' }
+        suivant: { type: integer, format: int64 }
+        chaine:
+          type: object
+          additionalProperties: false
+          required: [derniere_verification, resultat]
+          properties:
+            derniere_verification: { type: string, format: date-time }
+            resultat: { type: string, enum: [intacte, rompue] }
+    Verification:
+      type: object
+      additionalProperties: false
+      required: [flux_type, flux_id, resultat, entrees]
+      properties:
+        flux_type: { $ref: '#/components/schemas/FluxType' }
+        flux_id: { $ref: '#/components/schemas/Uuid' }
+        resultat: { type: string, enum: [intacte, rompue] }
+        entrees: { type: integer, minimum: 0 }
+        dernier_hash: { type: string, pattern: '^[0-9a-f]{64}$' }
+        rupture:
+          type: object
+          additionalProperties: false
+          required: [version, raison]
+          properties:
+            version: { type: integer, minimum: 1 }
+            raison: { type: string, enum: [charge, precedent, entree, signature, trou_de_version, cle_inconnue] }
+    Refus:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code:
+          type: string
+          enum:
+            - jeton_absent
+            - jeton_invalide
+            - jeton_expire
+            - jeton_revoque
+            - hors_portee
+            - niveau_insuffisant
+            - acteur_non_humain
+            - schema_invalide
+            - type_inconnu
+            - vocabulaire_incompatible
+            - objet_inconnu
+            - objet_clos
+            - conflit_non_escalade
+            - conflit_de_version
+            - signataire_indisponible
+            - flux_inconnu
+            - nature_non_admise
+            - non_autorisee
+            - cible_differente
+            - meme_demandeur

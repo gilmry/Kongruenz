@@ -30,11 +30,23 @@ import time
 import tomllib
 from pathlib import Path
 
-PROTEGE = re.compile(r"^(SEC-\d{3}|R-[\w.-]+|FR-\d+[\w.-]*|ADR-\d+|DoD-\d)$")
+# Story E0.1 (décision du PO du 2026-12-20, C-1) : les identifiants du PRD de l'OS d'entité,
+# FR-E<nn> et NFR-E<nn>, tels quels ; rien d'autre (harness/autotest-protege.sh).
+PROTEGE = re.compile(r"^(SEC-\d{3}|R-[\w.-]+|FR-\d+[\w.-]*|FR-E\d{2}|NFR-E\d{2}|ADR-\d+|DoD-\d)$")
+# Familles numérotées dans un document (PRD, architecture, ADR) : l'exigence citée doit y exister
+# (TE-E01). R-… et DoD-n n'y sont pas : une règle R-… s'énonce souvent au seul catalogue, et la
+# lettre de mission nomme ses critères autrement que « DoD-n ».
+DOCUMENTEE = re.compile(r"^(SEC|N?FR|ADR)-")
 IDENT = re.compile(r"^M-[\w.-]+$")
 SELECTION = re.compile(r"^([A-Za-z0-9_-]+(::[A-Za-z0-9_:]+)?|script:harness/[\w.-]+\.(sh|py))$")
 CAS_VERT = re.compile(r"^\s*✓", re.M)
 MAX_PAR_EXIGENCE = 5
+
+
+def exigence_absente(exigence: str, documents: str) -> bool:
+    """Vrai si une exigence numérotée n'est nommée, mot entier, dans aucun document."""
+    return bool(DOCUMENTEE.match(exigence)
+                and not re.search(rf"(?<![\w-]){re.escape(exigence)}(?![\w-])", documents))
 
 
 def lire_catalogue(chemin: Path, racine: Path) -> tuple[list[dict], list[str]]:
@@ -48,6 +60,7 @@ def lire_catalogue(chemin: Path, racine: Path) -> tuple[list[dict], list[str]]:
     mutants = donnees.get("mutant", [])
     vus: set[str] = set()
     par_exigence: dict[str, int] = {}
+    documents = "\n".join(f.read_text(encoding="utf-8") for f in sorted((racine / "docs").rglob("*.md")))
     for i, m in enumerate(mutants):
         ou = f"mutant n°{i + 1} ({m.get('id', '?')})"
         manque = [c for c in ("id", "protege", "fichier", "avant", "apres", "tests") if c not in m]
@@ -59,8 +72,10 @@ def lire_catalogue(chemin: Path, racine: Path) -> tuple[list[dict], list[str]]:
         if m["id"] in vus:
             erreurs.append(f"{ou} : identifiant en double")
         vus.add(m["id"])
-        if not PROTEGE.match(m["protege"]):
-            erreurs.append(f"{ou} : `protege` nomme SEC-xxx, R-…, FR-…, ADR-… ou DoD-n")
+        if not PROTEGE.fullmatch(m["protege"]):
+            erreurs.append(f"{ou} : `protege` nomme SEC-xxx, R-…, FR-…, FR-E<nn>, NFR-E<nn>, ADR-… ou DoD-n")
+        elif exigence_absente(m["protege"], documents):
+            erreurs.append(f"{ou} : `protege` nomme {m['protege']}, absente de docs/**/*.md")
         par_exigence[m["protege"]] = par_exigence.get(m["protege"], 0) + 1
         if m["avant"] == m["apres"]:
             erreurs.append(f"{ou} : `avant` et `apres` identiques")

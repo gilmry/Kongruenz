@@ -1,10 +1,10 @@
 //! # kongruenz-monolith
 //!
 //! Binaire de la **première tranche** : le noyau, ses bus, l'OS d'associé et le déploiement
-//! consenti (ADR-019, story L.3) tournent dans un seul processus et partagent un
+//! consenti (ADR-019, story L.3) et l'OS d'entité (ADR-022, story E1.1) tournent dans un seul processus et partagent un
 //! `InMemoryEventBus`. Il ne monte aucun autre module : le gate `verify` (règle V5) refuse qu'il
-//! lie un crate du workspace hors noyau, bus, contrat, crates nommés de l'associé et du
-//! déploiement, et adaptateurs du noyau (story 0.3, story 2.3, story 4.5b ; story L.3, décision du
+//! lie un crate du workspace hors noyau, bus, contrat, crates nommés de l'associé, du
+//! déploiement et de l'entité, et adaptateurs du noyau (story 0.3, story 2.3, story 4.5b ; story L.3, décision du
 //! PO du 2026-12-14).
 //!
 //! Il sert le contrat HTTP (`associe-http`, `docs/contrat/openapi.yaml`) sur `KZ_ECOUTE`
@@ -28,24 +28,26 @@ use associe_http::absents::{
     HabilitationsAbsentes, JetonsAbsents, NonPret, RevocationsAbsentes, SignataireAbsent,
 };
 use deploiement_application::{LectureDeploiements, ServiceDeploiement, VueDeploiements};
+use entite_application::ServiceEntite;
 use kongruenz_event_bus_inmemory::InMemoryEventBus;
 use kongruenz_kernel::audit::{CleId, Trousseau};
 use kongruenz_kernel::event_bus::EventBus;
 use kongruenz_kernel::time::{Clock, SystemClock};
 use kongruenz_memoire::MagasinAuditMemoire;
 
-use crate::aiguillage::{PontDeploiement, PontLecture};
+use crate::aiguillage::{PontDeploiement, PontEntite, PontLecture};
 
 mod aiguillage;
 mod branchement;
 mod config;
 
 /// Ce que le binaire monte, dans l'ordre où il le monte.
-const MODULES: [&str; 5] = [
+const MODULES: [&str; 6] = [
     "noyau",
     "bus",
     associe_application::MODULE,
     deploiement_application::MODULE,
+    entite_application::MODULE,
     "http",
 ];
 
@@ -73,11 +75,21 @@ fn absents() -> Result<Assemblage, &'static str> {
         magasin.clone(),
         Arc::new(HabilitationsAbsentes),
         Arc::new(RevocationsAbsentes),
-        signataire,
+        signataire.clone(),
         horloge.clone(),
         deploiement_application::Politique::default(),
     )
     .map_err(|_| "table des vocabulaires du déploiement invalide")?;
+    // L'entité de même.
+    let entite = ServiceEntite::new(
+        magasin.clone(),
+        Arc::new(HabilitationsAbsentes),
+        Arc::new(RevocationsAbsentes),
+        signataire,
+        horloge.clone(),
+        entite_application::Politique::default(),
+    )
+    .map_err(|_| "table des vocabulaires de l'entité invalide")?;
     let trousseau: SourceTrousseau = Arc::new(Trousseau::new);
     // La vue des demandes sur le même magasin vide : toute demande est inconnue.
     let vue = Arc::new(VueDeploiements::new(trousseau.clone()));
@@ -94,7 +106,10 @@ fn absents() -> Result<Assemblage, &'static str> {
         horloge,
         sonde: Arc::new(NonPret),
         revocations: Arc::new(RevocationsAbsentes),
-        modules: vec![Arc::new(PontDeploiement::new(Arc::new(deploiement)))],
+        modules: vec![
+            Arc::new(PontDeploiement::new(Arc::new(deploiement))),
+            Arc::new(PontEntite::new(Arc::new(entite))),
+        ],
         deploiements: Some(Arc::new(PontLecture::new(Arc::new(lecture_deploiements)))),
     })
 }
@@ -140,4 +155,31 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, reason = "cible de test")]
+    use super::*;
+    use kongruenz_contrat::TypeMessage as T;
+
+    /// Vrai si un seul module de l'assemblage prend `t`.
+    pub fn un_seul_prend(a: &Assemblage, t: T) -> bool {
+        a.modules.iter().filter(|m| m.prend(t)).count() == 1
+    }
+
+    // @happy — TE-E08 (story E1.1) : sans adaptateurs réels aussi, l'entité est montée sur la route
+    // des commandes, à côté du déploiement ; une commande de l'associé ne va à aucun des deux.
+    #[test]
+    fn l_entite_est_montee_sur_les_ports_absents() {
+        let a = absents().unwrap();
+        for t in [
+            T::EntiteProposerConstitution,
+            T::EntiteConsentirConstitution,
+            T::DeploiementDemander,
+        ] {
+            assert!(un_seul_prend(&a, t), "{t:?}");
+        }
+        assert!(!a.modules.iter().any(|m| m.prend(T::RfcProposer)));
+    }
 }

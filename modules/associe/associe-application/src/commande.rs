@@ -43,6 +43,17 @@ pub const fn objet_vise(charge: &contrat::Charge) -> &contrat::IdUuid {
         contrat::Charge::Autoriser(c) => &c.demande_id,
         contrat::Charge::ConstaterApplication(c) => &c.demande_id,
         contrat::Charge::ConstaterEchec(c) => &c.demande_id,
+        contrat::Charge::ProposerConstitution(c) => &c.entite_id,
+        contrat::Charge::ConsentirConstitution(c) => &c.entite_id,
+        contrat::Charge::AdmettreMembre(c) => &c.entite_id,
+        contrat::Charge::RetirerMembre(c) => &c.entite_id,
+        contrat::Charge::OuvrirMandat(c) => &c.entite_id,
+        contrat::Charge::CloreMandat(c) => &c.entite_id,
+        contrat::Charge::ReecrireForme(c) => &c.entite_id,
+        contrat::Charge::DurcirPlafond(c) => &c.entite_id,
+        contrat::Charge::ProposerDecision(c) => &c.entite_id,
+        contrat::Charge::Voter(c) => &c.entite_id,
+        contrat::Charge::ConstaterResultat(c) => &c.entite_id,
     }
 }
 

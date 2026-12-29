@@ -11,6 +11,8 @@
 //! story L.3), `GET /v1/faits`,
 //! `GET /v1/audit/{flux_type}/{flux_id}/verification`, `GET /v1/deploiements/{demande_id}` (la vue
 //! d'une demande de déploiement, servie par le port [`LectureDeploiement`], story L.3b),
+//! `GET /v1/entites/{entite_id}` et `GET /v1/entites/{entite_id}/decisions/{decision_id}` (story
+//! E0.2 : jeton vérifié, puis 404 tant qu'aucune entité n'existe ; la vue vient en E5.1),
 //! `POST /v1/revocations` (par le port
 //! [`Revocations`]), `GET /v1/schemas/{type}/{version}` (schémas embarqués à la compilation),
 //! `GET /sante` et `GET /pret`. Toute autre méthode sur ces chemins est refusée (405), sans effet.
@@ -180,18 +182,25 @@ pub const fn statut(code: CodeRefus) -> StatusCode {
             StatusCode::UNAUTHORIZED
         }
         // Contrat v0.4.0 (story L.3b) : un acte du déploiement refusé à cet acteur, 403 ; un état
-        // ou une cible qui ne le permettent pas, 422 (attente-l3b, L3b-3).
+        // ou une cible qui ne le permettent pas, 422 (attente-l3b, L3b-3). Contrat v0.5.0 (story
+        // E0.2) : les codes de l'entité suivent la même règle.
         C::HorsPortee
         | C::NiveauInsuffisant
         | C::ActeurNonHumain
         | C::NatureNonAdmise
-        | C::MemeDemandeur => StatusCode::FORBIDDEN,
+        | C::MemeDemandeur
+        | C::SansTitre => StatusCode::FORBIDDEN,
         C::ConflitDeVersion => StatusCode::CONFLICT,
         C::ObjetInconnu
         | C::ObjetClos
         | C::ConflitNonEscalade
         | C::NonAutorisee
-        | C::CibleDifferente => StatusCode::UNPROCESSABLE_ENTITY,
+        | C::CibleDifferente
+        | C::VoixDejaExprimee
+        | C::DecisionNonAdoptee
+        | C::PlafondAffaibli
+        | C::TitreDejaOuvert
+        | C::OrganeInadmis => StatusCode::UNPROCESSABLE_ENTITY,
         C::SignataireIndisponible => StatusCode::SERVICE_UNAVAILABLE,
         C::FluxInconnu => StatusCode::NOT_FOUND,
     }
@@ -353,9 +362,9 @@ async fn verifier(
     }
 }
 
-/// Une demande de déploiement inconnue : 404 `objet_inconnu` (le contrat ne déclare que 401 et
-/// 404 pour cette route).
-fn demande_inconnue() -> HttpResponse {
+/// Une demande de déploiement, une entité ou une décision inconnue : 404 `objet_inconnu` (le
+/// contrat ne déclare que 401 et 404 pour ces routes).
+fn objet_inconnu() -> HttpResponse {
     HttpResponse::NotFound().json(contrat::Refus {
         code: CodeRefus::ObjetInconnu,
     })
@@ -372,15 +381,25 @@ async fn lire_deploiement(
         return r;
     }
     let Ok(id) = Uuid::parse_str(&chemin.into_inner()) else {
-        return demande_inconnue();
+        return objet_inconnu();
     };
     let Some(lecture) = a.deploiements.as_ref() else {
-        return demande_inconnue();
+        return objet_inconnu();
     };
     match lecture.demande(id).await {
         Ok(Some(d)) => HttpResponse::Ok().json(d),
-        Ok(None) => demande_inconnue(),
+        Ok(None) => objet_inconnu(),
         Err(LectureIndisponible) => panne(),
+    }
+}
+
+/// `GET /v1/entites/{entite_id}` et `GET /v1/entites/{entite_id}/decisions/{decision_id}` : même
+/// vérification de jeton que les autres lectures, puis 404 `objet_inconnu`, l'identifiant fût-il
+/// hors forme. Aucune entité n'existe avant le cas d'usage ; la story E5.1 branche ici la vue.
+async fn lire_entite(a: web::Data<Assemblage>, req: HttpRequest) -> HttpResponse {
+    match authentifier(&a, &req).await {
+        Ok(_) => objet_inconnu(),
+        Err(r) => r,
     }
 }
 
@@ -483,6 +502,11 @@ pub fn configurer(cfg: &mut web::ServiceConfig, assemblage: web::Data<Assemblage
         )
         .service(
             web::resource("/v1/deploiements/{demande_id}").route(web::get().to(lire_deploiement)),
+        )
+        .service(web::resource("/v1/entites/{entite_id}").route(web::get().to(lire_entite)))
+        .service(
+            web::resource("/v1/entites/{entite_id}/decisions/{decision_id}")
+                .route(web::get().to(lire_entite)),
         )
         .service(web::resource("/sante").route(web::get().to(sante)))
         .service(web::resource("/pret").route(web::get().to(pret)))
