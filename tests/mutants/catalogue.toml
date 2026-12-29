@@ -1666,6 +1666,22 @@ apres = '''            Garde::DecisionOuverte,
 tests = ["entite-domain"]
 cwe = "CWE-209"
 
+# La même faute sur la voix : qui n'a pas voix dans l'organe apprend que la décision est close.
+[[mutant]]
+id = "M-FR-E11-3"
+protege = "FR-E11"
+fichier = "modules/entite/entite-domain/src/regles.rs"
+avant = '''            Garde::TitreDansLOrgane,
+            Garde::DecisionOuverte,
+        ],
+        source: "FR-E11 ;'''
+apres = '''            Garde::DecisionOuverte,
+            Garde::TitreDansLOrgane,
+        ],
+        source: "FR-E11 ;'''
+tests = ["entite-domain"]
+cwe = "CWE-209"
+
 # Une voix passe sur une décision close.
 [[mutant]]
 id = "M-SEC-016-2"
