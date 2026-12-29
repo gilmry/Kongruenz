@@ -37,6 +37,7 @@ pub const fn fait_de(acte: Acte) -> T {
         Acte::ConsentirConstitution => T::EntiteConstitutionConsentie,
         Acte::ProposerDecision => T::EntiteDecisionProposee,
         Acte::Voter => T::EntiteVoixExprimee,
+        Acte::ConstaterResultat => T::EntiteResultatConstate,
     }
 }
 
@@ -47,5 +48,7 @@ pub const fn portee_exigee(acte: Acte) -> &'static str {
         Acte::ProposerConstitution | Acte::ConsentirConstitution => PORTEE_CONSTITUER,
         Acte::ProposerDecision => PORTEE_PROPOSER,
         Acte::Voter => PORTEE_VOTER,
+        // Rouge de E3.2 : aucune portée, donc aucun droit. Le type n'est pas servi (`acte_de`).
+        Acte::ConstaterResultat => "",
     }
 }

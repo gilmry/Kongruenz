@@ -430,6 +430,14 @@ pub fn voter(entite: Uuid, decision: &Value, titre: &Value, voix: &str) -> Value
     )
 }
 
+pub fn constater(entite: Uuid, decision: &Value, titre: &Value, resultat: &str) -> Value {
+    commande(
+        "entite.entite.ConstaterResultat",
+        &json!({ "entite_id": entite.to_string(), "decision_id": decision, "titre": titre,
+                 "resultat": resultat }),
+    )
+}
+
 pub fn personne(n: u32) -> String {
     format!("sujet-fictif-{n}")
 }

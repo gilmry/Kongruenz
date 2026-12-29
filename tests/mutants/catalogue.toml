@@ -1625,3 +1625,67 @@ apres = '''        acte: Acte::Voter,
             ),'''
 tests = ["entite-domain::i3_entite_en_constitution_ni_proposition_ni_voix"]
 cwe = "CWE-209"
+
+# Story E3.2 — constater le résultat et clore, sans calcul. Déclarés au rouge : `avant` est l'ancre que le vert
+# pose (vérifiée sur une réalisation jetable) ; jusque-là, quatre sont orphelins, et le cinquième (M-SEC-010-3),
+# dont l'ancre existe, a une sélection rouge : le gate `mutants` est rouge.
+[[mutant]]
+id = "M-FR-E12-1"
+protege = "FR-E12"
+fichier = "modules/entite/entite-domain/src/regles.rs"
+avant = '''        acte: Acte::ConstaterResultat,
+        natures: &[NatureActeur::Personne],'''
+apres = '''        acte: Acte::ConstaterResultat,
+        natures: &[NatureActeur::Personne, NatureActeur::Agent],'''
+tests = ["entite-domain"]
+cwe = "CWE-862"
+
+# Une voix passe sur une décision close.
+[[mutant]]
+id = "M-SEC-016-2"
+protege = "SEC-016"
+fichier = "modules/entite/entite-domain/src/regles.rs"
+avant = '''            Garde::DecisionOuverte,
+        ],
+        source: "FR-E11 ;'''
+apres = '''        ],
+        source: "FR-E11 ;'''
+tests = ["entite-domain"]
+cwe = "CWE-863"
+
+# Un second constat passe.
+[[mutant]]
+id = "M-SEC-016-3"
+protege = "SEC-016"
+fichier = "modules/entite/entite-domain/src/regles.rs"
+avant = '''            Garde::DecisionOuverte,
+        ],
+        source: "FR-E12 ;'''
+apres = '''        ],
+        source: "FR-E12 ;'''
+tests = ["entite-domain"]
+cwe = "CWE-362"
+
+# Mutant d'absence (RP1) : une règle de majorité des voix exprimées, que personne n'a décidée.
+[[mutant]]
+id = "M-FR-E13-1"
+protege = "FR-E13"
+fichier = "modules/entite/entite-domain/src/entite.rs"
+avant = '''        Ok(FaitEntite::ResultatConstate {'''
+apres = '''        let voix = &connue()?.decision(decision_id)?.voix;
+        let pour = voix.iter().filter(|v| v.valeur == ValeurVoix::Pour).count();
+        if resultat == ResultatDecision::Adoptee && pour * 2 <= voix.len() {
+            return Err(ErreurDomaine::ObjetClos);
+        }
+        Ok(FaitEntite::ResultatConstate {'''
+tests = ["entite-domain"]
+
+# Une voix produit un résultat : personne ne l'a constaté.
+[[mutant]]
+id = "M-SEC-010-3"
+protege = "SEC-010"
+fichier = "modules/entite/entite-application/src/portees.rs"
+avant = '''Acte::Voter => T::EntiteVoixExprimee,'''
+apres = '''Acte::Voter => T::EntiteResultatConstate,'''
+tests = ["entite-application::aucun_fait_de_resultat_sans_constat_humain"]
+cwe = "CWE-284"

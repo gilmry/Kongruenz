@@ -1,4 +1,4 @@
-//! La route des commandes aiguille l'OS d'entité (stories E1.1 et E3.1 ; architecture § 4) : le flux 1 du PRD,
+//! La route des commandes aiguille l'OS d'entité (stories E1.1, E3.1 et E3.2 ; architecture § 4) : le flux 1 du PRD,
 //! le statut et le code de chaque refus, et ce que l'associé ne voit pas. Adaptateurs en mémoire du
 //! noyau.
 #![allow(
@@ -17,8 +17,8 @@ use std::sync::atomic::Ordering;
 
 use actix_web::http::StatusCode;
 use commun::{
-    Banc, CONSTITUER, JournalSurMagasin, PROPOSER_RFC, consentir, proposer, proposer_decision,
-    proposer_rfc, voter,
+    Banc, CONSTITUER, JournalSurMagasin, PROPOSER_RFC, consentir, constater, proposer,
+    proposer_decision, proposer_rfc, voter,
 };
 use kongruenz_contrat as contrat;
 use kongruenz_contrat::TypeMessage as T;
@@ -95,7 +95,7 @@ async fn flux_1_constituer_une_entite_par_la_route() {
     );
 }
 
-// @edge — l'aiguillage : l'entité prend ses quatre commandes servies, aucun type de l'associé ni
+// @edge — l'aiguillage : l'entité prend ses cinq commandes servies, aucun type de l'associé ni
 // du déploiement ; une commande de l'associé reste à l'associé.
 #[actix_web::test]
 async fn seuls_les_types_de_l_entite_sont_pris() {
@@ -103,6 +103,7 @@ async fn seuls_les_types_de_l_entite_sont_pris() {
     assert!(entite_http::prend(T::EntiteConsentirConstitution));
     assert!(entite_http::prend(T::EntiteProposerDecision));
     assert!(entite_http::prend(T::EntiteVoter));
+    assert!(entite_http::prend(T::EntiteConstaterResultat));
     for t in T::ASSOCIE.into_iter().chain(T::DEPLOIEMENT) {
         assert!(!entite_http::prend(t), "{t:?}");
     }
@@ -189,18 +190,17 @@ async fn sans_le_module_toute_commande_d_entite_est_refusee() {
 }
 
 /// Les commandes de l'entité qu'aucune story n'a encore servies.
-const PAS_ENCORE_SERVIES: [&str; 7] = [
+const PAS_ENCORE_SERVIES: [&str; 6] = [
     "entite.entite.AdmettreMembre",
     "entite.entite.CloreMandat",
-    "entite.entite.ConstaterResultat",
     "entite.entite.DurcirPlafond",
     "entite.entite.OuvrirMandat",
     "entite.entite.ReecrireForme",
     "entite.entite.RetirerMembre",
 ];
 
-// @negative — l'entité branchée, les sept commandes que ni E1.1 ni E3.1 ne servent restent refusées
-// `type_inconnu`, rien d'écrit ; les deux de E1.1 passent, celles de E3.1 ont leurs propres tests.
+// @negative — l'entité branchée, les six commandes que ni E1.1, ni E3.1, ni E3.2 ne servent restent refusées
+// `type_inconnu`, rien d'écrit ; les deux de E1.1 passent, celles de E3.1 et E3.2 ont leurs propres tests.
 #[actix_web::test]
 async fn commande_d_entite_pas_encore_servie_refusee() {
     let b = Banc::new();
@@ -402,4 +402,150 @@ async fn chaque_refus_de_decision_a_son_statut_et_son_code() {
     ] {
         b.refusee(jeton, &c, statut, code, cas).await;
     }
+}
+
+const CONSTATER: &[&str] = &["entite:constater"];
+
+// @happy — E3.2 par la route, flux 2 : 1 et 2 votent pour, 2 constate `adoptee` sous sa qualité. Quatre accusés
+// du flux de l'entité, rien au journal de l'associé, la chaîne vérifiée par la route d'audit.
+#[actix_web::test]
+async fn flux_2_constater_par_la_route() {
+    let b = Banc::new();
+    let (e, charge) = constituee(&b).await;
+    let j1 = b.jeton(1, Personne, PORTEES_DE_DECISION, 300).await;
+    let j2 = b.jeton(2, Personne, PORTEES_DE_DECISION, 300).await;
+    let (q1, q2) = (membre(&charge, 1), membre(&charge, 2));
+    let c = proposer_decision(e, &charge["organes"]["assemblee_generale"], &q1);
+    let d = c["charge"]["decision_id"].clone();
+    acceptee(&b, &j1, &c).await;
+    acceptee(&b, &j1, &voter(e, &d, &q1, "pour")).await;
+    acceptee(&b, &j2, &voter(e, &d, &q2, "pour")).await;
+    let constatant = b.jeton(2, Personne, CONSTATER, 300).await;
+    let a = acceptee(&b, &constatant, &constater(e, &d, &q2, "adoptee")).await;
+    assert_eq!(a.flux_type, contrat::FluxType::Entite);
+    assert_eq!(a.flux_id.as_str(), e.to_string());
+    assert_eq!((a.version.get(), a.doublon), (7, false));
+    assert_eq!(b.ecrites(), (7, 0));
+    let (s, v) = b
+        .lire(&j1, &format!("/v1/audit/entite.entite/{e}/verification"))
+        .await;
+    assert_eq!((s, &v["resultat"]), (StatusCode::OK, &json!("intacte")));
+}
+
+// @negative @security — SEC-014, SEC-015, SEC-016, SEC-020 ; R-2, R-4, R-5, R-8, R-10, R-13, R-20 par la route :
+// 403 quand le constat n'est pas permis à cet acteur, 422 quand l'état ne le permet pas ; le seul code du contrat,
+// sans écho, rien d'écrit. Chaque cas est jugé, puis tous ceux qui sont faux sont nommés.
+#[actix_web::test]
+async fn chaque_refus_de_constat_a_son_statut_et_son_code() {
+    let b = Banc::new();
+    let (e, charge) = constituee(&b).await;
+    let j1 = b.jeton(1, Personne, PORTEES_DE_DECISION, 300).await;
+    let votant = b.jeton(1, Personne, &["entite:voter"], 300).await;
+    let constatant = b.jeton(1, Personne, CONSTATER, 300).await;
+    let agent = b.jeton(1, Agent, CONSTATER, 300).await;
+    let service = b.jeton(1, Service, CONSTATER, 300).await;
+    let (q1, q2) = (membre(&charge, 1), membre(&charge, 2));
+    let assemblee = &charge["organes"]["assemblee_generale"];
+    let mut decisions = Vec::new();
+    for _ in 0..2 {
+        let c = proposer_decision(e, assemblee, &q1);
+        acceptee(&b, &j1, &c).await;
+        decisions.push(c["charge"]["decision_id"].clone());
+    }
+    let (d, close) = (&decisions[0], &decisions[1]);
+    let neuf = json!(Uuid::now_v7().to_string());
+    let mut faux = Vec::new();
+    let (statut, rendu) = b
+        .commande(&constatant, &constater(e, close, &q1, "adoptee"))
+        .await;
+    if statut != StatusCode::ACCEPTED {
+        faux.push(format!("clore : {statut} {rendu}"));
+    }
+    for (cas, jeton, c, statut, code) in [
+        (
+            "R-2",
+            &votant,
+            constater(e, d, &q1, "adoptee"),
+            403,
+            "hors_portee",
+        ),
+        (
+            "R-4 agent",
+            &agent,
+            constater(e, d, &q1, "adoptee"),
+            403,
+            "acteur_non_humain",
+        ),
+        (
+            "R-4 service",
+            &service,
+            constater(e, d, &q1, "adoptee"),
+            403,
+            "acteur_non_humain",
+        ),
+        (
+            "R-5 hors liste",
+            &constatant,
+            constater(e, d, &q1, "adoptée"),
+            400,
+            "schema_invalide",
+        ),
+        (
+            "R-8",
+            &constatant,
+            constater(Uuid::now_v7(), d, &q1, "adoptee"),
+            422,
+            "objet_inconnu",
+        ),
+        (
+            "R-10",
+            &constatant,
+            constater(e, d, &q2, "adoptee"),
+            403,
+            "sans_titre",
+        ),
+        (
+            "R-10 close",
+            &constatant,
+            constater(e, close, &q2, "adoptee"),
+            403,
+            "sans_titre",
+        ),
+        (
+            "R-13",
+            &constatant,
+            constater(e, &neuf, &q1, "adoptee"),
+            422,
+            "objet_inconnu",
+        ),
+        (
+            "R-20 constat",
+            &constatant,
+            constater(e, close, &q1, "adoptee"),
+            422,
+            "objet_clos",
+        ),
+        (
+            "R-20 voix",
+            &votant,
+            voter(e, close, &q1, "pour"),
+            422,
+            "objet_clos",
+        ),
+    ] {
+        let avant = b.ecrites();
+        let (s, corps) = b.commande(jeton, &c).await;
+        let ecrit = b.ecrites() != avant;
+        if (s.as_u16(), &corps, ecrit) != (statut, &json!({ "code": code }), false) {
+            faux.push(format!(
+                "{cas} : {s} {corps}, écrit : {ecrit} ; attendu {statut} {code}"
+            ));
+        }
+    }
+    assert!(
+        faux.is_empty(),
+        "{} cas faux :\n{}",
+        faux.len(),
+        faux.join("\n")
+    );
 }

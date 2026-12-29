@@ -15,15 +15,17 @@ pub enum Acte {
     ConsentirConstitution,
     ProposerDecision,
     Voter,
+    ConstaterResultat,
 }
 
 impl Acte {
     /// Les actes servis.
-    pub const TOUS: [Self; 4] = [
+    pub const TOUS: [Self; 5] = [
         Self::ProposerConstitution,
         Self::ConsentirConstitution,
         Self::ProposerDecision,
         Self::Voter,
+        Self::ConstaterResultat,
     ];
 }
 

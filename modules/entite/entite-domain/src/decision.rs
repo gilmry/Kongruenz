@@ -82,10 +82,28 @@ pub struct Voix {
     pub exprimee_en: Version,
 }
 
-/// État d'une décision. La clôture vient avec le constat du résultat (story E3.2).
+/// Résultat constaté par une personne ; jamais calculé des voix (I-12).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ResultatDecision {
+    Adoptee,
+    Rejetee,
+    SansSuite,
+}
+
+/// Le constat qui clôt une décision : son résultat, le titre de qui l'a constaté, et la version de
+/// son fait.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Constat {
+    pub resultat: ResultatDecision,
+    pub titre: Titre,
+    pub constate_en: Version,
+}
+
+/// État d'une décision. Seul un constat la clôt : ni une voix, ni le temps (I-11, I-12).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EtatDecision {
     Proposee,
+    Close(Constat),
 }
 
 /// Une décision d'organe, repliée.

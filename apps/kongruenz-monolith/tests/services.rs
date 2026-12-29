@@ -368,7 +368,7 @@ async fn vue_reconstruite_au_redemarrage(
 // arrivent à ses cas d'usage, sous les habilitations déposées par la vérification du jeton : une
 // personne sans la portée reçoit `hors_portee`, un agent `acteur_non_humain`. Non monté, l'associé
 // répondrait `type_inconnu` ; monté sur d'autres habilitations, `jeton_absent`. Une commande que
-// ni E1.1 ni E3.1 ne sert reste `type_inconnu`. Le royaume d'essai n'accorde pas encore les portées `entite:*`
+// ni E1.1, ni E3.1, ni E3.2 ne sert reste `type_inconnu`. Le royaume d'essai n'accorde pas encore les portées `entite:*`
 // (story E5.2) : la constitution acceptée contre les vrais services se joue là.
 #[tokio::test]
 #[ignore = "service : KZ_SERVICES (harness/run-services.sh)"]
@@ -401,7 +401,12 @@ async fn entite_branchee_sur_les_services() {
         "entite.entite.Voter",
         &json!({ "entite_id": id(), "decision_id": id(), "titre": titre(), "voix": "pour" }),
     );
-    for c in [&proposer, &consentir, &decider, &voter] {
+    let constater = entite(
+        "entite.entite.ConstaterResultat",
+        &json!({ "entite_id": id(), "decision_id": id(), "titre": titre(),
+            "resultat": "adoptee" }),
+    );
+    for c in [&proposer, &consentir, &decider, &voter, &constater] {
         assert_eq!(
             commande(&os, &personne, c).await,
             (403, json!({ "code": "hors_portee" }))
@@ -411,13 +416,12 @@ async fn entite_branchee_sur_les_services() {
             (403, json!({ "code": "acteur_non_humain" }))
         );
     }
-    let constater = entite(
-        "entite.entite.ConstaterResultat",
-        &json!({ "entite_id": id(), "decision_id": id(),
-            "titre": { "type": "mandat", "id": id() }, "resultat": "adoptee" }),
+    let retirer = entite(
+        "entite.entite.RetirerMembre",
+        &json!({ "entite_id": id(), "decision_id": id(), "titre": titre(), "qualite_id": id() }),
     );
     assert_eq!(
-        commande(&os, &personne, &constater).await,
+        commande(&os, &personne, &retirer).await,
         (400, json!({ "code": "type_inconnu" }))
     );
 }

@@ -20,7 +20,8 @@ pub use constitution::{
     TypeForme, TypeOrgane,
 };
 pub use decision::{
-    DecisionId, DecisionOrgane, EtatDecision, Objet, Proposition, Titre, ValeurVoix, Voix,
+    Constat, DecisionId, DecisionOrgane, EtatDecision, Objet, Proposition, ResultatDecision, Titre,
+    ValeurVoix, Voix,
 };
 pub use entite::{Entite, FaitEntite, Mandat, Organe, QualiteDeMembre, SituationEntite};
 pub use regles::Acte;
@@ -55,6 +56,12 @@ pub enum ErreurDomaine {
     /// R-19 : un mandat demandé dans un organe qui n'en porte pas.
     #[error("organe sans mandat")]
     OrganeInadmis,
+    /// R-20 : une voix ou un second constat sur une décision close.
+    #[error("décision close")]
+    ObjetClos,
+    /// Rouge de E3.2 : signature sans règle. Retiré au vert.
+    #[error("pas encore écrit")]
+    PasEncoreEcrit,
 }
 
 /// Suite de faits qui ne se replie pas : la chaîne lue n'est pas celle d'une entité valide.
@@ -69,6 +76,9 @@ pub enum ErreurRepli {
     AutreEntite,
     #[error("transition hors de la table des actes")]
     TransitionInvalide,
+    /// Rouge de E3.2 : le fait d'un constat ne se replie pas encore. Retiré au vert.
+    #[error("pas encore écrit")]
+    PasEncoreEcrit,
 }
 
 /// Résultat d'une décision : un nouveau fait, ou aucun effet (l'acte est déjà tenu par le fait de

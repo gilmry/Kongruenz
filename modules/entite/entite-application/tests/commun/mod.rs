@@ -440,6 +440,10 @@ pub fn consentir(entite: Uuid) -> Value {
 pub const PORTEE_PROPOSER: &str = "entite:proposer";
 pub const PORTEE_VOTER: &str = "entite:voter";
 
+/// Portée du constat (story E3.2).
+pub const PORTEE_CONSTATER: &str = "entite:constater";
+
+pub const CONSTATER: &str = "entite.entite.ConstaterResultat";
 pub const PROPOSER_DECISION: &str = "entite.entite.ProposerDecision";
 pub const VOTER: &str = "entite.entite.Voter";
 
@@ -491,6 +495,15 @@ impl Constituee {
                      "titre": titre, "voix": voix }),
         )
     }
+
+    /// `ConstaterResultat` sur `decision`, sous un message neuf.
+    pub fn constater(&self, decision: &Value, titre: &Value, resultat: &str) -> Value {
+        commande(
+            CONSTATER,
+            &json!({ "entite_id": self.entite.to_string(), "decision_id": decision,
+                     "titre": titre, "resultat": resultat }),
+        )
+    }
 }
 
 /// Un objet qui ne s'exécute pas : un document fictif, par son empreinte.
@@ -534,5 +547,138 @@ impl Banc {
     pub async fn titulaire(&self, n: u32) -> Emetteur {
         self.emetteur(n, NatureActeur::Personne, &[PORTEE_PROPOSER, PORTEE_VOTER])
             .await
+    }
+}
+
+/// Ce qu'une commande a rendu et ce qu'elle a écrit : une valeur, que l'on compare sans s'arrêter.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Rendu {
+    pub issue: Issue,
+    /// Entrées ajoutées et messages marqués, tous flux confondus.
+    pub ecrit: (usize, usize),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Issue {
+    Acquittee {
+        version: u64,
+        doublon: bool,
+    },
+    Refusee(contrat::CodeRefus),
+    /// Une panne, sans code.
+    Panne(ErreurCommande),
+    /// Un refus qui laisse voir le jeton ou l'acteur.
+    Bavarde(String),
+}
+
+/// Un fait neuf, à la version `version`.
+pub const fn acceptee(version: u64) -> Rendu {
+    Rendu {
+        issue: Issue::Acquittee {
+            version,
+            doublon: false,
+        },
+        ecrit: (1, 1),
+    }
+}
+
+/// Un message déjà traité, dont le fait est à la version `version` : rien d'écrit.
+pub const fn rejouee(version: u64) -> Rendu {
+    Rendu {
+        issue: Issue::Acquittee {
+            version,
+            doublon: true,
+        },
+        ecrit: (0, 0),
+    }
+}
+
+/// Un refus, rien d'écrit.
+pub const fn refus(code: contrat::CodeRefus) -> Rendu {
+    Rendu {
+        issue: Issue::Refusee(code),
+        ecrit: (0, 0),
+    }
+}
+
+/// Une chaîne illisible, rien d'écrit.
+pub const fn illisible() -> Rendu {
+    Rendu {
+        issue: Issue::Panne(ErreurCommande::ChaineIllisible),
+        ecrit: (0, 0),
+    }
+}
+
+/// L'issue de `r`, rendue à `e`.
+pub fn issue(r: &Result<contrat::Accuse, ErreurCommande>, e: &Emetteur) -> Issue {
+    match r {
+        Ok(a) => Issue::Acquittee {
+            version: a.version.get(),
+            doublon: a.doublon,
+        },
+        Err(refus) => {
+            let dit = format!("{refus} {refus:?}");
+            if dit.contains(&e.jeton_id.to_string()) || dit.contains(&e.acteur.to_string()) {
+                return Issue::Bavarde(dit);
+            }
+            refus.code().map_or(Issue::Panne(*refus), Issue::Refusee)
+        }
+    }
+}
+
+impl Banc {
+    /// Joue `commande` et rend ce qu'elle a rendu et écrit, sans rien exiger.
+    pub async fn jouer_par(
+        &self,
+        service: &ServiceEntite,
+        commande: &Value,
+        e: &Emetteur,
+    ) -> Rendu {
+        let avant = self.magasin.ecritures();
+        let r = self.executer_par(service, commande, e).await;
+        let apres = self.magasin.ecritures();
+        Rendu {
+            issue: issue(&r, e),
+            ecrit: (apres.0 - avant.0, apres.1 - avant.1),
+        }
+    }
+
+    pub async fn jouer(&self, commande: &Value, e: &Emetteur) -> Rendu {
+        self.jouer_par(&self.service, commande, e).await
+    }
+
+    /// La personne `n`, seule portée `entite:constater`, niveau 2.
+    pub async fn constatant(&self, n: u32) -> Emetteur {
+        self.emetteur(n, NatureActeur::Personne, &[PORTEE_CONSTATER])
+            .await
+    }
+}
+
+/// Les cas d'un test, tous jugés avant d'échouer une seule fois, à la fin : aucun n'en cache un autre.
+#[derive(Default)]
+pub struct Cas {
+    juges: usize,
+    faux: Vec<String>,
+}
+
+impl Cas {
+    pub fn juger<T: std::fmt::Debug + PartialEq>(&mut self, nom: &str, obtenu: &T, attendu: &T) {
+        self.juges += 1;
+        if obtenu != attendu {
+            self.faux
+                .push(format!("- {nom} : {obtenu:?}, attendu {attendu:?}"));
+        }
+    }
+
+    /// Échoue en nommant chacun des cas faux.
+    pub fn fin(self) {
+        assert!(self.juges > 0, "aucun cas jugé");
+        assert!(
+            self.faux.is_empty(),
+            "{} cas faux sur {} :\n{}",
+            self.faux.len(),
+            self.juges,
+            self.faux.join("\n")
+        );
     }
 }

@@ -13,7 +13,8 @@ use crate::constitution::{
     Constitution, EntiteId, Forme, MandatId, OrganeId, QualiteId, TypeOrgane,
 };
 use crate::decision::{
-    DecisionId, DecisionOrgane, EtatDecision, Objet, Proposition, Titre, ValeurVoix, Voix,
+    DecisionId, DecisionOrgane, EtatDecision, Objet, Proposition, ResultatDecision, Titre,
+    ValeurVoix, Voix,
 };
 use crate::regles::{self, Acte, Garde, Situation};
 use crate::{Decision, ErreurDomaine, ErreurRepli};
@@ -44,6 +45,13 @@ pub enum FaitEntite {
         titre: Titre,
         valeur: ValeurVoix,
     },
+    /// Le résultat d'une décision, constaté sous un titre : il la clôt.
+    ResultatConstate {
+        entite_id: EntiteId,
+        decision_id: DecisionId,
+        titre: Titre,
+        resultat: ResultatDecision,
+    },
 }
 
 impl FaitEntite {
@@ -54,7 +62,8 @@ impl FaitEntite {
             Self::ConstitutionProposee { entite_id, .. }
             | Self::ConstitutionConsentie { entite_id, .. }
             | Self::DecisionProposee { entite_id, .. }
-            | Self::VoixExprimee { entite_id, .. } => *entite_id,
+            | Self::VoixExprimee { entite_id, .. }
+            | Self::ResultatConstate { entite_id, .. } => *entite_id,
         }
     }
 }
@@ -159,6 +168,9 @@ impl Entite {
                     Some(e),
                 ) => {
                     e.recevoir_voix(*decision_id, *titre, *valeur)?;
+                }
+                (FaitEntite::ResultatConstate { .. }, _) => {
+                    return Err(ErreurRepli::PasEncoreEcrit);
                 }
             }
         }
@@ -579,6 +591,24 @@ impl Entite {
             }),
             Some(_) => Err(ErreurDomaine::VoixDejaExprimee),
         }
+    }
+
+    /// Constater le résultat d'une décision sous un titre qui donne voix dans son organe : elle se clôt.
+    /// Le résultat est celui que l'acteur constate, jamais comparé aux voix (I-12). Un second constat est
+    /// refusé, même identique.
+    ///
+    /// # Errors
+    /// Nature non admise ; entité ou décision inconnues ; acteur sans titre dans l'organe de la
+    /// décision ; décision close.
+    pub const fn constater_resultat(
+        _existante: Option<&Self>,
+        _acteur: &ActeurId,
+        _nature: NatureActeur,
+        _decision_id: DecisionId,
+        _titre: Titre,
+        _resultat: ResultatDecision,
+    ) -> Result<FaitEntite, ErreurDomaine> {
+        Err(ErreurDomaine::PasEncoreEcrit)
     }
 
     #[must_use]

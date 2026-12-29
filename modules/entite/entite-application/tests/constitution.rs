@@ -606,7 +606,7 @@ async fn r5_type_qui_n_est_pas_une_commande_servie_refuse() {
     let b = Banc::new();
     let e = id();
     let p1 = b
-        .emetteur(1, Personne, &[CONSTITUER, "entite:constater"])
+        .emetteur(1, Personne, &[CONSTITUER, "entite:enregistrer"])
         .await;
     b.executer(&proposer(e, &[1]), &p1).await.unwrap();
     b.refusee(
@@ -616,11 +616,12 @@ async fn r5_type_qui_n_est_pas_une_commande_servie_refuse() {
         "un fait",
     )
     .await;
-    let constater = json!({ "entite_id": e.to_string(), "decision_id": id().to_string(),
-                            "titre": { "type": "mandat", "id": id().to_string() },
-                            "resultat": "adoptee" });
+    // E3.2 sert `ConstaterResultat`, témoin d'ici jusque-là ; E2.1 servira `RetirerMembre`.
+    let retirer = json!({ "entite_id": e.to_string(), "decision_id": id().to_string(),
+                          "titre": { "type": "mandat", "id": id().to_string() },
+                          "qualite_id": id().to_string() });
     b.refusee(
-        &commande("entite.entite.ConstaterResultat", &constater),
+        &commande("entite.entite.RetirerMembre", &retirer),
         &p1,
         CodeRefus::TypeInconnu,
         "une commande pas encore servie",

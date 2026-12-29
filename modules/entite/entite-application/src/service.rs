@@ -81,7 +81,10 @@ impl ErreurCommande {
                 Some(C::ConflitDeVersion)
             }
             Self::SignataireIndisponible => Some(C::SignataireIndisponible),
-            Self::Magasin | Self::ChaineIllisible => None,
+            // Rouge de E3.2 : le code d'une décision close est à écrire au vert.
+            Self::Magasin
+            | Self::ChaineIllisible
+            | Self::Domaine(ErreurDomaine::ObjetClos | ErreurDomaine::PasEncoreEcrit) => None,
             Self::Domaine(ErreurDomaine::VoixDejaExprimee) => Some(C::VoixDejaExprimee),
             Self::Domaine(ErreurDomaine::TitreDejaOuvert) => Some(C::TitreDejaOuvert),
             Self::Domaine(ErreurDomaine::OrganeInadmis) => Some(C::OrganeInadmis),
