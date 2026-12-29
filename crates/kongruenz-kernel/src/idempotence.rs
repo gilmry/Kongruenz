@@ -176,4 +176,94 @@ mod tests {
         assert_eq!(reconnaitre::<_, Value>(b"", &e, &c), None);
         assert_eq!(reconnaitre::<_, Value>(b"\xff", &e, &c), None);
     }
+
+    /// Un accusé strict, comme celui du contrat.
+    #[derive(Debug, PartialEq, Serialize, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct AccuseEssai {
+        fait: String,
+    }
+
+    const SONDE: &str = "KZ_SONDE_JOURNAL";
+    const SEMEE: &str = "donnee-semee-dans-la-ligne";
+
+    /// Ce que le processus écrit sur sa sortie d'erreur quand `test` se rejoue seul : le vrai journal
+    /// de l'exploitant, pas un double.
+    fn journal(test: &str) -> Vec<String> {
+        let sortie = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "--nocapture"])
+            .arg(format!("idempotence::tests::{test}"))
+            .env(SONDE, "1")
+            .output()
+            .unwrap();
+        assert!(sortie.status.success());
+        let ecrit = String::from_utf8(sortie.stderr).unwrap();
+        ecrit.lines().map(str::to_owned).collect()
+    }
+
+    /// Lit `octets` sous la commande du cas ; rend l'accusé, s'il est reconnu.
+    fn lire(octets: &[u8], e: &Enveloppe, c: &ChargeEssai) -> Option<AccuseEssai> {
+        reconnaitre(octets, e, c)
+    }
+
+    /// Une ligne d'avant TE-E09 : l'accusé nu.
+    fn ancienne() -> Vec<u8> {
+        serde_json::to_vec(&AccuseEssai { fait: SEMEE.into() }).unwrap()
+    }
+
+    // @happy @edge — SEC-011 : l'exploitant voit une ligne illisible (erreur) et une ligne sans origine
+    // (avertissement), avec le module ; un doublon honnête et le message d'autrui n'écrivent rien.
+    #[test]
+    fn ligne_corrompue_ou_ancienne_journalisee() {
+        let (e, c, _) = cas();
+        if std::env::var_os(SONDE).is_some() {
+            let accuse = AccuseEssai { fait: SEMEE.into() };
+            let garde = MessageTraite::garder(&e, &c, &accuse).unwrap().resultat;
+            let autrui = retouchee(&e, "acteur", json!("sujet-fictif-autre"));
+            assert_eq!(lire(&garde, &e, &c), Some(accuse));
+            assert_eq!(lire(&garde, &autrui, &c), None);
+            assert_eq!(lire(b"{}", &e, &c), None);
+            assert_eq!(lire(&ancienne(), &e, &c), None);
+            return;
+        }
+        let module = &e.type_message().module;
+        let attendu = [
+            format!("kongruenz: erreur : {module} : ligne illisible dans messages_traites"),
+            format!(
+                "kongruenz: avertissement : {module} : ligne sans origine dans messages_traites"
+            ),
+        ];
+        assert_eq!(journal("ligne_corrompue_ou_ancienne_journalisee"), attendu);
+    }
+
+    // @security — NFR-E02, SEC-011 : le journal ne dit rien de la ligne ni de la personne : ni octets, ni
+    // message, acteur, jeton, trace ou objet.
+    #[test]
+    fn sec_011_journal_sans_donnee_ni_identite() {
+        let objet = Uuid::from_u128(0x0123_4567_89ab_cdef);
+        let c = ChargeEssai { objet, rang: 1 };
+        let e = retouchee(&enveloppe(objet, 1, 1), "message_id", json!(objet));
+        if std::env::var_os(SONDE).is_some() {
+            let mut inconnue = serde_json::to_value(cas().0).unwrap();
+            inconnue["libre"] = json!(SEMEE);
+            let inconnue = serde_json::to_vec(&inconnue).unwrap();
+            for octets in [ancienne(), inconnue, SEMEE.into()] {
+                assert_eq!(lire(&octets, &e, &c), None);
+            }
+            return;
+        }
+        let lignes = journal("sec_011_journal_sans_donnee_ni_identite");
+        assert_eq!(lignes.len(), 3, "{lignes:?}");
+        let dit = lignes.join(" ");
+        let jeton = e.jeton_id().to_string();
+        for tu in [
+            SEMEE,
+            &objet.to_string(),
+            e.acteur().as_str(),
+            &jeton,
+            e.trace_id().as_str(),
+        ] {
+            assert!(!dit.contains(tu), "{tu} : {dit}");
+        }
+    }
 }
