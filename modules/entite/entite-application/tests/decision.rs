@@ -958,3 +958,27 @@ async fn sec_015_sans_titre_n_apprend_pas_si_l_objet_existe() {
         }
     }
 }
+
+// @security — SEC-015, R-10, décision du PO du 2026-12-29 : un titulaire qui cite le titre d'autrui reçoit
+// `sans_titre`, que l'organe ou la décision visés existent ou non. Sous le sien, il apprend qu'ils sont inconnus.
+#[tokio::test]
+async fn sec_015_titre_d_autrui_sur_un_objet_inconnu_sans_titre() {
+    let b = Banc::new();
+    let x = b.constituee().await;
+    let p1 = b.titulaire(1).await;
+    decision_a_l_assemblee(&b, &x).await;
+    let inconnu = || json!(id().to_string());
+    for (titre, code) in [
+        (x.membre(2), CodeRefus::SansTitre),
+        (x.administrateur(2), CodeRefus::SansTitre),
+        (x.membre(1), CodeRefus::ObjetInconnu),
+    ] {
+        for (acte, c) in [
+            ("proposer", x.proposer(&inconnu(), &titre, &reference())),
+            ("voter", x.voter(&inconnu(), &titre, "pour")),
+        ] {
+            b.refusee(&c, &p1, code, &format!("{acte} sous {titre}"))
+                .await;
+        }
+    }
+}

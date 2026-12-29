@@ -973,3 +973,29 @@ fn sec_015_sans_titre_que_l_objet_existe_ou_non() {
         }
     }
 }
+
+// @security — SEC-015, décision du PO du 2026-12-29 : un titulaire qui cite le titre d'autrui reçoit
+// `SansTitre`, même si l'organe ou la décision n'existe pas ; sous le sien, `ObjetInconnu` (R-13).
+#[test]
+fn sec_015_titre_d_autrui_sur_un_objet_inconnu_sans_titre() {
+    let x = repliee(&faits_avec_decisions());
+    let organe = OrganeId::from_uuid(inconnu());
+    let decision_inconnue = DecisionId::from_uuid(inconnu());
+    for (titre, attendu) in [
+        (q(2), ErreurDomaine::SansTitre),
+        (m(2), ErreurDomaine::SansTitre),
+        (q(1), ErreurDomaine::ObjetInconnu),
+        (m(1), ErreurDomaine::ObjetInconnu),
+    ] {
+        assert_eq!(
+            proposer(&x, 1, &proposition(3, organe, titre)),
+            Err(attendu),
+            "proposer sous {titre:?}"
+        );
+        assert_eq!(
+            voter(&x, 1, decision_inconnue, titre, ValeurVoix::Pour),
+            Err(attendu),
+            "voter sous {titre:?}"
+        );
+    }
+}

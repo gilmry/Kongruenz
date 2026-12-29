@@ -221,35 +221,55 @@ async fn sec_011_meme_message_en_concurrence() {
     un_seul_acquitte(&b, envois, "sans effet, deux personnes").await;
 }
 
-// @security — SEC-011 : le registre des messages est commun aux trois OS. L'accusé d'un autre OS, ou un accusé
-// sans origine sur le flux visé, n'acquitte rien. Le code n'est pas fixé ici (registre, `PROJET.md`).
+// @security — SEC-011 : le registre des messages est commun aux trois OS. L'accusé d'un autre OS, un accusé sans
+// origine sur le flux visé, ou une ligne illisible n'acquittent rien : `conflit_de_version`, et le client relit
+// l'état (PO, 2026-12-29), jamais une panne.
 #[tokio::test]
 async fn sec_011_accuse_sans_origine_n_acquitte_rien() {
     let b = Banc::new();
     let agent = b.emetteur("agent", Agent, &[DEMANDER]).await;
     let d = id();
-    for (flux_type, flux_id) in [
-        ("deploiement.demande", d),
-        ("entite.entite", id()),
-        ("associe.rfc", id()),
-    ] {
-        let c = demander(d);
+    let ancien = |message: &Value, flux_type: &str, flux_id: Uuid| {
         let accuse = json!({
-            "message_id": c["message_id"], "fait_id": id().to_string(), "flux_type": flux_type,
+            "message_id": message, "fait_id": id().to_string(), "flux_type": flux_type,
             "flux_id": flux_id.to_string(), "version": 1, "hash_entree": "ab".repeat(32),
             "doublon": false });
+        serde_json::to_vec(&accuse).unwrap()
+    };
+    for (rang, cas) in ["même flux", "entité", "associé", "vide", "illisible"]
+        .into_iter()
+        .enumerate()
+    {
+        let c = demander(d);
+        let resultat = match rang {
+            0 => ancien(&c["message_id"], "deploiement.demande", d),
+            1 => ancien(&c["message_id"], "entite.entite", id()),
+            2 => ancien(&c["message_id"], "associe.rfc", id()),
+            3 => Vec::new(),
+            _ => b"{}".to_vec(),
+        };
         let message = Uuid::parse_str(c["message_id"].as_str().unwrap()).unwrap();
         b.magasin
             .marquer(MessageTraite {
                 message_id: MessageId(message),
-                resultat: serde_json::to_vec(&accuse).unwrap(),
+                resultat,
             })
             .await
             .unwrap();
-        let r = b.executer(c, &agent).await;
-        assert!(r.is_err(), "{flux_type} : {r:?}");
-        assert_eq!(b.entrees(d).await, 0, "{flux_type}");
+        refusee(&b, c, &agent, d, cas).await;
     }
+}
+
+// @security — SEC-011 : toute la demande compte (PO, 2026-12-29), y compris la cause que le client lui donne.
+#[tokio::test]
+async fn sec_011_autre_cause_sous_un_message_connu_refusee() {
+    let b = Banc::new();
+    let d = id();
+    let agent = b.emetteur("agent", Agent, &[DEMANDER]).await;
+    let mut c = demander(d);
+    b.executer(c.clone(), &agent).await.unwrap();
+    c["cause"] = json!(id().to_string());
+    refusee(&b, c, &agent, d, "autre cause").await;
 }
 
 // @edge — SEC-011 : la même personne, sous un jeton renouvelé, renvoie la même commande : un doublon.

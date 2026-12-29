@@ -295,8 +295,8 @@ async fn sec_011_message_sans_effet_rejoue_par_la_meme_personne_seulement() {
 }
 
 // @security — SEC-011 : le registre des messages est commun aux trois OS. Un accusé gardé sans origine (celui
-// d'avant le correctif), fût-il du flux visé, n'acquitte rien ; celui d'un autre OS non plus. Son code
-// n'est pas fixé ici (registre, `PROJET.md`).
+// d'avant le correctif), fût-il du flux visé, n'acquitte rien ; celui d'un autre OS non plus. Le client reçoit
+// `conflit_de_version` et relit l'état (PO, 2026-12-29), jamais une panne, même si la ligne ne se lit pas.
 #[tokio::test]
 async fn sec_011_accuse_sans_origine_n_acquitte_rien() {
     let b = Banc::new();
@@ -313,10 +313,12 @@ async fn sec_011_accuse_sans_origine_n_acquitte_rien() {
             "flux_id": flux_id.to_string(), "version": 1, "hash_entree": "ab".repeat(32),
             "doublon": false });
         garder(&b, &c, serde_json::to_vec(&accuse).unwrap()).await;
-        let avant = b.magasin.ecritures();
-        let r = b.executer(&c, &p1).await;
-        assert!(r.is_err(), "{cas} : {r:?}");
-        assert_eq!(b.magasin.ecritures(), avant, "{cas} : une écriture");
+        refusee(&b, &c, &p1, cas).await;
+    }
+    for octets in [b"{}".as_slice(), b"", b"\xff illisible"] {
+        let c = proposer(e, &[1]);
+        garder(&b, &c, octets.to_vec()).await;
+        refusee(&b, &c, &p1, "ligne illisible").await;
     }
 }
 
@@ -359,4 +361,36 @@ async fn nfr_e04_renvoi_sous_une_autre_trace_et_a_une_autre_heure_reste_un_doubl
         }
         assert_eq!(b.magasin.ecritures(), avant, "{cas} : une écriture");
     }
+}
+
+// @security — SEC-011 : toute la demande compte (PO, 2026-12-29), y compris la cause que le client lui donne.
+#[tokio::test]
+async fn sec_011_autre_cause_sous_un_message_connu_refusee() {
+    let b = Banc::new();
+    let p1 = b.fondateur(1).await;
+    let mut c = proposer(id(), &[1]);
+    b.executer(&c, &p1).await.unwrap();
+    c["cause"] = json!(id().to_string());
+    refusee(&b, &c, &p1, "autre cause").await;
+}
+
+// @security — SEC-011, SEC-016 : le message d'une voix sans effet garde lui aussi son origine : 2 qui le
+// reprend, pour la voix de 1 ou pour la sienne, est refusé ; 1 reçoit l'accusé de sa première voix.
+#[tokio::test]
+async fn sec_011_message_d_une_voix_sans_effet_repris_par_autrui_refuse() {
+    let b = Banc::new();
+    let x = b.constituee().await;
+    let (p1, p2) = (b.titulaire(1).await, b.titulaire(2).await);
+    let d = decision(&b, &x).await;
+    let origine = b.executer(&x.voter(&d, &x.membre(1), "pour"), &p1).await;
+    let origine = origine.unwrap();
+    let c = x.voter(&d, &x.membre(1), "pour");
+    assert!(b.executer(&c, &p1).await.unwrap().doublon);
+    refusee(&b, &c, &p2, "la voix de 1").await;
+    let de_2 = x.voter(&d, &x.membre(2), "pour");
+    refusee(&b, &sous_le_message_de(&c, de_2), &p2, "la voix de 2").await;
+    let rejeu = b.executer(&c, &p1).await.unwrap();
+    assert!(rejeu.doublon);
+    assert_eq!(rejeu.fait_id, origine.fait_id);
+    assert_eq!(voix(&b, &x).await, [ValeurVoix::Pour]);
 }

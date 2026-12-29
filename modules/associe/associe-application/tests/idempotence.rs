@@ -204,7 +204,7 @@ async fn sec_011_meme_message_sans_effet_pour_l_un_fait_pour_l_autre() {
 }
 
 // @security — SEC-011 : le registre des messages est commun aux trois OS. L'accusé d'un autre OS, ou un accusé
-// sans origine sur le flux visé, n'acquitte rien. Le code n'est pas fixé ici (registre, `PROJET.md`).
+// sans origine sur le flux visé, n'acquitte rien : `conflit_de_version`, et le client relit l'état (PO, 2026-12-29).
 #[tokio::test]
 async fn sec_011_accuse_sans_origine_n_acquitte_rien() {
     let b = Banc::new();
@@ -225,9 +225,8 @@ async fn sec_011_accuse_sans_origine_n_acquitte_rien() {
             doublon: false,
         };
         b.journal.marquer(m, accuse).await.unwrap();
-        let r = b.executer(proposer(m.0, p), &a1).await;
-        assert!(r.is_err(), "{flux:?} : {r:?}");
-        assert!(b.journal.is_empty(), "{flux:?}");
+        let cas = format!("{flux:?}");
+        refusee(&b, proposer(m.0, p), &a1, &cas).await;
     }
 }
 
@@ -288,4 +287,15 @@ async fn nfr_e04_renvoi_sous_une_autre_trace_et_a_une_autre_heure_reste_un_doubl
         }
         assert_eq!(b.journal.len(), avant, "{cas} : une entrée");
     }
+}
+
+// @security — SEC-011 : toute la demande compte (PO, 2026-12-29), y compris la cause que le client lui donne.
+#[tokio::test]
+async fn sec_011_autre_cause_sous_un_message_connu_refusee() {
+    let b = Banc::new();
+    let a1 = b.emetteur(1, Personne).await;
+    let mut c = proposer(id(), id());
+    b.executer(c.clone(), &a1).await.unwrap();
+    c["cause"] = Value::from(id().to_string());
+    refusee(&b, c, &a1, "autre cause").await;
 }
