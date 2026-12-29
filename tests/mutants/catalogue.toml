@@ -466,7 +466,7 @@ tests = ["associe-domain"]
 id = "M-DoD-5-1"
 protege = "DoD-5"
 fichier = "modules/associe/associe-application/src/service.rs"
-avant = "        if let Some(a) = self.journal.deja_traite(env.message_id()).await? {\n"
+avant = "        if let Some(a) = self.deja_traite(&c).await? {\n"
 apres = "        if let Some(a) = None::<Accuse> {\n"
 tests = ["associe-application::le_meme_message_rejoue_un_seul_effet"]
 
