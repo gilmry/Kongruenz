@@ -284,6 +284,7 @@ parts d'OpenBao chiffrées dans `deploiement/poste-k3d/local/livre/` (ignoré pa
 | Point | Décision (modalité) | Par | Le | ADR |
 |---|---|---|---|---|
 | **TE-E11 : code recopié de `deploiement-application`** | Traitée **après E3.2** | PO | 2026-12-29 | — |
+| **Même voix, ou même constat, renvoyés sous un message neuf après la clôture (E3.2, R-20)** | Refusés `objet_clos`, même identiques ; le rejeu du même message rend toujours son accusé d'origine | PO | 2026-12-29 | — |
 | **Même personne citée deux fois administrateur initial (E1.1, I-8)** | Refus `schema_invalide`, comme le code le fait déjà | PO | 2026-12-29 | — |
 | **Identifiants d'une proposition (E3.1, R-14)** | **Refusée au dépôt** si deux de ses identifiants sont égaux (`decision_id` et `qualite_id` ou `mandat_id` à créer), ou si l'un est déjà pris dans l'entité par un objet d'un autre genre (organe, qualité, mandat, décision) : adoptée, elle ne pourrait pas s'exécuter. Une proposition en cours ne réserve rien. Le cas de `entite_id` repris a sa propre décision (PO, 2026-12-29) | PO | 2026-12-28 | — |
 | **TE-E09 : origine gardée** | Dans le champ existant `resultat`, **sans migration**. L'option cochée, « Dans le champ existant », porte la condition : toute la demande entre dans l'empreinte | PO | 2026-12-29 | — |
