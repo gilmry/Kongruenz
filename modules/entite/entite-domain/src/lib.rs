@@ -59,9 +59,6 @@ pub enum ErreurDomaine {
     /// R-20 : une voix ou un second constat sur une décision close.
     #[error("décision close")]
     ObjetClos,
-    /// Rouge de E3.2 : signature sans règle. Retiré au vert.
-    #[error("pas encore écrit")]
-    PasEncoreEcrit,
 }
 
 /// Suite de faits qui ne se replie pas : la chaîne lue n'est pas celle d'une entité valide.
@@ -76,9 +73,6 @@ pub enum ErreurRepli {
     AutreEntite,
     #[error("transition hors de la table des actes")]
     TransitionInvalide,
-    /// Rouge de E3.2 : le fait d'un constat ne se replie pas encore. Retiré au vert.
-    #[error("pas encore écrit")]
-    PasEncoreEcrit,
 }
 
 /// Résultat d'une décision : un nouveau fait, ou aucun effet (l'acte est déjà tenu par le fait de

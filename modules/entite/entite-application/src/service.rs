@@ -81,10 +81,8 @@ impl ErreurCommande {
                 Some(C::ConflitDeVersion)
             }
             Self::SignataireIndisponible => Some(C::SignataireIndisponible),
-            // Rouge de E3.2 : le code d'une décision close est à écrire au vert.
-            Self::Magasin
-            | Self::ChaineIllisible
-            | Self::Domaine(ErreurDomaine::ObjetClos | ErreurDomaine::PasEncoreEcrit) => None,
+            Self::Magasin | Self::ChaineIllisible => None,
+            Self::Domaine(ErreurDomaine::ObjetClos) => Some(C::ObjetClos),
             Self::Domaine(ErreurDomaine::VoixDejaExprimee) => Some(C::VoixDejaExprimee),
             Self::Domaine(ErreurDomaine::TitreDejaOuvert) => Some(C::TitreDejaOuvert),
             Self::Domaine(ErreurDomaine::OrganeInadmis) => Some(C::OrganeInadmis),
@@ -385,6 +383,17 @@ fn decider(
                 Decision::Fait(_) => Ok(None),
                 Decision::SansEffet { version } => Ok(Some(version)),
             }
+        }
+        contrat::Charge::ConstaterResultat(ch) => {
+            Entite::constater_resultat(
+                existante,
+                env.acteur(),
+                nature,
+                DecisionId::from_uuid(uuid(&ch.decision_id)?),
+                repli::titre(&ch.titre)?,
+                repli::resultat(ch.resultat),
+            )?;
+            Ok(None)
         }
         _ => Err(ErreurVocabulaire::TypeInconnu.into()),
     }

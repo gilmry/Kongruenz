@@ -7,7 +7,8 @@
 
 use entite_domain::{
     AdministrateurInitial, Constitution, DecisionId, Entite, EntiteId, FaitEntite, Forme, MandatId,
-    Objet, OrganeId, Pays, Proposition, QualiteId, Titre, TypeForme, TypeOrgane, ValeurVoix,
+    Objet, OrganeId, Pays, Proposition, QualiteId, ResultatDecision, Titre, TypeForme, TypeOrgane,
+    ValeurVoix,
 };
 use kongruenz_contrat as contrat;
 use kongruenz_kernel::audit::EntreeAudit;
@@ -101,6 +102,16 @@ pub const fn valeur(v: contrat::ValeurVoix) -> ValeurVoix {
     }
 }
 
+/// Le résultat constaté.
+#[must_use]
+pub const fn resultat(r: contrat::ResultatDecision) -> ResultatDecision {
+    match r {
+        contrat::ResultatDecision::Adoptee => ResultatDecision::Adoptee,
+        contrat::ResultatDecision::Rejetee => ResultatDecision::Rejetee,
+        contrat::ResultatDecision::SansSuite => ResultatDecision::SansSuite,
+    }
+}
+
 /// L'objet d'une décision. Le domaine ne garde rien du texte d'une référence.
 fn objet(o: &contrat::ObjetDecision) -> Result<Objet, ErreurCommande> {
     use contrat::ObjetDecision as O;
@@ -189,6 +200,14 @@ fn fait_entite(e: &EntreeAudit) -> Result<FaitEntite, ErreurCommande> {
             titre: titre(&c.titre)?,
             valeur: valeur(c.voix),
         }),
+        (Some(T::EntiteResultatConstate), C::ConstaterResultat(c)) => {
+            Ok(FaitEntite::ResultatConstate {
+                entite_id: EntiteId::from_uuid(uuid(&c.entite_id)?),
+                decision_id: DecisionId::from_uuid(uuid(&c.decision_id)?),
+                titre: titre(&c.titre)?,
+                resultat: resultat(c.resultat),
+            })
+        }
         _ => Err(ErreurCommande::ChaineIllisible),
     }
 }

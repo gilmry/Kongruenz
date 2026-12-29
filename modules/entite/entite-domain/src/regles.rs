@@ -58,6 +58,8 @@ pub enum Garde {
     TitreDansLOrgane,
     /// R-13 à R-15, R-17 à R-19 : la décision, adoptée, pourrait s'exécuter.
     Executable,
+    /// La décision n'est pas close (I-11, R-20).
+    DecisionOuverte,
 }
 
 /// L'effet d'un acte dans une situation.
@@ -149,8 +151,33 @@ pub const TABLE_DES_ACTES: &[Regle] = &[
             ),
             (Situation::Constituee, Effet::Enregistrer),
         ],
-        gardes: &[Garde::DecisionConnue, Garde::TitreDansLOrgane],
-        source: "FR-E11 ; I-1, I-3, I-9, I-10 ; R-10, R-13, R-21",
+        gardes: &[
+            Garde::DecisionConnue,
+            Garde::TitreDansLOrgane,
+            Garde::DecisionOuverte,
+        ],
+        source: "FR-E11 ; I-1, I-3, I-9 à I-11 ; R-10, R-13, R-20, R-21",
+    },
+    Regle {
+        acte: Acte::ConstaterResultat,
+        natures: &[NatureActeur::Personne],
+        effets: [
+            (
+                Situation::Absente,
+                Effet::Refuser(ErreurDomaine::ObjetInconnu),
+            ),
+            (
+                Situation::EnConstitution,
+                Effet::Refuser(ErreurDomaine::SansTitre),
+            ),
+            (Situation::Constituee, Effet::Enregistrer),
+        ],
+        gardes: &[
+            Garde::DecisionConnue,
+            Garde::TitreDansLOrgane,
+            Garde::DecisionOuverte,
+        ],
+        source: "FR-E12 ; I-1, I-3, I-9, I-11, I-12 ; R-10, R-13, R-20",
     },
 ];
 

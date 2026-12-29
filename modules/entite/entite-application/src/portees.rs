@@ -15,6 +15,8 @@ pub const PORTEE_CONSTITUER: &str = "entite:constituer";
 pub const PORTEE_PROPOSER: &str = "entite:proposer";
 /// Portée d'une voix.
 pub const PORTEE_VOTER: &str = "entite:voter";
+/// Portée du constat d'un résultat.
+pub const PORTEE_CONSTATER: &str = "entite:constater";
 
 /// L'acte du domaine d'un type de commande ; `None` pour un fait, une commande de l'entité pas encore
 /// servie ou un type d'un autre module.
@@ -25,6 +27,7 @@ pub const fn acte_de(t: T) -> Option<Acte> {
         T::EntiteConsentirConstitution => Some(Acte::ConsentirConstitution),
         T::EntiteProposerDecision => Some(Acte::ProposerDecision),
         T::EntiteVoter => Some(Acte::Voter),
+        T::EntiteConstaterResultat => Some(Acte::ConstaterResultat),
         _ => None,
     }
 }
@@ -48,7 +51,6 @@ pub const fn portee_exigee(acte: Acte) -> &'static str {
         Acte::ProposerConstitution | Acte::ConsentirConstitution => PORTEE_CONSTITUER,
         Acte::ProposerDecision => PORTEE_PROPOSER,
         Acte::Voter => PORTEE_VOTER,
-        // Rouge de E3.2 : aucune portée, donc aucun droit. Le type n'est pas servi (`acte_de`).
-        Acte::ConstaterResultat => "",
+        Acte::ConstaterResultat => PORTEE_CONSTATER,
     }
 }

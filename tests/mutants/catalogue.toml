@@ -1627,8 +1627,7 @@ tests = ["entite-domain::i3_entite_en_constitution_ni_proposition_ni_voix"]
 cwe = "CWE-209"
 
 # Story E3.2 — constater le résultat et clore, sans calcul. Déclarés au rouge : `avant` est l'ancre que le vert
-# pose (vérifiée sur une réalisation jetable) ; jusque-là, quatre sont orphelins, et le cinquième (M-SEC-010-3),
-# dont l'ancre existe, a une sélection rouge : le gate `mutants` est rouge.
+# pose (vérifiée sur une réalisation jetable).
 [[mutant]]
 id = "M-FR-E12-1"
 protege = "FR-E12"
@@ -1639,6 +1638,33 @@ apres = '''        acte: Acte::ConstaterResultat,
         natures: &[NatureActeur::Personne, NatureActeur::Agent],'''
 tests = ["entite-domain"]
 cwe = "CWE-862"
+
+# La portée de `Voter` suffit pour constater. `protege` nomme FR-E12 : SEC-014 a déjà ses cinq mutants.
+[[mutant]]
+id = "M-FR-E12-2"
+protege = "FR-E12"
+fichier = "modules/entite/entite-application/src/portees.rs"
+avant = '''Acte::ConstaterResultat => PORTEE_CONSTATER,'''
+apres = '''Acte::ConstaterResultat => PORTEE_VOTER,'''
+tests = ["entite-application"]
+cwe = "CWE-285"
+
+# La clôture jugée avant le titre : qui n'a pas voix apprend que la décision est close. `protege` nomme
+# FR-E12 : SEC-015 a quatre mutants, et sa cinquième place est à `M-SEC-015-2` (E2.1).
+[[mutant]]
+id = "M-FR-E12-3"
+protege = "FR-E12"
+fichier = "modules/entite/entite-domain/src/regles.rs"
+avant = '''            Garde::TitreDansLOrgane,
+            Garde::DecisionOuverte,
+        ],
+        source: "FR-E12 ;'''
+apres = '''            Garde::DecisionOuverte,
+            Garde::TitreDansLOrgane,
+        ],
+        source: "FR-E12 ;'''
+tests = ["entite-domain"]
+cwe = "CWE-209"
 
 # Une voix passe sur une décision close.
 [[mutant]]

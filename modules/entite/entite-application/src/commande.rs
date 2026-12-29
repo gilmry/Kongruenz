@@ -40,6 +40,7 @@ pub const fn entite_visee(charge: &contrat::Charge) -> Option<&contrat::IdUuid> 
         contrat::Charge::ConsentirConstitution(c) => Some(&c.entite_id),
         contrat::Charge::ProposerDecision(c) => Some(&c.entite_id),
         contrat::Charge::Voter(c) => Some(&c.entite_id),
+        contrat::Charge::ConstaterResultat(c) => Some(&c.entite_id),
         _ => None,
     }
 }

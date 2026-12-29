@@ -346,8 +346,9 @@ sont jugées aux deux actes de même.
 - **Mutants déclarés** :
   - `M-FR-E12-1` (`Agent` ajouté à la ligne `ConstaterResultat` ; `cwe = "CWE-862"`).
   - `M-SEC-016-2` (voix acceptée en situation `close` ; `cwe = "CWE-863"`), `M-SEC-016-3` (second constat accepté ; `cwe = "CWE-362"`).
-  - `M-FR-E13-1` (introduit une comparaison du résultat aux voix, `adoptee` refusé sans majorité des voix exprimées ; tué par le `@edge` « une voix sur deux » : preuve d'absence de règle, RP1).
+  - `M-FR-E13-1` (introduit une comparaison du résultat aux voix, `adoptee` refusé sans majorité des voix exprimées ; tué par le test qui croise tous les suffrages et les trois résultats : aucune voix, partage, voix contraires ; « une voix pour sur deux titulaires » seul ne le tue pas, une sur une exprimée étant une majorité ; preuve d'absence de règle, RP1).
   - `M-SEC-010-3` (dans la table commande → fait d'`entite-application`, `Voter` produit `ResultatConstate` au lieu de `VoixExprimee` ; tué par `entite-application::aucun_fait_de_resultat_sans_constat_humain`, le test du `@security` SEC-010 étendu ; `cwe = "CWE-284"` ; le catalogue tient déjà `M-SEC-010-1` et `-2`, F-4).
+  - Ajoutés au vert (2026-12-29, relecture du gardien de tags) : `M-FR-E12-2` (`entite:voter` acceptée pour constater ; `cwe = "CWE-285"`), `M-FR-E12-3` (clôture jugée avant le titre au constat ; `cwe = "CWE-209"`). Ils protègent `FR-E12` : SEC-014 a ses cinq mutants, SEC-015 en a quatre et garde sa dernière place à `M-SEC-015-2` (E2.1).
 - **Couches** : domaine (ligne `ConstaterResultat`, gardes I-11 et I-12, `corrige`) → cas d'usage (portée `entite:constater`) → adaptateurs (aiguillage) → contrat (relu) → doc vivante.
 - **Gates** : `unit`, `mutants`, `doc-vivante` (flux 2, 3, 4, 6), `lint`, `verify`.
 - **Dépendances** : E3.1.

@@ -13,7 +13,7 @@ use crate::constitution::{
     Constitution, EntiteId, Forme, MandatId, OrganeId, QualiteId, TypeOrgane,
 };
 use crate::decision::{
-    DecisionId, DecisionOrgane, EtatDecision, Objet, Proposition, ResultatDecision, Titre,
+    Constat, DecisionId, DecisionOrgane, EtatDecision, Objet, Proposition, ResultatDecision, Titre,
     ValeurVoix, Voix,
 };
 use crate::regles::{self, Acte, Garde, Situation};
@@ -150,7 +150,8 @@ impl Entite {
                 (
                     FaitEntite::ConstitutionConsentie { .. }
                     | FaitEntite::DecisionProposee { .. }
-                    | FaitEntite::VoixExprimee { .. },
+                    | FaitEntite::VoixExprimee { .. }
+                    | FaitEntite::ResultatConstate { .. },
                     None,
                 ) => {
                     return Err(ErreurRepli::PremierFaitAttendu);
@@ -169,8 +170,16 @@ impl Entite {
                 ) => {
                     e.recevoir_voix(*decision_id, *titre, *valeur)?;
                 }
-                (FaitEntite::ResultatConstate { .. }, _) => {
-                    return Err(ErreurRepli::PasEncoreEcrit);
+                (
+                    FaitEntite::ResultatConstate {
+                        decision_id,
+                        titre,
+                        resultat,
+                        ..
+                    },
+                    Some(e),
+                ) => {
+                    e.recevoir_constat(*decision_id, *titre, *resultat)?;
                 }
             }
         }
@@ -341,7 +350,7 @@ impl Entite {
         Ok(())
     }
 
-    /// Applique une voix : la première sous ce titre, sur une décision connue.
+    /// Applique une voix : la première sous ce titre, sur une décision connue et non close.
     fn recevoir_voix(
         &mut self,
         decision_id: DecisionId,
@@ -352,7 +361,7 @@ impl Entite {
         let d = self
             .decisions
             .iter_mut()
-            .find(|d| d.decision_id == decision_id)
+            .find(|d| d.decision_id == decision_id && d.etat == EtatDecision::Proposee)
             .ok_or(ErreurRepli::TransitionInvalide)?;
         if d.voix.iter().any(|v| v.titre == titre) {
             return Err(ErreurRepli::TransitionInvalide);
@@ -361,6 +370,28 @@ impl Entite {
             titre,
             valeur,
             exprimee_en: version,
+        });
+        self.version = version;
+        Ok(())
+    }
+
+    /// Applique un constat : il clôt une décision connue, une fois.
+    fn recevoir_constat(
+        &mut self,
+        decision_id: DecisionId,
+        titre: Titre,
+        resultat: ResultatDecision,
+    ) -> Result<(), ErreurRepli> {
+        let version = self.version.next();
+        let d = self
+            .decisions
+            .iter_mut()
+            .find(|d| d.decision_id == decision_id && d.etat == EtatDecision::Proposee)
+            .ok_or(ErreurRepli::TransitionInvalide)?;
+        d.etat = EtatDecision::Close(Constat {
+            resultat,
+            titre,
+            constate_en: version,
         });
         self.version = version;
         Ok(())
@@ -546,12 +577,41 @@ impl Entite {
         })
     }
 
+    /// Juge, par la table, un acte sur une décision de l'entité (voter, constater). Le
+    /// titre se juge avant tout autre défaut, clôture comprise (SEC-015).
+    fn juger_sur_decision(
+        acte: Acte,
+        existante: Option<&Self>,
+        acteur: &ActeurId,
+        nature: NatureActeur,
+        decision_id: DecisionId,
+        titre: Titre,
+    ) -> Result<(), ErreurDomaine> {
+        let connue = || existante.ok_or(ErreurDomaine::ObjetInconnu);
+        juger(acte, nature, Self::situation_de(existante), |g| match g {
+            Garde::DecisionConnue => {
+                let e = connue()?;
+                e.a_un_titre(acteur, titre)?;
+                e.decision(decision_id).map(|_| ())
+            }
+            Garde::TitreDansLOrgane => {
+                let e = connue()?;
+                e.juger_titre(titre, acteur, e.decision(decision_id)?.organe_id)
+            }
+            Garde::DecisionOuverte => match connue()?.decision(decision_id)?.etat {
+                EtatDecision::Proposee => Ok(()),
+                EtatDecision::Close(_) => Err(ErreurDomaine::ObjetClos),
+            },
+            _ => Err(ErreurDomaine::SansTitre),
+        })
+    }
+
     /// Exprimer une voix sous un titre. La première est définitive ; la même valeur renvoyée est sans
     /// effet.
     ///
     /// # Errors
     /// Nature non admise ; entité ou décision inconnues ; acteur sans titre dans l'organe de la
-    /// décision ; voix différente déjà exprimée sous ce titre.
+    /// décision ; décision close ; voix différente déjà exprimée sous ce titre.
     pub fn voter(
         existante: Option<&Self>,
         acteur: &ActeurId,
@@ -561,23 +621,7 @@ impl Entite {
         valeur: ValeurVoix,
     ) -> Result<Decision<FaitEntite>, ErreurDomaine> {
         let connue = || existante.ok_or(ErreurDomaine::ObjetInconnu);
-        juger(
-            Acte::Voter,
-            nature,
-            Self::situation_de(existante),
-            |g| match g {
-                Garde::DecisionConnue => {
-                    let e = connue()?;
-                    e.a_un_titre(acteur, titre)?;
-                    e.decision(decision_id).map(|_| ())
-                }
-                Garde::TitreDansLOrgane => {
-                    let e = connue()?;
-                    e.juger_titre(titre, acteur, e.decision(decision_id)?.organe_id)
-                }
-                _ => Err(ErreurDomaine::SansTitre),
-            },
-        )?;
+        Self::juger_sur_decision(Acte::Voter, existante, acteur, nature, decision_id, titre)?;
         let d = connue()?.decision(decision_id)?;
         match d.voix.iter().find(|v| v.titre == titre) {
             None => Ok(Decision::Fait(FaitEntite::VoixExprimee {
@@ -600,15 +644,29 @@ impl Entite {
     /// # Errors
     /// Nature non admise ; entité ou décision inconnues ; acteur sans titre dans l'organe de la
     /// décision ; décision close.
-    pub const fn constater_resultat(
-        _existante: Option<&Self>,
-        _acteur: &ActeurId,
-        _nature: NatureActeur,
-        _decision_id: DecisionId,
-        _titre: Titre,
-        _resultat: ResultatDecision,
+    pub fn constater_resultat(
+        existante: Option<&Self>,
+        acteur: &ActeurId,
+        nature: NatureActeur,
+        decision_id: DecisionId,
+        titre: Titre,
+        resultat: ResultatDecision,
     ) -> Result<FaitEntite, ErreurDomaine> {
-        Err(ErreurDomaine::PasEncoreEcrit)
+        let connue = || existante.ok_or(ErreurDomaine::ObjetInconnu);
+        Self::juger_sur_decision(
+            Acte::ConstaterResultat,
+            existante,
+            acteur,
+            nature,
+            decision_id,
+            titre,
+        )?;
+        Ok(FaitEntite::ResultatConstate {
+            entite_id: connue()?.id,
+            decision_id,
+            titre,
+            resultat,
+        })
     }
 
     #[must_use]
