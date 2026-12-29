@@ -10,8 +10,9 @@ use async_trait::async_trait;
 use kongruenz_kernel::audit::EntreeAudit;
 use kongruenz_kernel::enveloppe::MessageId;
 use kongruenz_kernel::event_store::{StreamId, Version};
+use kongruenz_kernel::faits::MessageTraite;
 
-use crate::ports::{Accuse, ErreurJournal, JournalAudit};
+use crate::ports::{ErreurJournal, JournalAudit};
 
 #[derive(Debug, Default)]
 struct Etat {
@@ -19,7 +20,7 @@ struct Etat {
     entrees: Vec<EntreeAudit>,
     /// Rangs des entrées de chaque flux, dans l'ordre des versions.
     par_flux: HashMap<StreamId, Vec<usize>>,
-    traites: HashMap<MessageId, Accuse>,
+    traites: HashMap<MessageId, Vec<u8>>,
 }
 
 /// Journal en mémoire.
@@ -78,7 +79,7 @@ impl JournalAudit for JournalAuditMemoire {
             .unwrap_or_default())
     }
 
-    async fn deja_traite(&self, commande: MessageId) -> Result<Option<Accuse>, ErreurJournal> {
+    async fn deja_traite(&self, commande: MessageId) -> Result<Option<Vec<u8>>, ErreurJournal> {
         Ok(self
             .etat
             .lock()
@@ -91,8 +92,7 @@ impl JournalAudit for JournalAuditMemoire {
     async fn ajouter(
         &self,
         entree: EntreeAudit,
-        commande: MessageId,
-        accuse: Accuse,
+        traite: MessageTraite,
     ) -> Result<u64, ErreurJournal> {
         let mut e = self.etat.lock().unwrap_or_else(PoisonError::into_inner);
         let flux = entree.flux();
@@ -104,23 +104,23 @@ impl JournalAudit for JournalAuditMemoire {
         if entree.version() != derniere.next() {
             return Err(ErreurJournal::ConflitDeVersion);
         }
-        if e.traites.contains_key(&commande) {
+        if e.traites.contains_key(&traite.message_id) {
             return Err(ErreurJournal::DejaTraite);
         }
         let rang = e.entrees.len();
         e.entrees.push(entree);
         e.par_flux.entry(flux).or_default().push(rang);
-        e.traites.insert(commande, accuse);
+        e.traites.insert(traite.message_id, traite.resultat);
         drop(e);
         Ok(rang as u64 + 1)
     }
 
-    async fn marquer(&self, commande: MessageId, accuse: Accuse) -> Result<(), ErreurJournal> {
+    async fn marquer(&self, traite: MessageTraite) -> Result<(), ErreurJournal> {
         let mut e = self.etat.lock().unwrap_or_else(PoisonError::into_inner);
-        if e.traites.contains_key(&commande) {
+        if e.traites.contains_key(&traite.message_id) {
             return Err(ErreurJournal::DejaTraite);
         }
-        e.traites.insert(commande, accuse);
+        e.traites.insert(traite.message_id, traite.resultat);
         drop(e);
         Ok(())
     }

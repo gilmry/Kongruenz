@@ -27,6 +27,7 @@
 //! - [`enveloppe`] — enveloppe complétée d'un message (FR-001) : acteur, rôle, jeton (`jti` seul), trace, cause.
 //! - [`event_bus`] — `DomainEvent`, `EventEnvelope`, `EventBus`, `EventSubscriber`.
 //! - [`event_store`] — Event Sourcing (opt-in) : `EventStore`, `StreamId`, `Version`, chaînage cryptographique `Hash32`, port `EventSigner`.
+//! - [`idempotence`] — ce qui est gardé d'un message traité, et la comparaison qui décide d'un doublon (SEC-011).
 //! - [`vocabulaire`] — table type → vocabulaire (ADCON/OPCON), trait `Charge` des charges fermées (FR-005).
 //! - [`repository`] — trait `Repository<A, Id>` générique.
 //!
@@ -48,6 +49,7 @@ pub mod event_store;
 pub mod faits;
 pub mod habilitation;
 pub mod i18n;
+pub mod idempotence;
 pub mod ids;
 pub mod money;
 pub mod page;

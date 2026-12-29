@@ -274,7 +274,6 @@ dependencies = [
  "kongruenz-kernel",
  "kongruenz-memoire",
  "kongruenz-postgres",
- "serde",
  "serde_json",
  "sqlx",
  "tokio",

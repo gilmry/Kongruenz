@@ -21,6 +21,7 @@ use kongruenz_contrat::CodeRefus;
 use kongruenz_kernel::audit::EntreeAudit;
 use kongruenz_kernel::enveloppe::{MessageId, NatureActeur::Personne, TraceId};
 use kongruenz_kernel::event_store::{Hash32, StreamId, Version};
+use kongruenz_kernel::faits::MessageTraite;
 use kongruenz_kernel::time::{FixedClock, OccurredAt};
 use serde_json::Value;
 
@@ -31,6 +32,15 @@ async fn refusee(b: &Banc, commande: Value, e: &Emetteur, cas: &str) {
     assert!(r.is_err(), "{cas} : {r:?}");
     assert_eq!(code(r), Some(CodeRefus::ConflitDeVersion), "{cas}");
     assert_eq!(b.journal.len(), avant, "{cas} : une entrée");
+}
+
+/// Garde `resultat` au registre des messages traités, sous `message_id`.
+async fn garder(b: &Banc, message_id: MessageId, resultat: Vec<u8>) {
+    let traite = MessageTraite {
+        message_id,
+        resultat,
+    };
+    b.journal.marquer(traite).await.unwrap();
 }
 
 /// Le journal du banc, qui cède la main avant chaque accès : deux commandes s'y entrelacent.
@@ -49,25 +59,26 @@ impl JournalAudit for Entrelace {
         tokio::task::yield_now().await;
         self.0.charger(flux).await
     }
-    async fn deja_traite(&self, commande: MessageId) -> Result<Option<Accuse>, ErreurJournal> {
+    async fn deja_traite(&self, commande: MessageId) -> Result<Option<Vec<u8>>, ErreurJournal> {
         tokio::task::yield_now().await;
         self.0.deja_traite(commande).await
     }
     async fn ajouter(
         &self,
         entree: EntreeAudit,
-        commande: MessageId,
-        accuse: Accuse,
+        traite: MessageTraite,
     ) -> Result<u64, ErreurJournal> {
         tokio::task::yield_now().await;
-        if self.1 == Ordre::MessagePuisVersion && self.0.deja_traite(commande).await?.is_some() {
+        if self.1 == Ordre::MessagePuisVersion
+            && self.0.deja_traite(traite.message_id).await?.is_some()
+        {
             return Err(ErreurJournal::DejaTraite);
         }
-        self.0.ajouter(entree, commande, accuse).await
+        self.0.ajouter(entree, traite).await
     }
-    async fn marquer(&self, commande: MessageId, accuse: Accuse) -> Result<(), ErreurJournal> {
+    async fn marquer(&self, traite: MessageTraite) -> Result<(), ErreurJournal> {
         tokio::task::yield_now().await;
-        self.0.marquer(commande, accuse).await
+        self.0.marquer(traite).await
     }
     async fn lire(
         &self,
@@ -224,9 +235,15 @@ async fn sec_011_accuse_sans_origine_n_acquitte_rien() {
             hash_entree: Hash32([7; 32]),
             doublon: false,
         };
-        b.journal.marquer(m, accuse).await.unwrap();
+        let resultat = serde_json::to_vec(&accuse.vers_contrat().unwrap()).unwrap();
+        garder(&b, m, resultat).await;
         let cas = format!("{flux:?}");
         refusee(&b, proposer(m.0, p), &a1, &cas).await;
+    }
+    for octets in [b"{}".as_slice(), b"", b"\xff illisible"] {
+        let m = MessageId(id());
+        garder(&b, m, octets.to_vec()).await;
+        refusee(&b, proposer(m.0, p), &a1, "ligne illisible").await;
     }
 }
 

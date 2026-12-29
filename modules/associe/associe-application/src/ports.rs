@@ -14,9 +14,11 @@ use kongruenz_contrat as contrat;
 use kongruenz_kernel::audit::EntreeAudit;
 use kongruenz_kernel::enveloppe::MessageId;
 use kongruenz_kernel::event_store::{Hash32, StreamId, Version};
+use kongruenz_kernel::faits::MessageTraite;
 use thiserror::Error;
+use uuid::Uuid;
 
-use crate::lecture::flux_type_de;
+use crate::lecture::{flux_type_de, nom_flux};
 
 /// Accusé d'une commande traitée : le fait qui en résulte (contrat : `Accuse`).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -64,6 +66,22 @@ impl Accuse {
             doublon: self.doublon,
         })
     }
+
+    /// L'accusé relu du contrat ; `None` si un champ sort de sa forme.
+    #[must_use]
+    pub fn du_contrat(a: &contrat::Accuse) -> Option<Self> {
+        let id = |i: &contrat::IdUuid| Uuid::parse_str(i.as_str()).ok();
+        Some(Self {
+            message_id: MessageId(id(&a.message_id)?),
+            fait_id: MessageId(id(&a.fait_id)?),
+            flux: StreamId::new(nom_flux(a.flux_type), id(&a.flux_id)?),
+            version: Version(a.version.get()),
+            hash_entree: serde_json::to_value(&a.hash_entree)
+                .and_then(serde_json::from_value)
+                .ok()?,
+            doublon: a.doublon,
+        })
+    }
 }
 
 /// Échec du journal. Ne porte aucune donnée de l'entrée.
@@ -98,10 +116,11 @@ pub trait JournalAudit: Send + Sync {
     /// Les entrées d'un flux, dans l'ordre des versions.
     async fn charger(&self, flux: &StreamId) -> Result<Vec<EntreeAudit>, ErreurJournal>;
 
-    /// L'accusé d'une commande déjà traitée, tel qu'il a été rendu la première fois.
-    async fn deja_traite(&self, commande: MessageId) -> Result<Option<Accuse>, ErreurJournal>;
+    /// Ce qui a été gardé d'une commande déjà traitée, tel quel : le cas d'usage le compare à la
+    /// commande reçue (`kongruenz_kernel::idempotence`).
+    async fn deja_traite(&self, commande: MessageId) -> Result<Option<Vec<u8>>, ErreurJournal>;
 
-    /// Ajoute `entree` et marque `commande` traitée, ensemble ; rend la séquence globale de
+    /// Ajoute `entree` et marque `traite`, ensemble ; rend la séquence globale de
     /// l'entrée.
     ///
     /// # Errors
@@ -111,15 +130,14 @@ pub trait JournalAudit: Send + Sync {
     async fn ajouter(
         &self,
         entree: EntreeAudit,
-        commande: MessageId,
-        accuse: Accuse,
+        traite: MessageTraite,
     ) -> Result<u64, ErreurJournal>;
 
     /// Marque une commande traitée sans nouvelle entrée (acte sans effet).
     ///
     /// # Errors
     /// [`ErreurJournal::DejaTraite`] si la commande est déjà marquée.
-    async fn marquer(&self, commande: MessageId, accuse: Accuse) -> Result<(), ErreurJournal>;
+    async fn marquer(&self, traite: MessageTraite) -> Result<(), ErreurJournal>;
 
     /// Au plus `limite` entrées de séquence strictement supérieure à `apres`, dans l'ordre.
     async fn lire(

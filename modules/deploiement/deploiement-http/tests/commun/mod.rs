@@ -26,7 +26,7 @@ use actix_web::{App, web};
 use associe_application::lecture::SourceTrousseau;
 use associe_application::memoire::JournalAuditMemoire;
 use associe_application::{
-    Accuse, ErreurJournal, JournalAudit, Lecture, Politique, Projection, ServiceAssocie,
+    ErreurJournal, JournalAudit, Lecture, Politique, Projection, ServiceAssocie,
 };
 use associe_http::{
     Assemblage, LectureDeploiement, LectureIndisponible, ModuleCommandes, RefusJeton, Revocations,
@@ -145,13 +145,13 @@ impl JournalAudit for JournalSurMagasin {
             .await
             .map_err(|_| ErreurJournal::Indisponible)
     }
-    async fn deja_traite(&self, _: MessageId) -> Result<Option<Accuse>, ErreurJournal> {
+    async fn deja_traite(&self, _: MessageId) -> Result<Option<Vec<u8>>, ErreurJournal> {
         Err(ErreurJournal::Indisponible)
     }
-    async fn ajouter(&self, _: EntreeAudit, _: MessageId, _: Accuse) -> Result<u64, ErreurJournal> {
+    async fn ajouter(&self, _: EntreeAudit, _: MessageTraite) -> Result<u64, ErreurJournal> {
         Err(ErreurJournal::Indisponible)
     }
-    async fn marquer(&self, _: MessageId, _: Accuse) -> Result<(), ErreurJournal> {
+    async fn marquer(&self, _: MessageTraite) -> Result<(), ErreurJournal> {
         Err(ErreurJournal::Indisponible)
     }
     async fn lire(

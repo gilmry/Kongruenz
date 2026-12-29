@@ -25,6 +25,7 @@ use kongruenz_kernel::habilitation::{
     ErreurHabilitation, Exigence, Habilitations, Niveau, Plafonds, Portee,
     relire_et_verifier_revocations,
 };
+use kongruenz_kernel::idempotence::reconnaitre;
 use kongruenz_kernel::revocation::Revocations;
 use kongruenz_kernel::time::{Clock, OccurredAt};
 use kongruenz_kernel::vocabulaire::{ErreurVocabulaire, TableVocabulaires};
@@ -214,7 +215,7 @@ impl ServiceEntite {
         let de_l_entite = self.plafonds(existante.as_ref(), &c.charge);
         self.juger_droits(env, acte, de_l_entite, maintenant)
             .await?;
-        if let Some(a) = self.deja_traite(env.message_id()).await? {
+        if let Some(a) = self.deja_traite(&c).await? {
             return Ok(a);
         }
         match decider(&c, id, existante.as_ref())? {
@@ -279,12 +280,12 @@ impl ServiceEntite {
             .find(|e| e.version() == version)
             .ok_or(ErreurCommande::ChaineIllisible)?;
         let accuse = accuse_de(commande, tenu)?;
-        match self.magasin.marquer(traite(commande, &accuse)?).await {
+        match self.magasin.marquer(traite(c, &accuse)?).await {
             Ok(()) => Ok(contrat::Accuse {
                 doublon: true,
                 ..accuse
             }),
-            Err(ErreurMagasin::DejaTraite) => self.deja_traite_ou_panne(commande).await,
+            Err(ErreurMagasin::DejaTraite) => self.deja_traite_ou_panne(c).await,
             Err(e) => Err(e.into()),
         }
     }
@@ -303,29 +304,26 @@ impl ServiceEntite {
         let env = enveloppe_du_fait(&c.enveloppe, type_fait, version.next(), maintenant)?;
         let entree = sceller(derniere, env, &c.charge, self.signataire.as_ref()).await?;
         let accuse = accuse_de(commande, &entree)?;
-        match self
-            .magasin
-            .ajouter(entree, traite(commande, &accuse)?)
-            .await
-        {
+        match self.magasin.ajouter(entree, traite(c, &accuse)?).await {
             Ok(()) => Ok(accuse),
-            Err(ErreurMagasin::DejaTraite) => self.deja_traite_ou_panne(commande).await,
+            Err(ErreurMagasin::DejaTraite) => self.deja_traite_ou_panne(c).await,
             Err(e) => Err(e.into()),
         }
     }
 
-    /// L'accusé d'une commande déjà traitée, marqué doublon.
+    /// L'accusé d'une commande déjà traitée, marqué doublon ; un conflit si le message est celui d'une
+    /// autre personne ou d'une autre demande, ou si son origine ne se lit pas (SEC-011).
     async fn deja_traite(
         &self,
-        commande: MessageId,
+        c: &CommandeRecue,
     ) -> Result<Option<contrat::Accuse>, ErreurCommande> {
         self.magasin
-            .deja_traite(commande)
+            .deja_traite(c.enveloppe.message_id())
             .await?
             .map(|octets| {
-                serde_json::from_slice::<contrat::Accuse>(&octets)
+                reconnaitre::<_, contrat::Accuse>(&octets, &c.enveloppe, &c.charge)
                     .map(|a| contrat::Accuse { doublon: true, ..a })
-                    .map_err(|_| ErreurCommande::ChaineIllisible)
+                    .ok_or(ErreurCommande::ConflitDeVersion)
             })
             .transpose()
     }
@@ -333,11 +331,9 @@ impl ServiceEntite {
     /// L'accusé d'une commande traitée par une écriture concurrente du même message.
     async fn deja_traite_ou_panne(
         &self,
-        commande: MessageId,
+        c: &CommandeRecue,
     ) -> Result<contrat::Accuse, ErreurCommande> {
-        self.deja_traite(commande)
-            .await?
-            .ok_or(ErreurCommande::Magasin)
+        self.deja_traite(c).await?.ok_or(ErreurCommande::Magasin)
     }
 
     /// L'état replié d'une entité.
@@ -379,12 +375,10 @@ fn decider(
     }
 }
 
-/// Le message traité d'une commande : son accusé, sérialisé.
-fn traite(commande: MessageId, accuse: &contrat::Accuse) -> Result<MessageTraite, ErreurCommande> {
-    Ok(MessageTraite {
-        message_id: commande,
-        resultat: serde_json::to_vec(accuse).map_err(|_| ErreurCommande::SchemaInvalide)?,
-    })
+/// Le message traité d'une commande : son accusé, avec son origine.
+fn traite(c: &CommandeRecue, accuse: &contrat::Accuse) -> Result<MessageTraite, ErreurCommande> {
+    MessageTraite::garder(&c.enveloppe, &c.charge, accuse)
+        .map_err(|_| ErreurCommande::SchemaInvalide)
 }
 
 /// L'accusé du fait audité `entree`, causé par la commande `commande`.

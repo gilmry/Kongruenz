@@ -13,8 +13,8 @@ mod commun;
 
 use std::sync::Arc;
 
+use associe_application::JournalAudit;
 use associe_application::lecture::{Projection, RefusProjection};
-use associe_application::{Accuse, JournalAudit};
 use commun::*;
 use kongruenz_contrat as contrat;
 use kongruenz_contrat::{FluxType, ResultatChaine};
@@ -23,6 +23,7 @@ use kongruenz_kernel::enveloppe::{
     ActeurId, Enveloppe, JetonId, MessageId, NatureActeur, Role, Segment, TraceId,
 };
 use kongruenz_kernel::event_store::Version;
+use kongruenz_kernel::faits::MessageTraite;
 use serde_json::json;
 use uuid::Uuid;
 
@@ -85,16 +86,12 @@ async fn constituer(b: &Banc, e: Uuid) -> Vec<(u64, EntreeAudit)> {
         let entree = sceller(derniere, env, &charge, b.signataire.as_ref())
             .await
             .unwrap();
-        let commande = MessageId::new();
-        let sequence = b
-            .journal
-            .ajouter(
-                entree.clone(),
-                commande,
-                Accuse::de(commande, &entree, false),
-            )
-            .await
-            .unwrap();
+        // La vue ne lit que les faits : ce que l'entité garde de ses messages n'est jamais relu ici.
+        let traite = MessageTraite {
+            message_id: MessageId::new(),
+            resultat: Vec::new(),
+        };
+        let sequence = b.journal.ajouter(entree.clone(), traite).await.unwrap();
         ecrites.push((sequence, entree));
     }
     ecrites
