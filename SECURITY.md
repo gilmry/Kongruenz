@@ -3,7 +3,8 @@
 ## Signaler une vulnérabilité
 
 Ne pas ouvrir de ticket public. Écrire au mainteneur par le canal privé du dépôt (avis de sécurité
-GitHub, « Report a vulnerability »). Accusé de réception visé : 5 jours ouvrés `[à confirmer]`.
+GitHub, « Report a vulnerability »). Une seule personne tient ce dépôt : chaque
+signalement est traité avec diligence, dans les meilleurs délais possibles, sans délai chiffré promis.
 
 ## Ce que le dépôt garantit, et comment c'est vérifié
 
