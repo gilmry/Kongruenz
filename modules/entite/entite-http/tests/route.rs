@@ -103,7 +103,6 @@ async fn seuls_les_types_de_l_entite_sont_pris() {
     assert!(entite_http::prend(T::EntiteConsentirConstitution));
     assert!(entite_http::prend(T::EntiteProposerDecision));
     assert!(entite_http::prend(T::EntiteVoter));
-    assert!(entite_http::prend(T::EntiteConstaterResultat));
     for t in T::ASSOCIE.into_iter().chain(T::DEPLOIEMENT) {
         assert!(!entite_http::prend(t), "{t:?}");
     }
@@ -112,6 +111,7 @@ async fn seuls_les_types_de_l_entite_sont_pris() {
     let a = acceptee(&b, &associe, &proposer_rfc()).await;
     assert_eq!(a.flux_type, contrat::FluxType::Rfc);
     assert_eq!(b.ecrites(), (0, 1));
+    assert!(entite_http::prend(T::EntiteConstaterResultat));
 }
 
 // @negative @security — SEC-001 (expiré), SEC-019 (acteur dans la charge), SEC-020 (sans écho),
@@ -421,15 +421,42 @@ async fn flux_2_constater_par_la_route() {
     acceptee(&b, &j1, &voter(e, &d, &q1, "pour")).await;
     acceptee(&b, &j2, &voter(e, &d, &q2, "pour")).await;
     let constatant = b.jeton(2, Personne, CONSTATER, 300).await;
-    let a = acceptee(&b, &constatant, &constater(e, &d, &q2, "adoptee")).await;
-    assert_eq!(a.flux_type, contrat::FluxType::Entite);
-    assert_eq!(a.flux_id.as_str(), e.to_string());
-    assert_eq!((a.version.get(), a.doublon), (7, false));
-    assert_eq!(b.ecrites(), (7, 0));
-    let (s, v) = b
+    let (s, a) = b
+        .commande(&constatant, &constater(e, &d, &q2, "adoptee"))
+        .await;
+    let ecrites = b.ecrites();
+    let (lue, v) = b
         .lire(&j1, &format!("/v1/audit/entite.entite/{e}/verification"))
         .await;
-    assert_eq!((s, &v["resultat"]), (StatusCode::OK, &json!("intacte")));
+    let faux: Vec<_> = [
+        (
+            "accusé",
+            json!([
+                s.as_u16(),
+                a["flux_type"],
+                a["flux_id"],
+                a["version"],
+                a["doublon"]
+            ]),
+            json!([202, "entite.entite", e.to_string(), 7, false]),
+        ),
+        ("écritures", json!(ecrites), json!([7, 0])),
+        (
+            "vérification",
+            json!([lue.as_u16(), v["resultat"], v["entrees"]]),
+            json!([200, "intacte", 7]),
+        ),
+    ]
+    .into_iter()
+    .filter(|(_, obtenu, attendu)| obtenu != attendu)
+    .map(|(cas, obtenu, attendu)| format!("- {cas} : {obtenu}, attendu {attendu}"))
+    .collect();
+    assert!(
+        faux.is_empty(),
+        "{} cas faux :\n{}",
+        faux.len(),
+        faux.join("\n")
+    );
 }
 
 // @negative @security — SEC-014, SEC-015, SEC-016, SEC-020 ; R-2, R-4, R-5, R-8, R-10, R-13, R-20 par la route :
@@ -459,7 +486,7 @@ async fn chaque_refus_de_constat_a_son_statut_et_son_code() {
         .commande(&constatant, &constater(e, close, &q1, "adoptee"))
         .await;
     if statut != StatusCode::ACCEPTED {
-        faux.push(format!("clore : {statut} {rendu}"));
+        faux.push(format!("- clore : {statut} {rendu}"));
     }
     for (cas, jeton, c, statut, code) in [
         (
@@ -538,7 +565,7 @@ async fn chaque_refus_de_constat_a_son_statut_et_son_code() {
         let ecrit = b.ecrites() != avant;
         if (s.as_u16(), &corps, ecrit) != (statut, &json!({ "code": code }), false) {
             faux.push(format!(
-                "{cas} : {s} {corps}, écrit : {ecrit} ; attendu {statut} {code}"
+                "- {cas} : {s} {corps}, écrit : {ecrit} ; attendu {statut} {code}"
             ));
         }
     }

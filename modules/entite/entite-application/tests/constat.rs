@@ -459,7 +459,8 @@ async fn i11_correction_par_une_nouvelle_decision() {
 
 // @negative @security — flux 4 du PRD, R-20, I-11, SEC-016 : sur une décision close, sous des messages neufs,
 // toute voix et tout second constat sont refusés `objet_clos` : ni la même voix renvoyée, ni le même constat ne
-// passent pour des doublons. Sans titre, la voix est refusée `sans_titre`. Le résultat constaté ne change pas.
+// passent pour des doublons. Sans titre, la voix est refusée `sans_titre`. Une voix acceptée avant la clôture,
+// rejouée après elle sous son propre message, rend encore son accusé (NFR-E04). Le résultat ne change pas.
 #[tokio::test]
 async fn flux_4_sec_016_ni_voix_ni_second_constat_apres_la_cloture() {
     let b = Banc::new();
@@ -469,10 +470,13 @@ async fn flux_4_sec_016_ni_voix_ni_second_constat_apres_la_cloture() {
     let p1 = b.emetteur(1, Personne, &PORTEES).await;
     let p2 = b.emetteur(2, Personne, &PORTEES).await;
     let p9 = b.emetteur(9, Personne, &PORTEES).await;
-    b.executer(&x.voter(&d, &q1, "pour"), &p1).await.unwrap();
+    let premiere = x.voter(&d, &q1, "pour");
+    b.executer(&premiere, &p1).await.unwrap();
     let mut cas = Cas::default();
     let rendu = b.jouer(&x.constater(&d, &q1, "adoptee"), &p1).await;
     cas.juger("clore", &rendu, &acceptee(7));
+    let rendu = b.jouer(&premiere, &p1).await;
+    cas.juger("la voix d'avant, rejouée", &rendu, &rejouee(6));
     for (nom, qui, c, code) in [
         (
             "la même voix",
