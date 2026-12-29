@@ -8,12 +8,16 @@
 //! Story L.3b : la vue des demandes lue par l'exécutant contre PostgreSQL, et reconstruite à
 //! l'identique au redémarrage du binaire sur la même base. Les cinq flux de bout en bout sont
 //! rejoués dans la grappe (`harness/flux-os.py`).
+//! TE-E09 : les courses sous un même message, sur PostgreSQL seul (`services/courses.rs`).
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
     reason = "cible de test : un échec est l'échec voulu du gate"
 )]
+
+#[path = "services/courses.rs"]
+mod courses;
 
 use std::net::TcpListener;
 use std::process::{Child, Command, Stdio};

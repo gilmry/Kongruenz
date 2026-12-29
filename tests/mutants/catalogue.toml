@@ -1499,3 +1499,60 @@ fichier = "modules/entite/entite-domain/src/entite.rs"
 avant = '''if self.organe(*organe_id)?.type_organe != TypeOrgane::OrganeAdministration {'''
 apres = '''if self.organe(*organe_id)?.type_organe != TypeOrgane::OrganeAdministration && false {'''
 tests = ["entite-domain"]
+
+# TE-E09 — SEC-011 : ce qui décide d'un doublon, défini une fois au noyau pour les trois OS.
+# L'accusé d'autrui rendu à qui reprend son message.
+[[mutant]]
+id = "M-SEC-011-1"
+protege = "SEC-011"
+fichier = "crates/kongruenz-kernel/src/idempotence.rs"
+avant = "            acteur: commande.acteur().clone(),\n"
+apres = "            acteur: ActeurId::try_from(\"tous\").map_err(|_| ErreurAudit::Serialisation)?,\n"
+tests = ["deploiement-application::sec_011_demande_d_un_autre_agent_sous_un_message_connu_refusee"]
+cwe = "CWE-639"
+
+# Une autre demande, sur le même objet, acquittée sans être enregistrée.
+[[mutant]]
+id = "M-SEC-011-2"
+protege = "SEC-011"
+fichier = "crates/kongruenz-kernel/src/idempotence.rs"
+avant = "&(commande.type_message(), commande.cause(), charge)"
+apres = "&(commande.type_message(), commande.cause())"
+tests = ["deploiement-application::sec_011_autre_revision_de_la_meme_demande_refusee"]
+cwe = "CWE-345"
+
+# Deux personnes au même instant : le chemin de la course ne compare plus.
+[[mutant]]
+id = "M-SEC-011-3"
+protege = "SEC-011"
+fichier = "modules/associe/associe-application/src/service.rs"
+avant = '''                        Ok(accuse)
+                    }
+                    Err(ErreurJournal::DejaTraite) => self.deja_traite_ou_panne(c).await,'''
+apres = '''                        Ok(accuse)
+                    }
+                    Err(ErreurJournal::DejaTraite) => Ok(Accuse { doublon: true, ..accuse }),'''
+tests = ["associe-application::sec_011_meme_commande_de_deux_personnes_en_concurrence"]
+cwe = "CWE-362"
+
+# Un accusé d'avant TE-E09, sans origine, vaut encore doublon.
+[[mutant]]
+id = "M-SEC-011-4"
+protege = "SEC-011"
+fichier = "crates/kongruenz-kernel/src/idempotence.rs"
+avant = "    let garde: Garde<A> = serde_json::from_slice(resultat).ok()?;\n"
+apres = '''    let Ok(garde) = serde_json::from_slice::<Garde<A>>(resultat) else {
+        return serde_json::from_slice(resultat).ok();
+    };
+'''
+tests = ["entite-application::sec_011_accuse_sans_origine_n_acquitte_rien"]
+cwe = "CWE-345"
+
+# La trace entre dans l'empreinte : un renvoi honnête, sous une autre trace, est refusé (NFR-E04).
+[[mutant]]
+id = "M-SEC-011-5"
+protege = "SEC-011"
+fichier = "crates/kongruenz-kernel/src/idempotence.rs"
+avant = "&(commande.type_message(), commande.cause(), charge)"
+apres = "&(commande.type_message(), commande.cause(), commande.trace_id(), charge)"
+tests = ["associe-application::nfr_e04_renvoi_sous_une_autre_trace_et_a_une_autre_heure_reste_un_doublon"]
