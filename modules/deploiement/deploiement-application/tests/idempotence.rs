@@ -13,18 +13,18 @@ mod commun;
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use commun::{Banc, autoriser, demander, id, maintenant};
-use deploiement_application::{Emetteur, Politique, ServiceDeploiement};
+use commun::{Banc, autoriser, constater_application, constater_echec, demander, id, maintenant};
+use deploiement_application::{CommandeRecue, Emetteur, Politique, ServiceDeploiement};
 use deploiement_domain::EtatDemande;
 use kongruenz_contrat::CodeRefus;
 use kongruenz_kernel::audit::EntreeAudit;
-use kongruenz_kernel::enveloppe::MessageId;
-use kongruenz_kernel::enveloppe::NatureActeur::{Agent, Personne};
+use kongruenz_kernel::enveloppe::NatureActeur::{Agent, Personne, Service};
+use kongruenz_kernel::enveloppe::{MessageId, TraceId};
 use kongruenz_kernel::event_store::StreamId;
 use kongruenz_kernel::faits::{
     ErreurMagasin, LectureAudit, MagasinAudit, MessageTraite, MessagesTraites,
 };
-use kongruenz_kernel::time::FixedClock;
+use kongruenz_kernel::time::{FixedClock, OccurredAt};
 use kongruenz_memoire::{MagasinAuditMemoire, RevocationsMemoire};
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -32,6 +32,7 @@ use uuid::Uuid;
 const DEMANDER: &str = "deploiement:demander";
 const PRODUCTION: &str = "deploiement:autoriser:production";
 const DEV: &str = "deploiement:autoriser:dev";
+const RENDRE_COMPTE: &str = "deploiement:rendre-compte";
 
 /// `commande`, sous le message de `autre`.
 fn sous_le_message_de(autre: &Value, mut commande: Value) -> Value {
@@ -157,6 +158,41 @@ async fn sec_011_seconde_autorisation_sous_le_meme_message_refusee() {
     assert_ne!(etat().await, EtatDemande::Demandee);
 }
 
+// @security — SEC-011 : la même demande ne suffit pas, son contenu compte : une autre révision sous le message de
+// la demande est refusée. Acquittée, l'agent croirait avoir demandé cette révision-là.
+#[tokio::test]
+async fn sec_011_autre_revision_de_la_meme_demande_refusee() {
+    let b = Banc::new();
+    let d = id();
+    let agent = b.emetteur("agent", Agent, &[DEMANDER]).await;
+    let c = demander(d);
+    b.executer(c.clone(), &agent).await.unwrap();
+    let mut autre = c;
+    autre["charge"]["revision"] = json!("00000000000000000000000000000000000000ff");
+    refusee(&b, autre, &agent, d, "autre révision").await;
+}
+
+// @security — SEC-011 : l'acte compte aussi : un échec sous le message du constat d'application est refusé ; de
+// même un échec d'un autre motif sous le message du premier.
+#[tokio::test]
+async fn sec_011_autre_constat_sous_un_message_connu_refuse() {
+    let b = Banc::new();
+    let agent = b.emetteur("agent", Agent, &[DEMANDER]).await;
+    let p1 = b.emetteur("1", Personne, &[PRODUCTION]).await;
+    let executant = b.emetteur("executant", Service, &[RENDRE_COMPTE]).await;
+    let (d1, d2) = (id(), id());
+    for (d, constat, cas) in [
+        (d1, constater_application(d1), "échec sous l'application"),
+        (d2, constater_echec(d2, "chaine_rompue"), "autre motif"),
+    ] {
+        b.executer(demander(d), &agent).await.unwrap();
+        b.executer(autoriser(d), &p1).await.unwrap();
+        b.executer(constat.clone(), &executant).await.unwrap();
+        let echec = sous_le_message_de(&constat, constater_echec(d, "reconciliation_echouee"));
+        refusee(&b, echec, &executant, d, cas).await;
+    }
+}
+
 // @security — SEC-011, R-25 : la même règle pour qui perd la course à l'écriture, que l'acte ajoute un fait
 // ou reste sans effet.
 #[tokio::test]
@@ -232,4 +268,49 @@ async fn sec_011_meme_personne_sous_un_autre_jeton_reste_un_doublon() {
     assert!(rejeu.doublon);
     assert_eq!(rejeu.fait_id, origine.fait_id);
     assert_eq!(b.entrees(d).await, 2);
+}
+
+// @edge — SEC-011, NFR-E04 : un renvoi honnête reste un doublon : même personne, même message, même demande,
+// mais une autre trace (l'entrée HTTP en crée une par requête, ou le client la donne) et une autre heure.
+// Témoin, vert dès le rouge : il rougit si l'on compare la trace ou l'heure.
+#[tokio::test]
+async fn nfr_e04_renvoi_sous_une_autre_trace_et_a_une_autre_heure_reste_un_doublon() {
+    let b = Banc::new();
+    let agent = b.emetteur("agent", Agent, &[DEMANDER]).await;
+    let p1 = b.emetteur("1", Personne, &[PRODUCTION]).await;
+    let plus_tard = OccurredAt(maintenant().0 + chrono::Duration::seconds(30));
+    let service = ServiceDeploiement::new(
+        b.magasin.clone(),
+        b.habilitations.clone(),
+        Arc::new(RevocationsMemoire::new(chrono::Duration::seconds(330))),
+        b.signataire.clone(),
+        Arc::new(FixedClock::new(plus_tard)),
+        Politique::default(),
+    )
+    .unwrap();
+    let d = id();
+    // La dernière autorisation est sans effet : son message garde aussi son origine.
+    for (c, e, cas) in [
+        (demander(d), &agent, "demande"),
+        (autoriser(d), &p1, "autorisation"),
+        (autoriser(d), &p1, "sans effet"),
+    ] {
+        let origine = b.executer(c.clone(), e).await.unwrap();
+        let avant = b.entrees(d).await;
+        let mut tracee = c.clone();
+        tracee["trace_id"] = json!("0af7651916cd43dd8448eb211c80319c");
+        for envoi in [c, tracee] {
+            let recue = CommandeRecue::depuis_contrat(
+                serde_json::from_value(envoi).unwrap(),
+                e.clone(),
+                plus_tard,
+                TraceId::try_from("1af7651916cd43dd8448eb211c80319d").unwrap(),
+            )
+            .unwrap();
+            let rejeu = service.executer(recue).await.unwrap();
+            assert!(rejeu.doublon, "{cas}");
+            assert_eq!(rejeu.fait_id, origine.fait_id, "{cas}");
+        }
+        assert_eq!(b.entrees(d).await, avant, "{cas} : une entrée");
+    }
 }

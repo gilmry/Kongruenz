@@ -13,15 +13,15 @@ use std::sync::Arc;
 
 use associe_application::memoire::JournalAuditMemoire;
 use associe_application::{
-    Accuse, Emetteur, ErreurJournal, JournalAudit, Politique, ServiceAssocie,
+    Accuse, CommandeRecue, Emetteur, ErreurJournal, JournalAudit, Politique, ServiceAssocie,
 };
 use async_trait::async_trait;
 use commun::*;
 use kongruenz_contrat::CodeRefus;
 use kongruenz_kernel::audit::EntreeAudit;
-use kongruenz_kernel::enveloppe::{MessageId, NatureActeur::Personne};
+use kongruenz_kernel::enveloppe::{MessageId, NatureActeur::Personne, TraceId};
 use kongruenz_kernel::event_store::{Hash32, StreamId, Version};
-use kongruenz_kernel::time::FixedClock;
+use kongruenz_kernel::time::{FixedClock, OccurredAt};
 use serde_json::Value;
 
 /// `commande`, envoyée par `e` sous un message déjà traité, est refusée, et rien n'est ajouté.
@@ -34,7 +34,14 @@ async fn refusee(b: &Banc, commande: Value, e: &Emetteur, cas: &str) {
 }
 
 /// Le journal du banc, qui cède la main avant chaque accès : deux commandes s'y entrelacent.
-struct Entrelace(Arc<JournalAuditMemoire>);
+struct Entrelace(Arc<JournalAuditMemoire>, Ordre);
+
+/// Ce que le journal juge d'abord à l'ajout, quand la version et le message sont tous deux pris.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Ordre {
+    VersionPuisMessage,
+    MessagePuisVersion,
+}
 
 #[async_trait]
 impl JournalAudit for Entrelace {
@@ -53,6 +60,9 @@ impl JournalAudit for Entrelace {
         accuse: Accuse,
     ) -> Result<u64, ErreurJournal> {
         tokio::task::yield_now().await;
+        if self.1 == Ordre::MessagePuisVersion && self.0.deja_traite(commande).await?.is_some() {
+            return Err(ErreurJournal::DejaTraite);
+        }
         self.0.ajouter(entree, commande, accuse).await
     }
     async fn marquer(&self, commande: MessageId, accuse: Accuse) -> Result<(), ErreurJournal> {
@@ -68,11 +78,17 @@ impl JournalAudit for Entrelace {
     }
 }
 
-/// Deux envois sous le même message, en concurrence : un seul est acquitté, l'autre refusé ; `faits`
-/// entrées ajoutées en tout.
-async fn un_seul_acquitte(b: &Banc, envois: [(Value, &Emetteur); 2], faits: usize, cas: &str) {
+/// Deux envois sous le même message, en concurrence : un seul est acquitté, l'autre refusé.
+/// `faits` : entrées ajoutées si le premier passe, si le second passe.
+async fn un_seul_acquitte(
+    b: &Banc,
+    ordre: Ordre,
+    envois: [(Value, &Emetteur); 2],
+    faits: [usize; 2],
+    cas: &str,
+) {
     let service = ServiceAssocie::new(
-        Arc::new(Entrelace(b.journal.clone())),
+        Arc::new(Entrelace(b.journal.clone(), ordre)),
         b.habilitations.clone(),
         b.revocations.clone(),
         b.signataire.clone(),
@@ -86,9 +102,13 @@ async fn un_seul_acquitte(b: &Banc, envois: [(Value, &Emetteur); 2], faits: usiz
         service.executer(b.commande(c1, e1)),
         service.executer(b.commande(c2, e2))
     );
-    assert_eq!(b.journal.len(), avant + faits, "{cas}");
     assert!(r1.is_ok() != r2.is_ok(), "{cas} : {r1:?} {r2:?}");
-    let perdu = if r1.is_ok() { r2 } else { r1 };
+    let (perdu, faits) = if r1.is_ok() {
+        (r2, faits[0])
+    } else {
+        (r1, faits[1])
+    };
+    assert_eq!(b.journal.len(), avant + faits, "{cas}");
     assert_eq!(code(perdu), Some(CodeRefus::ConflitDeVersion), "{cas}");
 }
 
@@ -122,30 +142,65 @@ async fn sec_011_autre_personne_ou_autre_commande_refusee() {
     refusee(&b, consentir(n, p), &a1, "autre acte").await;
 }
 
-// @security — SEC-011, R-25 : la même règle pour qui perd la course à l'écriture, que l'acte ajoute un fait
-// ou reste sans effet.
+// @security — SEC-011, R-25 : la même règle pour qui perd la course à l'écriture : deux commandes d'une personne
+// sous le même message, que l'acte ajoute un fait ou reste sans effet.
 #[tokio::test]
-async fn sec_011_meme_message_en_concurrence() {
-    let b = Banc::new();
-    let (a1, a2) = (b.emetteur(1, Personne).await, b.emetteur(2, Personne).await);
-    let (p, q, m) = (id(), id(), id());
-    let envois = [(proposer(m, p), &a1), (proposer(m, q), &a1)];
-    un_seul_acquitte(&b, envois, 1, "deux commandes").await;
-    let (tenue, m) = (id(), id());
-    b.executer(proposer(id(), tenue), &a1).await.unwrap();
-    let envois = [(consentir(m, tenue), &a1), (consentir(m, tenue), &a2)];
-    un_seul_acquitte(&b, envois, 1, "deux personnes").await;
-    b.executer(consentir(id(), tenue), &a1).await.unwrap();
-    b.executer(consentir(id(), tenue), &a2).await.unwrap();
-    let m = id();
-    let envois = [(consentir(m, tenue), &a1), (consentir(m, tenue), &a2)];
-    un_seul_acquitte(&b, envois, 0, "sans effet, deux personnes").await;
-    let autre = id();
-    b.executer(proposer(id(), autre), &a1).await.unwrap();
-    b.executer(consentir(id(), autre), &a1).await.unwrap();
-    let m = id();
-    let envois = [(consentir(m, tenue), &a1), (consentir(m, autre), &a1)];
-    un_seul_acquitte(&b, envois, 0, "sans effet, deux commandes").await;
+async fn sec_011_deux_commandes_d_une_personne_en_concurrence() {
+    for ordre in [Ordre::VersionPuisMessage, Ordre::MessagePuisVersion] {
+        let b = Banc::new();
+        let a1 = b.emetteur(1, Personne).await;
+        let (p, q, m) = (id(), id(), id());
+        let envois = [(proposer(m, p), &a1), (proposer(m, q), &a1)];
+        un_seul_acquitte(&b, ordre, envois, [1, 1], "deux faits").await;
+        let (p, q, m) = (id(), id(), id());
+        for objet in [p, q] {
+            b.executer(proposer(id(), objet), &a1).await.unwrap();
+            b.executer(consentir(id(), objet), &a1).await.unwrap();
+        }
+        let envois = [(consentir(m, p), &a1), (consentir(m, q), &a1)];
+        un_seul_acquitte(&b, ordre, envois, [0, 0], "sans effet").await;
+    }
+}
+
+// @security — SEC-011, R-25 : deux personnes envoient ensemble la même commande sous le même message. Quand le
+// journal juge la version d'abord, deux faits du même flux n'arrivent pas à la comparaison ; une vraie course en
+// base peut buter sur le message d'abord, et c'est là que la personne doit être comparée : les deux ordres.
+#[tokio::test]
+async fn sec_011_meme_commande_de_deux_personnes_en_concurrence() {
+    for ordre in [Ordre::MessagePuisVersion, Ordre::VersionPuisMessage] {
+        let b = Banc::new();
+        let (a1, a2) = (b.emetteur(1, Personne).await, b.emetteur(2, Personne).await);
+        let (p, m, n) = (id(), id(), id());
+        b.executer(proposer(id(), p), &a1).await.unwrap();
+        let envois = [(consentir(m, p), &a1), (consentir(m, p), &a2)];
+        un_seul_acquitte(&b, ordre, envois, [1, 1], "deux faits").await;
+        b.executer(consentir(id(), p), &a1).await.unwrap();
+        b.executer(consentir(id(), p), &a2).await.unwrap();
+        let envois = [(consentir(n, p), &a1), (consentir(n, p), &a2)];
+        un_seul_acquitte(&b, ordre, envois, [0, 0], "sans effet").await;
+    }
+}
+
+// @security — SEC-011, R-25 : la course mixte. 1 a déjà consenti, son envoi est sans effet ; celui de 2, sous
+// le même message, ajouterait un fait. Un seul est acquitté, quel que soit le premier parti.
+#[tokio::test]
+async fn sec_011_meme_message_sans_effet_pour_l_un_fait_pour_l_autre() {
+    for ordre in [Ordre::VersionPuisMessage, Ordre::MessagePuisVersion] {
+        let b = Banc::new();
+        let (a1, a2) = (b.emetteur(1, Personne).await, b.emetteur(2, Personne).await);
+        for un_d_abord in [true, false] {
+            let (p, m) = (id(), id());
+            b.executer(proposer(id(), p), &a1).await.unwrap();
+            b.executer(consentir(id(), p), &a1).await.unwrap();
+            let ((premier, second), faits, cas) = if un_d_abord {
+                ((&a1, &a2), [0, 1], "1 puis 2")
+            } else {
+                ((&a2, &a1), [1, 0], "2 puis 1")
+            };
+            let envois = [(consentir(m, p), premier), (consentir(m, p), second)];
+            un_seul_acquitte(&b, ordre, envois, faits, cas).await;
+        }
+    }
 }
 
 // @security — SEC-011 : le registre des messages est commun aux trois OS. L'accusé d'un autre OS, ou un accusé
@@ -189,4 +244,48 @@ async fn sec_011_meme_personne_sous_un_autre_jeton_reste_un_doublon() {
     assert!(rejeu.doublon);
     assert_eq!(rejeu.fait_id, origine.fait_id);
     assert_eq!(b.journal.len(), 1);
+}
+
+// @edge — SEC-011, NFR-E04 : un renvoi honnête reste un doublon : même personne, même message, même demande,
+// mais une autre trace (l'entrée HTTP en crée une par requête, ou le client la donne) et une autre heure.
+// Témoin, vert dès le rouge : il rougit si l'on compare la trace ou l'heure.
+#[tokio::test]
+async fn nfr_e04_renvoi_sous_une_autre_trace_et_a_une_autre_heure_reste_un_doublon() {
+    let b = Banc::new();
+    let a1 = b.emetteur(1, Personne).await;
+    let plus_tard = OccurredAt(maintenant().0 + chrono::Duration::seconds(30));
+    let service = ServiceAssocie::new(
+        b.journal.clone(),
+        b.habilitations.clone(),
+        b.revocations.clone(),
+        b.signataire.clone(),
+        Arc::new(FixedClock::new(plus_tard)),
+        Politique::default(),
+    )
+    .unwrap();
+    let p = id();
+    // Le dernier consentement est sans effet : son message garde aussi son origine.
+    for (c, cas) in [
+        (proposer(id(), p), "proposition"),
+        (consentir(id(), p), "consentement"),
+        (consentir(id(), p), "sans effet"),
+    ] {
+        let origine = b.executer(c.clone(), &a1).await.unwrap();
+        let avant = b.journal.len();
+        let mut tracee = c.clone();
+        tracee["trace_id"] = Value::from("0af7651916cd43dd8448eb211c80319c");
+        for envoi in [c, tracee] {
+            let recue = CommandeRecue::depuis_contrat(
+                serde_json::from_value(envoi).unwrap(),
+                a1.clone(),
+                plus_tard,
+                TraceId::try_from("1af7651916cd43dd8448eb211c80319d").unwrap(),
+            )
+            .unwrap();
+            let rejeu = service.executer(recue).await.unwrap();
+            assert!(rejeu.doublon, "{cas}");
+            assert_eq!(rejeu.fait_id, origine.fait_id, "{cas}");
+        }
+        assert_eq!(b.journal.len(), avant, "{cas} : une entrée");
+    }
 }

@@ -13,12 +13,17 @@
 
 mod commun;
 
-use commun::{Banc, Constituee, consentir, id, proposer, reference};
-use entite_application::Emetteur;
+use std::sync::Arc;
+
+use chrono::Duration;
+use commun::{Banc, Constituee, consentir, id, maintenant, proposer, recue_le, reference};
+use entite_application::{CommandeRecue, Emetteur, Politique, ServiceEntite};
 use entite_domain::{SituationEntite, ValeurVoix};
+use kongruenz_contrat as contrat;
 use kongruenz_contrat::CodeRefus;
-use kongruenz_kernel::enveloppe::MessageId;
+use kongruenz_kernel::enveloppe::{MessageId, TraceId};
 use kongruenz_kernel::faits::{MessageTraite, MessagesTraites};
+use kongruenz_kernel::time::{FixedClock, OccurredAt};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -59,6 +64,28 @@ async fn un_seul_acquitte(b: &Banc, envois: [(&Value, &Emetteur); 2], faits: usi
         commande["charge"]["entite_id"],
         "{cas}"
     );
+}
+
+/// `commande`, renvoyée par `e` trente secondes plus tard, sous la trace `trace`.
+async fn renvoyer(b: &Banc, commande: &Value, e: &Emetteur, trace: &str) -> contrat::Accuse {
+    let plus_tard = |t: OccurredAt| OccurredAt(t.0 + Duration::seconds(30));
+    let service = ServiceEntite::new(
+        b.magasin.clone(),
+        b.habilitations.clone(),
+        b.revocations.clone(),
+        b.signataire.clone(),
+        Arc::new(FixedClock::new(plus_tard(maintenant()))),
+        Politique::default(),
+    )
+    .unwrap();
+    let recue = CommandeRecue::depuis_contrat(
+        serde_json::from_value(commande.clone()).unwrap(),
+        e.clone(),
+        plus_tard(recue_le()),
+        TraceId::try_from(trace).unwrap(),
+    )
+    .unwrap();
+    service.executer(recue).await.unwrap()
 }
 
 /// Le message de `commande`.
@@ -305,4 +332,31 @@ async fn sec_011_accuse_d_un_autre_flux_n_acquitte_rien() {
     let c = proposer(id(), &[1]);
     garder(&b, &c, garde.unwrap().unwrap()).await;
     refusee(&b, &c, &p1, "octets d'un autre flux").await;
+}
+
+// @edge — SEC-011, NFR-E04 : un renvoi honnête reste un doublon : même personne, même message, même demande,
+// mais une autre trace (l'entrée HTTP en crée une par requête, ou le client la donne) et une autre heure.
+// Témoin, vert dès le rouge : il rougit si l'on compare la trace ou l'heure.
+#[tokio::test]
+async fn nfr_e04_renvoi_sous_une_autre_trace_et_a_une_autre_heure_reste_un_doublon() {
+    let b = Banc::new();
+    let e = id();
+    let p1 = b.fondateur(1).await;
+    // Le dernier consentement est sans effet : son message garde aussi son origine.
+    for (c, cas) in [
+        (proposer(e, &[1, 2]), "proposition"),
+        (consentir(e), "consentement"),
+        (consentir(e), "sans effet"),
+    ] {
+        let origine = b.executer(&c, &p1).await.unwrap();
+        let avant = b.magasin.ecritures();
+        let mut tracee = c.clone();
+        tracee["trace_id"] = json!("0af7651916cd43dd8448eb211c80319c");
+        for envoi in [c, tracee] {
+            let rejeu = renvoyer(&b, &envoi, &p1, "1af7651916cd43dd8448eb211c80319d").await;
+            assert!(rejeu.doublon, "{cas}");
+            assert_eq!(rejeu.fait_id, origine.fait_id, "{cas}");
+        }
+        assert_eq!(b.magasin.ecritures(), avant, "{cas} : une écriture");
+    }
 }
