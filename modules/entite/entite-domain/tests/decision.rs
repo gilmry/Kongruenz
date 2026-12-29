@@ -533,46 +533,102 @@ fn sec_015_voix_d_autrui_ni_rejouee_ni_revelee() {
     }
 }
 
-// @security — SEC-015 (lecture : le titre se juge avant l'objet, l'identifiant et `corrige`) : qui n'a
-// pas voix dans l'organe reçoit `SansTitre`, quel que soit le reste de sa proposition. Le refus ne dit
-// ni qui est membre, ni qui est administrateur, ni quelle décision existe.
-#[test]
-fn sec_015_sans_titre_le_refus_ne_dit_rien_de_l_objet() {
-    let x = repliee(&faits_avec_decisions());
-    let base = || proposition(3, administration(), q(3));
-    let mut cas = vec![
-        Proposition {
-            decision_id: decision(1),
+/// Un second défaut de chaque sorte, dans une proposition à l'administration : identifiant pris, égal à un
+/// autre ou à celui de l'entité, objet inconnu, titre déjà ouvert, organe sans mandat, correction inconnue.
+fn propositions_defectueuses() -> Vec<Proposition> {
+    let base = || proposition(3, administration(), m(1));
+    let admettre = |id: Uuid, n| Objet::AdmettreMembre {
+        personne: personne(n),
+        qualite_id: QualiteId::from_uuid(id),
+    };
+    let ouvrir = |organe_id, id: Uuid, n| Objet::OuvrirMandat {
+        organe_id,
+        personne: personne(n),
+        mandat_id: MandatId::from_uuid(id),
+    };
+    let (egal, entite) = (*decision(3).as_uuid(), *e().as_uuid());
+    let (pris, neuf) = (*assemblee().as_uuid(), Uuid::from_u128(0x777));
+    let organe_inconnu = OrganeId::from_uuid(inconnu());
+    let mut cas = Vec::new();
+    for id in [*decision(1).as_uuid(), pris, entite] {
+        cas.push(Proposition {
+            decision_id: DecisionId::from_uuid(id),
             ..base()
-        },
-        Proposition {
-            corrige: Some(DecisionId::from_uuid(inconnu())),
-            ..base()
-        },
-    ];
+        });
+    }
+    cas.push(Proposition {
+        corrige: Some(DecisionId::from_uuid(inconnu())),
+        ..base()
+    });
     for objet in [
-        Objet::AdmettreMembre {
-            personne: personne(1),
-            qualite_id: qualite(9),
-        },
-        Objet::AdmettreMembre {
-            personne: personne(9),
-            qualite_id: qualite(1),
-        },
-        Objet::OuvrirMandat {
-            organe_id: administration(),
-            personne: personne(1),
-            mandat_id: mandat(9),
-        },
-        mandat_de_3(assemblee()),
+        admettre(egal, 9),
+        admettre(entite, 9),
+        admettre(*qualite(1).as_uuid(), 9),
+        admettre(pris, 9),
+        admettre(neuf, 1),
+        ouvrir(administration(), egal, 3),
+        ouvrir(administration(), entite, 3),
+        ouvrir(administration(), *mandat(1).as_uuid(), 3),
+        ouvrir(administration(), pris, 3),
+        ouvrir(administration(), neuf, 1),
+        ouvrir(assemblee(), neuf, 3),
+        ouvrir(organe_inconnu, neuf, 3),
         Objet::RetirerMembre {
             qualite_id: QualiteId::from_uuid(inconnu()),
+        },
+        Objet::CloreMandat {
+            mandat_id: MandatId::from_uuid(inconnu()),
+        },
+        Objet::DurcirPlafond {
+            organe_id: organe_inconnu,
+            plafond: Niveau(2),
         },
     ] {
         cas.push(Proposition { objet, ..base() });
     }
+    cas
+}
+
+// @security — SEC-015, décision du PO du 2026-12-29 (le titre se juge avant tout autre défaut) : qui n'a pas
+// voix dans l'organe reçoit `SansTitre`, quel que soit le second défaut de sa proposition. Le refus ne dit
+// ni qui est membre ou administrateur, ni quel objet existe. 3 cite son titre d'un autre organe, celui
+// d'autrui ou un titre inventé ; 9 n'est rien. Sous le mandat de 1, chaque défaut est bien un refus, et un autre.
+#[test]
+fn sec_015_sans_titre_le_refus_ne_dit_rien_de_l_objet() {
+    let x = repliee(&faits_avec_decisions());
+    for p in propositions_defectueuses() {
+        let seul = proposer(&x, 1, &p);
+        assert!(
+            seul.is_err() && seul != Err(ErreurDomaine::SansTitre),
+            "{seul:?} : {p:?}"
+        );
+        for (n, titre) in [(3, q(3)), (3, m(1)), (3, m(8)), (9, m(1)), (9, m(9))] {
+            let p = Proposition { titre, ..p.clone() };
+            assert_eq!(
+                proposer(&x, n, &p),
+                Err(ErreurDomaine::SansTitre),
+                "{n} : {p:?}"
+            );
+        }
+    }
+}
+
+// @security — SEC-015, I-3, décision du PO du 2026-12-29 : en constitution, où personne n'a de titre, un second
+// défaut ne change pas la réponse, organe inconnu compris, même pour le fondateur sous le mandat annoncé.
+#[test]
+fn sec_015_en_constitution_le_refus_ne_dit_rien_de_l_objet() {
+    let x = repliee(&constitution()[..3]);
+    let mut cas = propositions_defectueuses();
+    cas.push(proposition(3, OrganeId::from_uuid(inconnu()), m(1)));
     for p in cas {
-        assert_eq!(proposer(&x, 3, &p), Err(ErreurDomaine::SansTitre), "{p:?}");
+        for (n, titre) in [(1, m(1)), (1, q(1)), (3, q(3)), (9, m(9))] {
+            let p = Proposition { titre, ..p.clone() };
+            assert_eq!(
+                proposer(&x, n, &p),
+                Err(ErreurDomaine::SansTitre),
+                "{n} : {p:?}"
+            );
+        }
     }
 }
 

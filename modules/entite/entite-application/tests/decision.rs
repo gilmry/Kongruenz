@@ -983,38 +983,78 @@ async fn sec_015_titre_d_autrui_sur_un_objet_inconnu_sans_titre() {
     }
 }
 
-// @negative — R-14, R-7, décision du PO du 2026-12-29 : l'identifiant de l'entité ne se redonne pas à la
-// qualité ou au mandat qu'une proposition veut créer ; `schema_invalide`, comme à la constitution, où l'organe
-// est jugé aussi (une proposition n'en crée pas). Cas voisin permis : l'identifiant d'une **autre** entité, que
-// celle-ci ne connaît pas.
+// @negative — R-14, R-7, décisions du PO du 2026-12-29 : l'identifiant de l'entité ne se redonne ni à la
+// décision, ni à la qualité ou au mandat qu'elle veut créer ; `schema_invalide`, comme à la constitution, où
+// l'organe est jugé aussi (une proposition n'en crée pas). Cas voisin permis : l'identifiant d'une **autre**
+// entité, que celle-ci ne connaît pas.
 #[tokio::test]
 async fn proposition_qui_reprend_l_identifiant_de_l_entite_refusee() {
     let b = Banc::new();
     let x = b.constituee().await;
-    let voisine = b.constituee().await;
     let p1 = b.titulaire(1).await;
-    for (champ, mut objet) in [
-        (
-            "qualite_id",
-            json!({ "type": "admettre_membre", "personne": personne(9) }),
-        ),
-        (
-            "mandat_id",
-            json!({ "type": "ouvrir_mandat", "organe_id": x.administration,
-                    "personne": personne(3) }),
-        ),
+    let admettre = json!({ "type": "admettre_membre", "personne": personne(9),
+                           "qualite_id": id().to_string() });
+    let ouvrir = json!({ "type": "ouvrir_mandat", "organe_id": x.administration,
+                         "personne": personne(3), "mandat_id": id().to_string() });
+    for (chemin, objet) in [
+        ("/charge/decision_id", reference()),
+        ("/charge/objet/qualite_id", admettre),
+        ("/charge/objet/mandat_id", ouvrir),
     ] {
-        objet[champ] = json!(x.entite.to_string());
-        let reprise = x.proposer(&x.assemblee, &x.membre(1), &objet);
-        b.refusee(&reprise, &p1, CodeRefus::SchemaInvalide, champ)
-            .await;
-        objet[champ] = json!(voisine.entite.to_string());
-        let permise = x.proposer(&x.assemblee, &x.membre(1), &objet);
-        b.executer(&permise, &p1).await.unwrap();
+        let voisine = b.constituee().await;
+        let mut c = x.proposer(&x.assemblee, &x.membre(1), &objet);
+        *c.pointer_mut(chemin).unwrap() = json!(x.entite.to_string());
+        b.refusee(&c, &p1, CodeRefus::SchemaInvalide, chemin).await;
+        *c.pointer_mut(chemin).unwrap() = json!(voisine.entite.to_string());
+        b.executer(&c, &p1).await.unwrap();
     }
 }
 
-// @negative — I-3, R-10, décision du PO du 2026-12-29 : dans une entité dont un fondateur n'a pas consenti,
+/// `proposition` sous chaque égalité interdite entre ses identifiants et celui de l'entité, chacune sous un
+/// message neuf : la charge entière est cohérente à cette égalité près.
+fn identifiants_confondus(proposition: &Value, administration: &Value) -> Vec<(String, Value)> {
+    let admettre = json!({ "type": "admettre_membre", "personne": personne(9),
+                           "qualite_id": id().to_string() });
+    let ouvrir = json!({ "type": "ouvrir_mandat", "organe_id": administration,
+                         "personne": personne(3), "mandat_id": id().to_string() });
+    [
+        ("/decision_id", "entite_id", reference()),
+        ("/objet/qualite_id", "entite_id", admettre.clone()),
+        ("/objet/qualite_id", "decision_id", admettre),
+        ("/objet/mandat_id", "entite_id", ouvrir.clone()),
+        ("/objet/mandat_id", "decision_id", ouvrir),
+    ]
+    .into_iter()
+    .map(|(chemin, egal_a, objet)| {
+        let mut charge = proposition["charge"].clone();
+        charge["objet"] = objet;
+        let valeur = charge[egal_a].clone();
+        *charge.pointer_mut(chemin).unwrap() = valeur;
+        let cas = format!("{chemin} = {egal_a}");
+        (cas, commande(PROPOSER_DECISION, &charge))
+    })
+    .collect()
+}
+
+// @security — SEC-015, décision du PO du 2026-12-29 (le titre se juge avant tout autre défaut), jusqu'au code du
+// contrat : des identifiants confondus sous le titre d'autrui, ou de qui n'est rien, donnent `sans_titre`, pas
+// `schema_invalide`. Sous son propre titre, 1 apprend le défaut.
+#[tokio::test]
+async fn sec_015_identifiants_confondus_sans_titre_d_abord() {
+    let b = Banc::new();
+    let x = b.constituee().await;
+    let (p1, p9) = (b.titulaire(1).await, b.titulaire(9).await);
+    let proposition = |titre| x.proposer(&x.assemblee, &titre, &reference());
+    for (cas, c) in identifiants_confondus(&proposition(x.membre(2)), &x.administration) {
+        b.refusee(&c, &p1, CodeRefus::SansTitre, &cas).await;
+        b.refusee(&c, &p9, CodeRefus::SansTitre, &cas).await;
+    }
+    for (cas, c) in identifiants_confondus(&proposition(x.membre(1)), &x.administration) {
+        b.refusee(&c, &p1, CodeRefus::SchemaInvalide, &cas).await;
+    }
+}
+
+// @negative @security — I-3, R-10, SEC-015, décision du PO du 2026-12-29 : dans une entité dont un fondateur n'a pas consenti,
 // proposer et voter reçoivent `sans_titre`, sous la qualité comme sous le mandat annoncés ; rien n'est écrit.
 #[tokio::test]
 async fn i3_entite_en_constitution_sans_titre() {
@@ -1055,6 +1095,12 @@ async fn i3_entite_en_constitution_sans_titre() {
         })
     };
     for [propose, vote] in actes() {
+        // Un second défaut ne change pas la réponse (SEC-015, le titre d'abord).
+        for (cas, c) in
+            identifiants_confondus(&propose, &charge["organes"]["organe_administration"])
+        {
+            b.refusee(&c, &t1, CodeRefus::SansTitre, &cas).await;
+        }
         b.refusee(&propose, &t1, CodeRefus::SansTitre, "proposer")
             .await;
         b.refusee(&vote, &t1, CodeRefus::SansTitre, "voter").await;

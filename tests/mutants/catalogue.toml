@@ -1286,7 +1286,7 @@ protege = "SEC-014"
 fichier = "modules/entite/entite-application/src/service.rs"
 avant = '''        let role = self.politique.plafond_role;
         let du_role'''
-apres = '''        if let Some(a) = self.deja_traite(env.message_id()).await? {
+apres = '''        if let Some(a) = self.deja_traite(&c).await? {
             return Ok(a);
         }
         let role = self.politique.plafond_role;
@@ -1324,7 +1324,7 @@ id = "M-SEC-014-7"
 protege = "SEC-014"
 fichier = "modules/entite/entite-application/src/service.rs"
 avant = '''        let de_l_entite = self.plafonds(existante.as_ref(), &c.charge);'''
-apres = '''        if let Some(a) = self.deja_traite(env.message_id()).await? {
+apres = '''        if let Some(a) = self.deja_traite(&c).await? {
             return Ok(a);
         }
         let de_l_entite = self.plafonds(existante.as_ref(), &c.charge);'''
@@ -1566,3 +1566,62 @@ avant = "{probleme} dans messages_traites\");"
 apres = "{probleme} dans messages_traites {}\", commande.jeton_id());"
 tests = ["kongruenz-kernel::sec_011_journal_sans_donnee_ni_identite"]
 cwe = "CWE-532"
+
+# E3.1 — SEC-015, le titre d'abord : des identifiants confondus se disent à qui n'a pas de titre.
+[[mutant]]
+id = "M-SEC-015-5"
+protege = "SEC-015"
+fichier = "modules/entite/entite-domain/src/entite.rs"
+avant = '''e.a_un_titre(acteur, proposition.titre)?;'''
+apres = '''e.identifiants_distincts(proposition)?;
+                    e.a_un_titre(acteur, proposition.titre)?;'''
+tests = ["entite-domain::sec_015_sans_titre_le_refus_ne_dit_rien_de_l_objet"]
+cwe = "CWE-209"
+
+# E3.1 — R-14 : une décision porte l'identifiant de l'entité (PO, 2026-12-29).
+[[mutant]]
+id = "M-R-14-1"
+protege = "R-14"
+fichier = "modules/entite/entite-domain/src/entite.rs"
+avant = '''if decision == entite || cree'''
+apres = '''if cree'''
+tests = ["entite-application::proposition_qui_reprend_l_identifiant_de_l_entite_refusee"]
+
+# E3.1 — R-14 : une qualité ou un mandat porte l'identifiant de l'entité (PO, 2026-12-29).
+[[mutant]]
+id = "M-R-14-2"
+protege = "R-14"
+fichier = "modules/entite/entite-domain/src/entite.rs"
+avant = '''|c| c == entite || c == decision'''
+apres = '''|c| c == decision'''
+tests = ["entite-application::proposition_qui_reprend_l_identifiant_de_l_entite_refusee"]
+
+# E3.1 — I-3 : en constitution, voter dit que la décision est inconnue au lieu de « sans titre ».
+[[mutant]]
+id = "M-FR-E11-2"
+protege = "FR-E11"
+fichier = "modules/entite/entite-domain/src/regles.rs"
+avant = '''        acte: Acte::Voter,
+        natures: &[NatureActeur::Personne],
+        effets: [
+            (
+                Situation::Absente,
+                Effet::Refuser(ErreurDomaine::ObjetInconnu),
+            ),
+            (
+                Situation::EnConstitution,
+                Effet::Refuser(ErreurDomaine::SansTitre),
+            ),'''
+apres = '''        acte: Acte::Voter,
+        natures: &[NatureActeur::Personne],
+        effets: [
+            (
+                Situation::Absente,
+                Effet::Refuser(ErreurDomaine::ObjetInconnu),
+            ),
+            (
+                Situation::EnConstitution,
+                Effet::Refuser(ErreurDomaine::ObjetInconnu),
+            ),'''
+tests = ["entite-domain::i3_entite_en_constitution_ni_proposition_ni_voix"]
+cwe = "CWE-209"
