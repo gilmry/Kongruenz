@@ -85,11 +85,10 @@ async fn a_l_administration(b: &Banc, x: &Constituee) -> Value {
     c["charge"]["decision_id"].clone()
 }
 
-/// 1 clôt `decision`, de l'assemblée générale, `adoptee`. Au rouge, rien ne se clôt : le test continue, et
-/// chacun de ses cas se voit.
+/// 1 clôt `decision`, de l'assemblée générale, `adoptee`.
 async fn clore(b: &Banc, x: &Constituee, decision: &Value) {
     let c = x.constater(decision, &x.membre(1), "adoptee");
-    let _ = b.executer(&c, &b.constatant(1).await).await;
+    b.executer(&c, &b.constatant(1).await).await.unwrap();
 }
 
 // @happy — flux 2 du PRD, FR-E12, S1 : 1 propose à l'administration, 1 et 2 votent pour, 2 constate `adoptee`
